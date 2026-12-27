@@ -1,0 +1,17 @@
+name: fl_pi_base
+description: Core design tokens, theme engine, and UI primitives for the fl-pi Flutter design system.
+version: 0.1.0
+repository: https://github.com/trinhthanhtung1010/fl-pi
+resolution: workspace
+
+environment:
+  sdk: ^3.14.0
+  flutter: ^3.50.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter

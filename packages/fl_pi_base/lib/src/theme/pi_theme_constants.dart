@@ -1,0 +1,847 @@
+import 'package:flutter/widgets.dart';
+
+/// Visual aesthetic preset for the fl-pi design system.
+///
+/// Mirrors `@ng-pi` `PI_THEME_PRESET` (`modern` and `pixel`).
+enum PiPreset {
+  /// Clean rounded surfaces, 1px hairline borders, and soft elevation shadows.
+  modern('Modern'),
+
+  /// Retro 8-bit/arcade aesthetic with 0px radii, 2px crisp borders, monospace
+  /// typography, and hard offset shadows.
+  pixel('Pixel');
+
+  const PiPreset(this.label);
+
+  /// Human-readable display label for UI controls.
+  final String label;
+}
+
+/// Interactive density scale for controls and spacing.
+///
+/// Mirrors `@ng-pi` `PI_THEME_DENSITY` (`compact`, `default`, `comfortable`).
+/// Named [standard] instead of `default` because `default` is a Dart keyword.
+enum PiDensity {
+  /// Tight spacing (3.5px base unit, 28/32/36px control heights).
+  compact('Compact'),
+
+  /// Default 4px grid (4.0px base unit, 32/36/40px control heights).
+  standard('Default'),
+
+  /// Generous spacing (4.5px base unit, 36/40/44px control heights).
+  comfortable('Comfortable');
+
+  const PiDensity(this.label);
+
+  /// Human-readable display label for UI controls.
+  final String label;
+}
+
+/// Canonical 4px spacing scale tokens.
+abstract final class PiSpacing {
+  static const double none = 0;
+  static const double xs = 4;
+  static const double sm = 8;
+  static const double md = 12;
+  static const double lg = 16;
+  static const double x20 = 20;
+  static const double xl = 24;
+  static const double xxl = 32;
+  static const double x40 = 40;
+  static const double x48 = 48;
+  static const double x64 = 64;
+}
+
+/// Motion duration and curve tokens shared across primitives.
+abstract final class PiMotion {
+  static const Duration fast = Duration(milliseconds: 120);
+  static const Duration normal = Duration(milliseconds: 150);
+  static const Duration slow = Duration(milliseconds: 220);
+  static const Curve standardCurve = Curves.easeOutCubic;
+}
+
+/// Font family constants matching `@ng-pi`.
+abstract final class PiFontFamilies {
+  static const String sans = 'Inter';
+  static const String mono = 'JetBrains Mono';
+  static const List<String> sansFallback = <String>[
+    'SF Pro Text',
+    'Segoe UI',
+    'Roboto',
+    'sans-serif',
+  ];
+  static const List<String> monoFallback = <String>[
+    'SF Mono',
+    'Menlo',
+    'Monaco',
+    'Consolas',
+    'monospace',
+  ];
+}
+
+/// Density-specific control heights and padding metrics.
+@immutable
+class PiDensityMetrics {
+  const PiDensityMetrics({
+    required this.spacingUnit,
+    required this.controlSm,
+    required this.controlMd,
+    required this.controlLg,
+    required this.inputHeight,
+    required this.buttonPaddingSm,
+    required this.buttonPaddingMd,
+    required this.buttonPaddingLg,
+    required this.cardPadding,
+    required this.cardHeaderVertical,
+    required this.cardFooterVertical,
+  });
+
+  final double spacingUnit;
+  final double controlSm;
+  final double controlMd;
+  final double controlLg;
+  final double inputHeight;
+  final double buttonPaddingSm;
+  final double buttonPaddingMd;
+  final double buttonPaddingLg;
+  final double cardPadding;
+  final double cardHeaderVertical;
+  final double cardFooterVertical;
+
+  /// Linearly interpolates between two [PiDensityMetrics].
+  static PiDensityMetrics lerp(
+    PiDensityMetrics a,
+    PiDensityMetrics b,
+    double t,
+  ) {
+    double lerpDouble(double x, double y) => x + (y - x) * t;
+    return PiDensityMetrics(
+      spacingUnit: lerpDouble(a.spacingUnit, b.spacingUnit),
+      controlSm: lerpDouble(a.controlSm, b.controlSm),
+      controlMd: lerpDouble(a.controlMd, b.controlMd),
+      controlLg: lerpDouble(a.controlLg, b.controlLg),
+      inputHeight: lerpDouble(a.inputHeight, b.inputHeight),
+      buttonPaddingSm: lerpDouble(a.buttonPaddingSm, b.buttonPaddingSm),
+      buttonPaddingMd: lerpDouble(a.buttonPaddingMd, b.buttonPaddingMd),
+      buttonPaddingLg: lerpDouble(a.buttonPaddingLg, b.buttonPaddingLg),
+      cardPadding: lerpDouble(a.cardPadding, b.cardPadding),
+      cardHeaderVertical: lerpDouble(a.cardHeaderVertical, b.cardHeaderVertical),
+      cardFooterVertical: lerpDouble(a.cardFooterVertical, b.cardFooterVertical),
+    );
+  }
+}
+
+/// Density metrics lookup table matching `@ng-pi` `PI_DENSITY_TOKEN_MAP`.
+const Map<PiDensity, PiDensityMetrics> piDensityMetricsMap =
+    <PiDensity, PiDensityMetrics>{
+  PiDensity.compact: PiDensityMetrics(
+    spacingUnit: 3.5,
+    controlSm: 28,
+    controlMd: 32,
+    controlLg: 36,
+    inputHeight: 36,
+    buttonPaddingSm: 10,
+    buttonPaddingMd: 14,
+    buttonPaddingLg: 18,
+    cardPadding: 14,
+    cardHeaderVertical: 10,
+    cardFooterVertical: 10,
+  ),
+  PiDensity.standard: PiDensityMetrics(
+    spacingUnit: 4.0,
+    controlSm: 32,
+    controlMd: 36,
+    controlLg: 40,
+    inputHeight: 40,
+    buttonPaddingSm: 12,
+    buttonPaddingMd: 16,
+    buttonPaddingLg: 20,
+    cardPadding: 20,
+    cardHeaderVertical: 14,
+    cardFooterVertical: 12,
+  ),
+  PiDensity.comfortable: PiDensityMetrics(
+    spacingUnit: 4.5,
+    controlSm: 36,
+    controlMd: 40,
+    controlLg: 44,
+    inputHeight: 44,
+    buttonPaddingSm: 14,
+    buttonPaddingMd: 18,
+    buttonPaddingLg: 22,
+    cardPadding: 24,
+    cardHeaderVertical: 16,
+    cardFooterVertical: 14,
+  ),
+};
+
+/// Border radius tokens for a preset.
+@immutable
+class PiRadii {
+  const PiRadii({
+    required this.xs,
+    required this.sm,
+    required this.md,
+    required this.lg,
+    required this.xl,
+    required this.full,
+  });
+
+  final double xs;
+  final double sm;
+  final double md;
+  final double lg;
+  final double xl;
+  final double full;
+
+  static PiRadii lerp(PiRadii a, PiRadii b, double t) {
+    double lerpDouble(double x, double y) => x + (y - x) * t;
+    return PiRadii(
+      xs: lerpDouble(a.xs, b.xs),
+      sm: lerpDouble(a.sm, b.sm),
+      md: lerpDouble(a.md, b.md),
+      lg: lerpDouble(a.lg, b.lg),
+      xl: lerpDouble(a.xl, b.xl),
+      full: lerpDouble(a.full, b.full),
+    );
+  }
+}
+
+/// Modern preset border radii matching `@ng-pi`.
+const PiRadii piModernRadii = PiRadii(
+  xs: 4,
+  sm: 6,
+  md: 8,
+  lg: 10,
+  xl: 14,
+  full: 9999,
+);
+
+/// Pixel preset border radii (0px sharp edges).
+const PiRadii piPixelRadii = PiRadii(
+  xs: 0,
+  sm: 0,
+  md: 0,
+  lg: 0,
+  xl: 0,
+  full: 0,
+);
+
+/// Border width & focus ring tokens for a preset.
+@immutable
+class PiBorders {
+  const PiBorders({
+    required this.thin,
+    required this.strong,
+    required this.focusRingWidth,
+    required this.focusRingOffset,
+  });
+
+  final double thin;
+  final double strong;
+  final double focusRingWidth;
+  final double focusRingOffset;
+
+  static PiBorders lerp(PiBorders a, PiBorders b, double t) {
+    double lerpDouble(double x, double y) => x + (y - x) * t;
+    return PiBorders(
+      thin: lerpDouble(a.thin, b.thin),
+      strong: lerpDouble(a.strong, b.strong),
+      focusRingWidth: lerpDouble(a.focusRingWidth, b.focusRingWidth),
+      focusRingOffset: lerpDouble(a.focusRingOffset, b.focusRingOffset),
+    );
+  }
+}
+
+/// Modern preset border widths.
+const PiBorders piModernBorders = PiBorders(
+  thin: 1,
+  strong: 1.5,
+  focusRingWidth: 2,
+  focusRingOffset: 2,
+);
+
+/// Pixel preset border widths (crisp 2px strokes).
+const PiBorders piPixelBorders = PiBorders(
+  thin: 2,
+  strong: 2,
+  focusRingWidth: 2,
+  focusRingOffset: 2,
+);
+
+/// Elevation shadow tokens for a preset and brightness.
+@immutable
+class PiShadows {
+  const PiShadows({
+    required this.sm,
+    required this.md,
+    required this.lg,
+  });
+
+  final List<BoxShadow> sm;
+  final List<BoxShadow> md;
+  final List<BoxShadow> lg;
+
+  static PiShadows lerp(PiShadows a, PiShadows b, double t) {
+    return PiShadows(
+      sm: BoxShadow.lerpList(a.sm, b.sm, t) ?? const <BoxShadow>[],
+      md: BoxShadow.lerpList(a.md, b.md, t) ?? const <BoxShadow>[],
+      lg: BoxShadow.lerpList(a.lg, b.lg, t) ?? const <BoxShadow>[],
+    );
+  }
+}
+
+const PiShadows piModernLightShadows = PiShadows(
+  sm: <BoxShadow>[
+    BoxShadow(
+      color: Color(0x0F131A22),
+      offset: Offset(0, 1),
+      blurRadius: 2,
+    ),
+  ],
+  md: <BoxShadow>[
+    BoxShadow(
+      color: Color(0x14131A22),
+      offset: Offset(0, 4),
+      blurRadius: 12,
+      spreadRadius: -2,
+    ),
+  ],
+  lg: <BoxShadow>[
+    BoxShadow(
+      color: Color(0x1F131A22),
+      offset: Offset(0, 10),
+      blurRadius: 24,
+      spreadRadius: -4,
+    ),
+  ],
+);
+
+const PiShadows piModernDarkShadows = PiShadows(
+  sm: <BoxShadow>[
+    BoxShadow(
+      color: Color(0x40000000),
+      offset: Offset(0, 1),
+      blurRadius: 2,
+    ),
+  ],
+  md: <BoxShadow>[
+    BoxShadow(
+      color: Color(0x5C000000),
+      offset: Offset(0, 4),
+      blurRadius: 14,
+      spreadRadius: -2,
+    ),
+  ],
+  lg: <BoxShadow>[
+    BoxShadow(
+      color: Color(0x7A000000),
+      offset: Offset(0, 12),
+      blurRadius: 28,
+      spreadRadius: -4,
+    ),
+  ],
+);
+
+const PiShadows piPixelLightShadows = PiShadows(
+  sm: <BoxShadow>[
+    BoxShadow(
+      color: Color(0xFF18181B),
+      offset: Offset(2, 2),
+      blurRadius: 0,
+    ),
+  ],
+  md: <BoxShadow>[
+    BoxShadow(
+      color: Color(0xFF18181B),
+      offset: Offset(3, 3),
+      blurRadius: 0,
+    ),
+  ],
+  lg: <BoxShadow>[
+    BoxShadow(
+      color: Color(0xFF18181B),
+      offset: Offset(4, 4),
+      blurRadius: 0,
+    ),
+  ],
+);
+
+const PiShadows piPixelDarkShadows = PiShadows(
+  sm: <BoxShadow>[
+    BoxShadow(
+      color: Color(0xFF000000),
+      offset: Offset(2, 2),
+      blurRadius: 0,
+    ),
+  ],
+  md: <BoxShadow>[
+    BoxShadow(
+      color: Color(0xFF000000),
+      offset: Offset(3, 3),
+      blurRadius: 0,
+    ),
+  ],
+  lg: <BoxShadow>[
+    BoxShadow(
+      color: Color(0xFF000000),
+      offset: Offset(4, 4),
+      blurRadius: 0,
+    ),
+  ],
+);
+
+/// Semantic typography scale tokens on the 4px grid.
+@immutable
+class PiTypography {
+  const PiTypography({
+    required this.h1,
+    required this.h2,
+    required this.h3,
+    required this.body,
+    required this.caption,
+    required this.code,
+  });
+
+  final TextStyle h1;
+  final TextStyle h2;
+  final TextStyle h3;
+  final TextStyle body;
+  final TextStyle caption;
+  final TextStyle code;
+
+  static PiTypography forPreset(PiPreset preset) {
+    final bool isPixel = preset == PiPreset.pixel;
+    final String baseFamily =
+        isPixel ? PiFontFamilies.mono : PiFontFamilies.sans;
+    final List<String> baseFallback =
+        isPixel ? PiFontFamilies.monoFallback : PiFontFamilies.sansFallback;
+
+    return PiTypography(
+      h1: TextStyle(
+        fontFamily: baseFamily,
+        fontFamilyFallback: baseFallback,
+        fontSize: 36,
+        height: 44 / 36,
+        fontWeight: FontWeight.w700,
+        letterSpacing: -0.72,
+      ),
+      h2: TextStyle(
+        fontFamily: baseFamily,
+        fontFamilyFallback: baseFallback,
+        fontSize: 28,
+        height: 36 / 28,
+        fontWeight: FontWeight.w700,
+        letterSpacing: -0.42,
+      ),
+      h3: TextStyle(
+        fontFamily: baseFamily,
+        fontFamilyFallback: baseFallback,
+        fontSize: 20,
+        height: 28 / 20,
+        fontWeight: FontWeight.w600,
+        letterSpacing: -0.2,
+      ),
+      body: TextStyle(
+        fontFamily: baseFamily,
+        fontFamilyFallback: baseFallback,
+        fontSize: 14,
+        height: 20 / 14,
+        fontWeight: FontWeight.w400,
+      ),
+      caption: TextStyle(
+        fontFamily: baseFamily,
+        fontFamilyFallback: baseFallback,
+        fontSize: 12,
+        height: 16 / 12,
+        fontWeight: FontWeight.w500,
+        letterSpacing: 0.12,
+      ),
+      code: const TextStyle(
+        fontFamily: PiFontFamilies.mono,
+        fontFamilyFallback: PiFontFamilies.monoFallback,
+        fontSize: 12,
+        height: 16 / 12,
+        fontWeight: FontWeight.w500,
+      ),
+    );
+  }
+
+  static PiTypography lerp(PiTypography a, PiTypography b, double t) {
+    return PiTypography(
+      h1: TextStyle.lerp(a.h1, b.h1, t) ?? b.h1,
+      h2: TextStyle.lerp(a.h2, b.h2, t) ?? b.h2,
+      h3: TextStyle.lerp(a.h3, b.h3, t) ?? b.h3,
+      body: TextStyle.lerp(a.body, b.body, t) ?? b.body,
+      caption: TextStyle.lerp(a.caption, b.caption, t) ?? b.caption,
+      code: TextStyle.lerp(a.code, b.code, t) ?? b.code,
+    );
+  }
+}
+
+/// Complete semantic color palette matching `@ng-pi` `theme.css`.
+@immutable
+class PiColorPalette {
+  const PiColorPalette({
+    required this.bg,
+    required this.surface,
+    required this.bgSubtle,
+    required this.bgMuted,
+    required this.surfaceHover,
+    required this.bgSelected,
+    required this.bgPressed,
+    required this.bgDisabled,
+    required this.primary,
+    required this.primaryHover,
+    required this.primaryActive,
+    required this.primarySubtle,
+    required this.primaryFg,
+    required this.sweet,
+    required this.sweetHover,
+    required this.sweetPressed,
+    required this.sweetBorder,
+    required this.onSweet,
+    required this.highlight,
+    required this.text,
+    required this.textSecondary,
+    required this.textMuted,
+    required this.textDisabled,
+    required this.border,
+    required this.borderStrong,
+    required this.borderHover,
+    required this.borderSubtle,
+    required this.success,
+    required this.successText,
+    required this.successBg,
+    required this.successBorder,
+    required this.warning,
+    required this.warningText,
+    required this.warningBg,
+    required this.warningBorder,
+    required this.error,
+    required this.errorHover,
+    required this.errorActive,
+    required this.errorText,
+    required this.errorBg,
+    required this.errorBorder,
+    required this.info,
+    required this.infoText,
+    required this.infoBg,
+    required this.infoBorder,
+    required this.tooltipBg,
+    required this.tooltipFg,
+  });
+
+  final Color bg;
+  final Color surface;
+  final Color bgSubtle;
+  final Color bgMuted;
+  final Color surfaceHover;
+  final Color bgSelected;
+  final Color bgPressed;
+  final Color bgDisabled;
+
+  final Color primary;
+  final Color primaryHover;
+  final Color primaryActive;
+  final Color primarySubtle;
+  final Color primaryFg;
+  final Color sweet;
+  final Color sweetHover;
+  final Color sweetPressed;
+  final Color sweetBorder;
+  final Color onSweet;
+  final Color highlight;
+
+  final Color text;
+  final Color textSecondary;
+  final Color textMuted;
+  final Color textDisabled;
+
+  final Color border;
+  final Color borderStrong;
+  final Color borderHover;
+  final Color borderSubtle;
+
+  final Color success;
+  final Color successText;
+  final Color successBg;
+  final Color successBorder;
+
+  final Color warning;
+  final Color warningText;
+  final Color warningBg;
+  final Color warningBorder;
+
+  final Color error;
+  final Color errorHover;
+  final Color errorActive;
+  final Color errorText;
+  final Color errorBg;
+  final Color errorBorder;
+
+  final Color info;
+  final Color infoText;
+  final Color infoBg;
+  final Color infoBorder;
+
+  final Color tooltipBg;
+  final Color tooltipFg;
+
+  static PiColorPalette lerp(PiColorPalette a, PiColorPalette b, double t) {
+    Color c(Color x, Color y) => Color.lerp(x, y, t) ?? y;
+    return PiColorPalette(
+      bg: c(a.bg, b.bg),
+      surface: c(a.surface, b.surface),
+      bgSubtle: c(a.bgSubtle, b.bgSubtle),
+      bgMuted: c(a.bgMuted, b.bgMuted),
+      surfaceHover: c(a.surfaceHover, b.surfaceHover),
+      bgSelected: c(a.bgSelected, b.bgSelected),
+      bgPressed: c(a.bgPressed, b.bgPressed),
+      bgDisabled: c(a.bgDisabled, b.bgDisabled),
+      primary: c(a.primary, b.primary),
+      primaryHover: c(a.primaryHover, b.primaryHover),
+      primaryActive: c(a.primaryActive, b.primaryActive),
+      primarySubtle: c(a.primarySubtle, b.primarySubtle),
+      primaryFg: c(a.primaryFg, b.primaryFg),
+      sweet: c(a.sweet, b.sweet),
+      sweetHover: c(a.sweetHover, b.sweetHover),
+      sweetPressed: c(a.sweetPressed, b.sweetPressed),
+      sweetBorder: c(a.sweetBorder, b.sweetBorder),
+      onSweet: c(a.onSweet, b.onSweet),
+      highlight: c(a.highlight, b.highlight),
+      text: c(a.text, b.text),
+      textSecondary: c(a.textSecondary, b.textSecondary),
+      textMuted: c(a.textMuted, b.textMuted),
+      textDisabled: c(a.textDisabled, b.textDisabled),
+      border: c(a.border, b.border),
+      borderStrong: c(a.borderStrong, b.borderStrong),
+      borderHover: c(a.borderHover, b.borderHover),
+      borderSubtle: c(a.borderSubtle, b.borderSubtle),
+      success: c(a.success, b.success),
+      successText: c(a.successText, b.successText),
+      successBg: c(a.successBg, b.successBg),
+      successBorder: c(a.successBorder, b.successBorder),
+      warning: c(a.warning, b.warning),
+      warningText: c(a.warningText, b.warningText),
+      warningBg: c(a.warningBg, b.warningBg),
+      warningBorder: c(a.warningBorder, b.warningBorder),
+      error: c(a.error, b.error),
+      errorHover: c(a.errorHover, b.errorHover),
+      errorActive: c(a.errorActive, b.errorActive),
+      errorText: c(a.errorText, b.errorText),
+      errorBg: c(a.errorBg, b.errorBg),
+      errorBorder: c(a.errorBorder, b.errorBorder),
+      info: c(a.info, b.info),
+      infoText: c(a.infoText, b.infoText),
+      infoBg: c(a.infoBg, b.infoBg),
+      infoBorder: c(a.infoBorder, b.infoBorder),
+      tooltipBg: c(a.tooltipBg, b.tooltipBg),
+      tooltipFg: c(a.tooltipFg, b.tooltipFg),
+    );
+  }
+}
+
+/// Light mode + Modern preset semantic palette (`@ng-pi` default).
+const PiColorPalette piLightModernColors = PiColorPalette(
+  bg: Color(0xFFF8F9FA),
+  surface: Color(0xFFFFFFFF),
+  bgSubtle: Color(0xFFF3F4F6),
+  bgMuted: Color(0xFFE5E7EB),
+  surfaceHover: Color(0xFFECEEF2),
+  bgSelected: Color(0xFFF4EEFD),
+  bgPressed: Color(0xFFE3D4FA),
+  bgDisabled: Color(0xFFF1F3F5),
+  primary: Color(0xFF6622CC),
+  primaryHover: Color(0xFF571BB3),
+  primaryActive: Color(0xFF471699),
+  primarySubtle: Color(0xFFF4EEFD),
+  primaryFg: Color(0xFFFFFFFF),
+  sweet: Color(0xFFF4EEFD),
+  sweetHover: Color(0xFFE3D4FA),
+  sweetPressed: Color(0xFFC5A6F4),
+  sweetBorder: Color(0xFFE3D4FA),
+  onSweet: Color(0xFF6622CC),
+  highlight: Color(0xFF6622CC),
+  text: Color(0xFF131A22),
+  textSecondary: Color(0xFF4B5563),
+  textMuted: Color(0xFF6B7280),
+  textDisabled: Color(0xFF9CA3AF),
+  border: Color(0xFFE5E7EB),
+  borderStrong: Color(0xFFD1D5DB),
+  borderHover: Color(0xFF8547E0),
+  borderSubtle: Color(0xFFE5E7EB),
+  success: Color(0xFF059669),
+  successText: Color(0xFF065F46),
+  successBg: Color(0xFFECFDF5),
+  successBorder: Color(0xFFA7F3D0),
+  warning: Color(0xFFEA580C),
+  warningText: Color(0xFF9A3412),
+  warningBg: Color(0xFFFFF7ED),
+  warningBorder: Color(0xFFFED7AA),
+  error: Color(0xFFDC2626),
+  errorHover: Color(0xFFB91C1C),
+  errorActive: Color(0xFF991B1B),
+  errorText: Color(0xFF991B1B),
+  errorBg: Color(0xFFFEF2F2),
+  errorBorder: Color(0xFFFECACA),
+  info: Color(0xFF2563EB),
+  infoText: Color(0xFF1E40AF),
+  infoBg: Color(0xFFEFF6FF),
+  infoBorder: Color(0xFFBFDBFE),
+  tooltipBg: Color(0xFF131A22),
+  tooltipFg: Color(0xFFFFFFFF),
+);
+
+/// Dark mode + Modern preset semantic palette (`@ng-pi` dark).
+const PiColorPalette piDarkModernColors = PiColorPalette(
+  bg: Color(0xFF09090B),
+  surface: Color(0xFF141418),
+  bgSubtle: Color(0xFF18181D),
+  bgMuted: Color(0xFF22222A),
+  surfaceHover: Color(0xFF282833),
+  bgSelected: Color(0xFF241342),
+  bgPressed: Color(0xFF2F1957),
+  bgDisabled: Color(0xFF1A1A20),
+  primary: Color(0xFF7C3AED),
+  primaryHover: Color(0xFF8B5CF6),
+  primaryActive: Color(0xFF6D28D9),
+  primarySubtle: Color(0xFF21123B),
+  primaryFg: Color(0xFFFFFFFF),
+  sweet: Color(0xFF21123B),
+  sweetHover: Color(0xFF2D1852),
+  sweetPressed: Color(0xFF3B1F6B),
+  sweetBorder: Color(0xFF361073),
+  onSweet: Color(0xFFC5A6F4),
+  highlight: Color(0xFFA475EB),
+  text: Color(0xFFF8F9FA),
+  textSecondary: Color(0xFFD1D5DB),
+  textMuted: Color(0xFF9CA3AF),
+  textDisabled: Color(0xFF4B5563),
+  border: Color(0xFF27272A),
+  borderStrong: Color(0xFF374151),
+  borderHover: Color(0xFF8B5CF6),
+  borderSubtle: Color(0xFF27272A),
+  success: Color(0xFF34D399),
+  successText: Color(0xFF6EE7B7),
+  successBg: Color(0xFF06281E),
+  successBorder: Color(0xFF065F46),
+  warning: Color(0xFFFB923C),
+  warningText: Color(0xFFFDBA74),
+  warningBg: Color(0xFF2B1608),
+  warningBorder: Color(0xFF7C2D12),
+  error: Color(0xFFF87171),
+  errorHover: Color(0xFFFCA5A5),
+  errorActive: Color(0xFFEF4444),
+  errorText: Color(0xFFFCA5A5),
+  errorBg: Color(0xFF2C1014),
+  errorBorder: Color(0xFF7F1D1D),
+  info: Color(0xFF60A5FA),
+  infoText: Color(0xFF93C5FD),
+  infoBg: Color(0xFF0C1E3A),
+  infoBorder: Color(0xFF1E3A8A),
+  tooltipBg: Color(0xFF27272A),
+  tooltipFg: Color(0xFFF8F9FA),
+);
+
+/// Light mode + Pixel preset semantic palette (`@ng-pi` `[data-theme-preset="pixel"]`).
+const PiColorPalette piLightPixelColors = PiColorPalette(
+  bg: Color(0xFFF8F9FA),
+  surface: Color(0xFFFFFFFF),
+  bgSubtle: Color(0xFFF3F4F6),
+  bgMuted: Color(0xFFE5E7EB),
+  surfaceHover: Color(0xFFECEEF2),
+  bgSelected: Color(0xFFEEF2FF),
+  bgPressed: Color(0xFFE0E7FF),
+  bgDisabled: Color(0xFFF1F3F5),
+  primary: Color(0xFF4F46E5),
+  primaryHover: Color(0xFF4338CA),
+  primaryActive: Color(0xFF3730A3),
+  primarySubtle: Color(0xFFEEF2FF),
+  primaryFg: Color(0xFFFFFFFF),
+  sweet: Color(0xFFEEF2FF),
+  sweetHover: Color(0xFFE0E7FF),
+  sweetPressed: Color(0xFFC7D2FE),
+  sweetBorder: Color(0xFFC7D2FE),
+  onSweet: Color(0xFF3730A3),
+  highlight: Color(0xFF4F46E5),
+  text: Color(0xFF131A22),
+  textSecondary: Color(0xFF4B5563),
+  textMuted: Color(0xFF6B7280),
+  textDisabled: Color(0xFF9CA3AF),
+  border: Color(0xFF18181B),
+  borderStrong: Color(0xFF18181B),
+  borderHover: Color(0xFF4F46E5),
+  borderSubtle: Color(0xFF18181B),
+  success: Color(0xFF059669),
+  successText: Color(0xFF065F46),
+  successBg: Color(0xFFECFDF5),
+  successBorder: Color(0xFFA7F3D0),
+  warning: Color(0xFFEA580C),
+  warningText: Color(0xFF9A3412),
+  warningBg: Color(0xFFFFF7ED),
+  warningBorder: Color(0xFFFED7AA),
+  error: Color(0xFFDC2626),
+  errorHover: Color(0xFFB91C1C),
+  errorActive: Color(0xFF991B1B),
+  errorText: Color(0xFF991B1B),
+  errorBg: Color(0xFFFEF2F2),
+  errorBorder: Color(0xFFFECACA),
+  info: Color(0xFF2563EB),
+  infoText: Color(0xFF1E40AF),
+  infoBg: Color(0xFFEFF6FF),
+  infoBorder: Color(0xFFBFDBFE),
+  tooltipBg: Color(0xFF18181B),
+  tooltipFg: Color(0xFFFFFFFF),
+);
+
+/// Dark mode + Pixel preset semantic palette (`@ng-pi` `[data-theme-preset="pixel"][data-theme="dark"]`).
+const PiColorPalette piDarkPixelColors = PiColorPalette(
+  bg: Color(0xFF09090B),
+  surface: Color(0xFF141418),
+  bgSubtle: Color(0xFF18181D),
+  bgMuted: Color(0xFF22222A),
+  surfaceHover: Color(0xFF282833),
+  bgSelected: Color(0xFF1E1B4B),
+  bgPressed: Color(0xFF312E81),
+  bgDisabled: Color(0xFF1A1A20),
+  primary: Color(0xFF818CF8),
+  primaryHover: Color(0xFFA5B4FC),
+  primaryActive: Color(0xFF6366F1),
+  primarySubtle: Color(0xFF1E1B4B),
+  primaryFg: Color(0xFF09090B),
+  sweet: Color(0xFF1E1B4B),
+  sweetHover: Color(0xFF312E81),
+  sweetPressed: Color(0xFF4338CA),
+  sweetBorder: Color(0xFF4338CA),
+  onSweet: Color(0xFFC7D2FE),
+  highlight: Color(0xFF818CF8),
+  text: Color(0xFFF8F9FA),
+  textSecondary: Color(0xFFD1D5DB),
+  textMuted: Color(0xFF9CA3AF),
+  textDisabled: Color(0xFF4B5563),
+  border: Color(0xFFE4E4E7),
+  borderStrong: Color(0xFFE4E4E7),
+  borderHover: Color(0xFF818CF8),
+  borderSubtle: Color(0xFFE4E4E7),
+  success: Color(0xFF34D399),
+  successText: Color(0xFF6EE7B7),
+  successBg: Color(0xFF06281E),
+  successBorder: Color(0xFF065F46),
+  warning: Color(0xFFFB923C),
+  warningText: Color(0xFFFDBA74),
+  warningBg: Color(0xFF2B1608),
+  warningBorder: Color(0xFF7C2D12),
+  error: Color(0xFFF87171),
+  errorHover: Color(0xFFFCA5A5),
+  errorActive: Color(0xFFEF4444),
+  errorText: Color(0xFFFCA5A5),
+  errorBg: Color(0xFF2C1014),
+  errorBorder: Color(0xFF7F1D1D),
+  info: Color(0xFF60A5FA),
+  infoText: Color(0xFF93C5FD),
+  infoBg: Color(0xFF0C1E3A),
+  infoBorder: Color(0xFF1E3A8A),
+  tooltipBg: Color(0xFF27272A),
+  tooltipFg: Color(0xFFF8F9FA),
+);

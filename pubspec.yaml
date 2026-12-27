@@ -1,0 +1,10 @@
+name: fl_pi_workspace
+description: Dart Pub Workspace for the fl-pi Flutter design system monorepo.
+publish_to: none
+
+environment:
+  sdk: ^3.14.0
+
+workspace:
+  - packages/fl_pi_base
+  - apps/docs

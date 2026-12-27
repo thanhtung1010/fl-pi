@@ -1,0 +1,164 @@
+import 'package:flutter/material.dart' show Theme, ThemeExtension;
+import 'package:flutter/widgets.dart';
+
+import 'pi_theme_constants.dart';
+
+/// Complete design-system theme for `fl-pi`.
+///
+/// Extends [ThemeExtension] for seamless interoperability with Material
+/// `ThemeData(extensions: [PiTheme.light()])`, while also supporting pure
+/// `WidgetsApp` trees via [PiThemeScope].
+@immutable
+class PiTheme extends ThemeExtension<PiTheme> {
+  const PiTheme({
+    required this.brightness,
+    required this.preset,
+    required this.density,
+    required this.colors,
+    required this.radii,
+    required this.borders,
+    required this.shadows,
+    required this.densityMetrics,
+    required this.typography,
+  });
+
+  /// Creates a Light [PiTheme] for the requested [preset] and [density].
+  factory PiTheme.light({
+    PiPreset preset = PiPreset.modern,
+    PiDensity density = PiDensity.standard,
+  }) {
+    final bool isPixel = preset == PiPreset.pixel;
+    return PiTheme(
+      brightness: Brightness.light,
+      preset: preset,
+      density: density,
+      colors: isPixel ? piLightPixelColors : piLightModernColors,
+      radii: isPixel ? piPixelRadii : piModernRadii,
+      borders: isPixel ? piPixelBorders : piModernBorders,
+      shadows: isPixel ? piPixelLightShadows : piModernLightShadows,
+      densityMetrics: piDensityMetricsMap[density]!,
+      typography: PiTypography.forPreset(preset),
+    );
+  }
+
+  /// Creates a Dark [PiTheme] for the requested [preset] and [density].
+  factory PiTheme.dark({
+    PiPreset preset = PiPreset.modern,
+    PiDensity density = PiDensity.standard,
+  }) {
+    final bool isPixel = preset == PiPreset.pixel;
+    return PiTheme(
+      brightness: Brightness.dark,
+      preset: preset,
+      density: density,
+      colors: isPixel ? piDarkPixelColors : piDarkModernColors,
+      radii: isPixel ? piPixelRadii : piModernRadii,
+      borders: isPixel ? piPixelBorders : piModernBorders,
+      shadows: isPixel ? piPixelDarkShadows : piModernDarkShadows,
+      densityMetrics: piDensityMetricsMap[density]!,
+      typography: PiTypography.forPreset(preset),
+    );
+  }
+
+  final Brightness brightness;
+  final PiPreset preset;
+  final PiDensity density;
+  final PiColorPalette colors;
+  final PiRadii radii;
+  final PiBorders borders;
+  final PiShadows shadows;
+  final PiDensityMetrics densityMetrics;
+  final PiTypography typography;
+
+  /// Whether the active theme uses dark brightness.
+  bool get isDark => brightness == Brightness.dark;
+
+  /// Whether the active theme uses the retro `pixel` preset.
+  bool get isPixel => preset == PiPreset.pixel;
+
+  /// Computes a density-scaled spacing value (`spacingUnit * multiplier`).
+  double spacing(double multiplier) => densityMetrics.spacingUnit * multiplier;
+
+  @override
+  PiTheme copyWith({
+    Brightness? brightness,
+    PiPreset? preset,
+    PiDensity? density,
+    PiColorPalette? colors,
+    PiRadii? radii,
+    PiBorders? borders,
+    PiShadows? shadows,
+    PiDensityMetrics? densityMetrics,
+    PiTypography? typography,
+  }) {
+    return PiTheme(
+      brightness: brightness ?? this.brightness,
+      preset: preset ?? this.preset,
+      density: density ?? this.density,
+      colors: colors ?? this.colors,
+      radii: radii ?? this.radii,
+      borders: borders ?? this.borders,
+      shadows: shadows ?? this.shadows,
+      densityMetrics: densityMetrics ?? this.densityMetrics,
+      typography: typography ?? this.typography,
+    );
+  }
+
+  @override
+  PiTheme lerp(covariant ThemeExtension<PiTheme>? other, double t) {
+    if (other is! PiTheme) {
+      return this;
+    }
+    return PiTheme(
+      brightness: t < 0.5 ? brightness : other.brightness,
+      preset: t < 0.5 ? preset : other.preset,
+      density: t < 0.5 ? density : other.density,
+      colors: PiColorPalette.lerp(colors, other.colors, t),
+      radii: PiRadii.lerp(radii, other.radii, t),
+      borders: PiBorders.lerp(borders, other.borders, t),
+      shadows: PiShadows.lerp(shadows, other.shadows, t),
+      densityMetrics: PiDensityMetrics.lerp(
+        densityMetrics,
+        other.densityMetrics,
+        t,
+      ),
+      typography: PiTypography.lerp(typography, other.typography, t),
+    );
+  }
+}
+
+/// Provides a [PiTheme] down the widget tree without requiring Material.
+class PiThemeScope extends InheritedWidget {
+  const PiThemeScope({
+    required this.theme,
+    required super.child,
+    super.key,
+  });
+
+  final PiTheme theme;
+
+  /// Returns the nearest [PiTheme] from [PiThemeScope], or `null` if absent.
+  static PiTheme? maybeOf(BuildContext context) {
+    return context.dependOnInheritedWidgetOfExactType<PiThemeScope>()?.theme;
+  }
+
+  /// Returns the nearest [PiTheme] from [PiThemeScope], falling back to
+  /// `Theme.of(context).extension<PiTheme>()` or [PiTheme.light].
+  static PiTheme of(BuildContext context) {
+    final PiTheme? scoped = maybeOf(context);
+    if (scoped != null) {
+      return scoped;
+    }
+    final PiTheme? materialExtension = Theme.of(context).extension<PiTheme>();
+    return materialExtension ?? PiTheme.light();
+  }
+
+  @override
+  bool updateShouldNotify(PiThemeScope oldWidget) => theme != oldWidget.theme;
+}
+
+/// Ergonomic `context.piTheme` accessor for all fl-pi widgets and consumers.
+extension PiThemeContextExtension on BuildContext {
+  /// Resolves the active [PiTheme] for this [BuildContext].
+  PiTheme get piTheme => PiThemeScope.of(this);
+}

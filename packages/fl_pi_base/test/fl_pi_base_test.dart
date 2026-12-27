@@ -1,0 +1,205 @@
+import 'package:fl_pi_base/fl_pi_base.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+Widget _wrapWithTheme(PiTheme theme, Widget child) {
+  return Directionality(
+    textDirection: TextDirection.ltr,
+    child: PiThemeScope(
+      theme: theme,
+      child: child,
+    ),
+  );
+}
+
+void main() {
+  group('PiTheme', () {
+    test('builds light/dark themes for modern and pixel presets', () {
+      final PiTheme lightModern = PiTheme.light();
+      final PiTheme darkModern = PiTheme.dark();
+      final PiTheme lightPixel = PiTheme.light(preset: PiPreset.pixel);
+      final PiTheme darkPixel = PiTheme.dark(preset: PiPreset.pixel);
+
+      expect(lightModern.isDark, isFalse);
+      expect(lightModern.isPixel, isFalse);
+      expect(lightModern.radii.md, 8);
+      expect(lightModern.borders.thin, 1);
+
+      expect(darkModern.isDark, isTrue);
+      expect(darkModern.colors.primary, piDarkModernColors.primary);
+
+      expect(lightPixel.isPixel, isTrue);
+      expect(lightPixel.radii.md, 0);
+      expect(lightPixel.borders.thin, 2);
+
+      expect(darkPixel.isDark, isTrue);
+      expect(darkPixel.isPixel, isTrue);
+      expect(darkPixel.colors.primary, piDarkPixelColors.primary);
+    });
+
+    test('applies density metrics for compact, standard, and comfortable', () {
+      final PiTheme compact = PiTheme.light(density: PiDensity.compact);
+      final PiTheme standard = PiTheme.light(density: PiDensity.standard);
+      final PiTheme comfortable = PiTheme.light(density: PiDensity.comfortable);
+
+      expect(compact.densityMetrics.controlMd, 32);
+      expect(standard.densityMetrics.controlMd, 36);
+      expect(comfortable.densityMetrics.controlMd, 40);
+      expect(compact.spacing(4), 14);
+      expect(standard.spacing(4), 16);
+      expect(comfortable.spacing(4), 18);
+    });
+
+    test('supports copyWith and lerp', () {
+      final PiTheme a = PiTheme.light();
+      final PiTheme b = PiTheme.dark(preset: PiPreset.pixel);
+      final PiTheme mid = a.lerp(b, 0.5);
+
+      expect(mid.radii.md, 4);
+      expect(a.copyWith(density: PiDensity.compact).density, PiDensity.compact);
+    });
+  });
+
+  group('Core Primitives', () {
+    testWidgets('PiButton triggers onPressed and respects disabled/loading', (
+      WidgetTester tester,
+    ) async {
+      int taps = 0;
+
+      await tester.pumpWidget(
+        _wrapWithTheme(
+          PiTheme.light(),
+          Column(
+            children: <Widget>[
+              PiButton(
+                label: 'Active',
+                onPressed: () => taps++,
+              ),
+              PiButton(
+                label: 'Disabled',
+                disabled: true,
+                onPressed: () => taps++,
+              ),
+              PiButton(
+                label: 'Loading',
+                loading: true,
+                onPressed: () => taps++,
+              ),
+            ],
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Active'));
+      await tester.pump();
+      expect(taps, 1);
+
+      await tester.tap(find.text('Disabled'));
+      await tester.pump();
+      expect(taps, 1);
+
+      await tester.tap(find.text('Loading'));
+      await tester.pump();
+      expect(taps, 1);
+    });
+
+    testWidgets('PiBadge renders all variants', (WidgetTester tester) async {
+      await tester.pumpWidget(
+        _wrapWithTheme(
+          PiTheme.light(),
+          const Wrap(
+            children: <Widget>[
+              PiBadge(label: 'Default', variant: PiBadgeVariant.standard),
+              PiBadge(label: 'Primary', variant: PiBadgeVariant.primary),
+              PiBadge(
+                label: 'Success',
+                variant: PiBadgeVariant.success,
+                showDot: true,
+              ),
+              PiBadge(label: 'Warning', variant: PiBadgeVariant.warning),
+              PiBadge(label: 'Danger', variant: PiBadgeVariant.danger),
+              PiBadge(label: 'Outline', variant: PiBadgeVariant.outline),
+            ],
+          ),
+        ),
+      );
+
+      expect(find.text('Default'), findsOneWidget);
+      expect(find.text('Primary'), findsOneWidget);
+      expect(find.text('Success'), findsOneWidget);
+      expect(find.text('Warning'), findsOneWidget);
+      expect(find.text('Danger'), findsOneWidget);
+      expect(find.text('Outline'), findsOneWidget);
+    });
+
+    testWidgets('PiCard renders header, body, and footer slots', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        _wrapWithTheme(
+          PiTheme.dark(preset: PiPreset.pixel),
+          const PiCard(
+            title: 'Card Title',
+            extra: PiBadge(label: 'Pixel', variant: PiBadgeVariant.primary),
+            body: PiText('Card body content'),
+            footer: PiText('Footer text', variant: PiTextVariant.caption),
+          ),
+        ),
+      );
+
+      expect(find.text('Card Title'), findsOneWidget);
+      expect(find.text('Pixel'), findsOneWidget);
+      expect(find.text('Card body content'), findsOneWidget);
+      expect(find.text('Footer text'), findsOneWidget);
+    });
+
+    testWidgets('PiDivider renders horizontal labeled and vertical rules', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        _wrapWithTheme(
+          PiTheme.light(),
+          const Column(
+            children: <Widget>[
+              PiDivider(label: 'Section'),
+              Row(
+                children: <Widget>[
+                  PiText('Left'),
+                  PiDivider(orientation: PiDividerOrientation.vertical),
+                  PiText('Right'),
+                ],
+              ),
+            ],
+          ),
+        ),
+      );
+
+      expect(find.text('Section'), findsOneWidget);
+      expect(find.text('Left'), findsOneWidget);
+      expect(find.text('Right'), findsOneWidget);
+    });
+
+    testWidgets('PiText renders semantic variants including code', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        _wrapWithTheme(
+          PiTheme.light(),
+          const Column(
+            children: <Widget>[
+              PiText('Heading 1', variant: PiTextVariant.h1),
+              PiText('Heading 2', variant: PiTextVariant.h2),
+              PiText('Heading 3', variant: PiTextVariant.h3),
+              PiText('Body copy', variant: PiTextVariant.body),
+              PiText('Caption text', variant: PiTextVariant.caption),
+              PiText('context.piTheme', variant: PiTextVariant.code),
+            ],
+          ),
+        ),
+      );
+
+      expect(find.text('Heading 1'), findsOneWidget);
+      expect(find.text('context.piTheme'), findsOneWidget);
+    });
+  });
+}
