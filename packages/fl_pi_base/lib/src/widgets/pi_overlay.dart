@@ -1,0 +1,313 @@
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+
+import '../theme/pi_theme.dart';
+import '../theme/pi_theme_constants.dart';
+import 'pi_overlay_constants.dart';
+import 'pi_overlay_utils.dart';
+
+/// Builder for [PiOverlay] content receiving the resolved placement after
+/// viewport flip/clamp.
+typedef PiOverlayContentBuilder = Widget Function(
+  BuildContext context,
+  PiOverlayPlacement resolvedPlacement,
+);
+
+/// Anchored portal overlay primitive with automatic viewport flip/clamp,
+/// click-outside dismissal, and `Escape` key dismissal.
+class PiOverlay extends StatefulWidget {
+  const PiOverlay({
+    super.key,
+    required this.open,
+    required this.overlayBuilder,
+    required this.child,
+    this.onDismiss,
+    this.placement = PiOverlayPlacement.bottomStart,
+    this.offset = PiOverlayConstants.defaultOffset,
+    this.viewportPadding = PiOverlayConstants.defaultViewportPadding,
+    this.matchTargetWidth = false,
+    this.dismissOnOutsideTap = true,
+    this.dismissOnEscape = true,
+    this.overlayPointerPassThrough = false,
+  });
+
+  final bool open;
+  final PiOverlayContentBuilder overlayBuilder;
+  final Widget child;
+  final VoidCallback? onDismiss;
+  final PiOverlayPlacement placement;
+  final double offset;
+  final double viewportPadding;
+  final bool matchTargetWidth;
+  final bool dismissOnOutsideTap;
+  final bool dismissOnEscape;
+  final bool overlayPointerPassThrough;
+
+  @override
+  State<PiOverlay> createState() => _PiOverlayState();
+}
+
+/// Alias for [PiOverlay] when used as a composable portal primitive.
+typedef PiPortal = PiOverlay;
+
+class _PiOverlayState extends State<PiOverlay>
+    with SingleTickerProviderStateMixin {
+  final GlobalKey _targetKey = GlobalKey();
+  final GlobalKey _overlayKey = GlobalKey();
+
+  late final AnimationController _animController;
+  late final Animation<double> _fadeAnimation;
+  late final Animation<double> _scaleAnimation;
+
+  OverlayEntry? _entry;
+  Size _measuredOverlaySize = Size.zero;
+  bool _keyHandlerRegistered = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _animController = AnimationController(
+      vsync: this,
+      duration: PiMotion.fast,
+    );
+    _fadeAnimation = CurvedAnimation(
+      parent: _animController,
+      curve: PiMotion.standardCurve,
+    );
+    _scaleAnimation = Tween<double>(begin: 0.96, end: 1.0).animate(
+      CurvedAnimation(
+        parent: _animController,
+        curve: PiMotion.standardCurve,
+      ),
+    );
+    if (widget.open) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && widget.open) {
+          _showEntry();
+        }
+      });
+    }
+  }
+
+  @override
+  void didUpdateWidget(PiOverlay oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.open && !oldWidget.open) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && widget.open) {
+          _showEntry();
+        }
+      });
+    } else if (!widget.open && oldWidget.open) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && !widget.open) {
+          _removeEntry();
+        }
+      });
+    } else if (widget.open && _entry != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _entry != null) {
+          _entry!.markNeedsBuild();
+        }
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _removeEntry(disposing: true);
+    _animController.dispose();
+    super.dispose();
+  }
+
+  bool _handleHardwareKey(KeyEvent event) {
+    if (!widget.open || !widget.dismissOnEscape) {
+      return false;
+    }
+    if (event is KeyDownEvent &&
+        event.logicalKey == LogicalKeyboardKey.escape) {
+      widget.onDismiss?.call();
+      return true;
+    }
+    return false;
+  }
+
+  void _registerKeyHandler() {
+    if (!_keyHandlerRegistered) {
+      HardwareKeyboard.instance.addHandler(_handleHardwareKey);
+      _keyHandlerRegistered = true;
+    }
+  }
+
+  void _unregisterKeyHandler() {
+    if (_keyHandlerRegistered) {
+      HardwareKeyboard.instance.removeHandler(_handleHardwareKey);
+      _keyHandlerRegistered = false;
+    }
+  }
+
+  Rect? _measureRect(GlobalKey key) {
+    final BuildContext? ctx = key.currentContext;
+    if (ctx == null) {
+      return null;
+    }
+    final RenderObject? renderObject = ctx.findRenderObject();
+    if (renderObject is! RenderBox || !renderObject.hasSize) {
+      return null;
+    }
+    final Offset topLeft = renderObject.localToGlobal(Offset.zero);
+    return topLeft & renderObject.size;
+  }
+
+  void _showEntry() {
+    if (!mounted) {
+      return;
+    }
+    final OverlayState? overlayState = Overlay.maybeOf(context, rootOverlay: true);
+    if (overlayState == null) {
+      return;
+    }
+    if (_entry != null) {
+      _entry!.markNeedsBuild();
+      return;
+    }
+
+    _registerKeyHandler();
+    _entry = OverlayEntry(builder: _buildOverlayEntry);
+    overlayState.insert(_entry!);
+    _animController.forward(from: 0);
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _entry != null) {
+        _syncMeasuredSize();
+      }
+    });
+  }
+
+  void _syncMeasuredSize() {
+    final Rect? overlayRect = _measureRect(_overlayKey);
+    if (overlayRect != null && overlayRect.size != _measuredOverlaySize) {
+      _measuredOverlaySize = overlayRect.size;
+      _entry?.markNeedsBuild();
+    }
+  }
+
+  void _removeEntry({bool disposing = false}) {
+    _unregisterKeyHandler();
+    _entry?.remove();
+    _entry = null;
+    _measuredOverlaySize = Size.zero;
+    if (!disposing && _animController.isAnimating) {
+      _animController.stop();
+    }
+  }
+
+  void _handleOutsidePointerDown(PointerDownEvent event) {
+    if (!widget.dismissOnOutsideTap || !widget.open) {
+      return;
+    }
+    final Rect? targetRect = _measureRect(_targetKey);
+    final Rect? overlayRect = _measureRect(_overlayKey);
+    final Offset pos = event.position;
+    final bool inTarget = targetRect != null && targetRect.contains(pos);
+    final bool inOverlay = overlayRect != null && overlayRect.contains(pos);
+    if (!inTarget && !inOverlay) {
+      widget.onDismiss?.call();
+    }
+  }
+
+  Widget _buildOverlayEntry(BuildContext overlayContext) {
+    if (!mounted) {
+      return const SizedBox.shrink();
+    }
+    final PiTheme theme = context.piTheme;
+    final Rect targetRect = _measureRect(_targetKey) ?? Rect.zero;
+    final Size viewportSize = MediaQuery.sizeOf(overlayContext);
+
+    final Size effectiveSize = _measuredOverlaySize == Size.zero
+        ? Size(
+            widget.matchTargetWidth && targetRect.width > 0
+                ? targetRect.width
+                : PiOverlayConstants.estimatedWidth,
+            PiOverlayConstants.estimatedHeight,
+          )
+        : _measuredOverlaySize;
+
+    final PiOverlayPositionResult computed = computePiOverlayPosition(
+      targetRect: targetRect,
+      overlaySize: effectiveSize,
+      viewportSize: viewportSize,
+      placement: widget.placement,
+      offset: widget.offset,
+      viewportPadding: widget.viewportPadding,
+    );
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _entry != null) {
+        _syncMeasuredSize();
+      }
+    });
+
+    Widget overlayContent = KeyedSubtree(
+      key: _overlayKey,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          minWidth: widget.matchTargetWidth ? targetRect.width : 0,
+          maxWidth: widget.matchTargetWidth
+              ? targetRect.width
+              : (viewportSize.width - widget.viewportPadding * 2).clamp(
+                  120,
+                  double.infinity,
+                ),
+          maxHeight: (viewportSize.height - widget.viewportPadding * 2).clamp(
+            120,
+            double.infinity,
+          ),
+        ),
+        child: widget.overlayBuilder(overlayContext, computed.placement),
+      ),
+    );
+
+    if (widget.overlayPointerPassThrough) {
+      overlayContent = IgnorePointer(child: overlayContent);
+    }
+
+    return PiThemeScope(
+      theme: theme,
+      child: DefaultTextStyle(
+        style: theme.typography.body.copyWith(color: theme.colors.text),
+        child: Stack(
+          children: <Widget>[
+            if (widget.dismissOnOutsideTap)
+              Positioned.fill(
+                child: Listener(
+                  behavior: HitTestBehavior.translucent,
+                  onPointerDown: _handleOutsidePointerDown,
+                  child: const SizedBox.expand(),
+                ),
+              ),
+            Positioned(
+              left: computed.offset.dx,
+              top: computed.offset.dy,
+              child: FadeTransition(
+                opacity: _fadeAnimation,
+                child: ScaleTransition(
+                  scale: _scaleAnimation,
+                  child: overlayContent,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return KeyedSubtree(
+      key: _targetKey,
+      child: widget.child,
+    );
+  }
+}

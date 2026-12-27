@@ -1,0 +1,479 @@
+import 'package:fl_pi_base/fl_pi_base.dart';
+import 'package:flutter/widgets.dart';
+
+import 'pi_input.dart';
+
+/// Option descriptor for [PiSelect].
+@immutable
+class PiSelectOption<T> {
+  const PiSelectOption({
+    required this.value,
+    required this.label,
+    this.group,
+    this.disabled = false,
+  });
+
+  final T value;
+  final String label;
+  final String? group;
+  final bool disabled;
+}
+
+/// Single & multi-select searchable dropdown with removable tag chips,
+/// anchored overlay positioning, and clearable state.
+class PiSelect<T> extends StatefulWidget {
+  const PiSelect({
+    super.key,
+    required this.options,
+    this.value,
+    this.onChanged,
+    this.multiple = false,
+    this.values = const <Never>[],
+    this.onMultiChanged,
+    this.label,
+    this.placeholder = 'Select an option',
+    this.searchPlaceholder = 'Search...',
+    this.emptyText = 'No matching options',
+    this.searchable = false,
+    this.allowClear = false,
+    this.size = PiInputSize.md,
+    this.disabled = false,
+  });
+
+  final List<PiSelectOption<T>> options;
+  final T? value;
+  final ValueChanged<T?>? onChanged;
+  final bool multiple;
+  final List<T> values;
+  final ValueChanged<List<T>>? onMultiChanged;
+  final String? label;
+  final String placeholder;
+  final String searchPlaceholder;
+  final String emptyText;
+  final bool searchable;
+  final bool allowClear;
+  final PiInputSize size;
+  final bool disabled;
+
+  @override
+  State<PiSelect<T>> createState() => _PiSelectState<T>();
+}
+
+class _PiSelectState<T> extends State<PiSelect<T>> {
+  final TextEditingController _searchController = TextEditingController();
+  final FocusNode _searchFocusNode = FocusNode();
+  bool _open = false;
+  bool _hovered = false;
+  String _query = '';
+  int? _hoveredOptionIndex;
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    _searchFocusNode.dispose();
+    super.dispose();
+  }
+
+  void _toggle() {
+    if (widget.disabled) {
+      return;
+    }
+    setState(() {
+      _open = !_open;
+      if (!_open) {
+        _query = '';
+        _searchController.clear();
+      }
+    });
+    if (_open && widget.searchable) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _open) {
+          _searchFocusNode.requestFocus();
+        }
+      });
+    }
+  }
+
+  void _close() {
+    if (_open) {
+      setState(() {
+        _open = false;
+        _query = '';
+        _searchController.clear();
+      });
+    }
+  }
+
+  void _handleOptionTap(PiSelectOption<T> option) {
+    if (option.disabled) {
+      return;
+    }
+    if (widget.multiple) {
+      final List<T> next = List<T>.from(widget.values);
+      if (next.contains(option.value)) {
+        next.remove(option.value);
+      } else {
+        next.add(option.value);
+      }
+      widget.onMultiChanged?.call(next);
+    } else {
+      widget.onChanged?.call(option.value);
+      _close();
+    }
+  }
+
+  void _removeMultiValue(T val) {
+    final List<T> next = List<T>.from(widget.values)..remove(val);
+    widget.onMultiChanged?.call(next);
+  }
+
+  void _clear() {
+    if (widget.multiple) {
+      widget.onMultiChanged?.call(<T>[]);
+    } else {
+      widget.onChanged?.call(null);
+    }
+  }
+
+  List<PiSelectOption<T>> get _filteredOptions {
+    if (_query.trim().isEmpty) {
+      return widget.options;
+    }
+    final String lower = _query.trim().toLowerCase();
+    return widget.options
+        .where((PiSelectOption<T> o) => o.label.toLowerCase().contains(lower))
+        .toList(growable: false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final PiTheme theme = context.piTheme;
+    final PiColorPalette c = theme.colors;
+
+    final double minHeight = switch (widget.size) {
+      PiInputSize.sm => theme.densityMetrics.controlSm,
+      PiInputSize.md => theme.densityMetrics.controlMd,
+      PiInputSize.lg => theme.densityMetrics.controlLg,
+    };
+
+    final bool hasSelection =
+        widget.multiple ? widget.values.isNotEmpty : widget.value != null;
+
+    final PiSelectOption<T>? selectedSingle = !widget.multiple && widget.value != null
+        ? widget.options
+            .where((PiSelectOption<T> o) => o.value == widget.value)
+            .cast<PiSelectOption<T>?>()
+            .firstOrNull
+        : null;
+
+    final List<PiSelectOption<T>> selectedMulti = widget.multiple
+        ? widget.options
+            .where((PiSelectOption<T> o) => widget.values.contains(o.value))
+            .toList(growable: false)
+        : const <PiSelectOption<Never>>[];
+
+    final Color borderColor = widget.disabled
+        ? c.border
+        : (_open ? c.primary : (_hovered ? c.borderHover : c.borderStrong));
+
+    final Widget trigger = MouseRegion(
+      cursor: widget.disabled
+          ? SystemMouseCursors.forbidden
+          : SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: _toggle,
+        child: AnimatedContainer(
+          duration: PiMotion.fast,
+          constraints: BoxConstraints(minHeight: minHeight),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+          decoration: BoxDecoration(
+            color: widget.disabled ? c.bgDisabled : c.surface,
+            borderRadius: BorderRadius.circular(theme.radii.md),
+            border: Border.all(
+              color: borderColor,
+              width: theme.borders.thin,
+            ),
+            boxShadow: _open && !widget.disabled
+                ? <BoxShadow>[
+                    BoxShadow(
+                      color: c.primary.withValues(alpha: 0.22),
+                      spreadRadius: 2,
+                    ),
+                  ]
+                : const <BoxShadow>[],
+          ),
+          child: Row(
+            children: <Widget>[
+              Expanded(
+                child: widget.multiple && selectedMulti.isNotEmpty
+                    ? Wrap(
+                        spacing: 4,
+                        runSpacing: 4,
+                        children: <Widget>[
+                          for (final PiSelectOption<T> opt in selectedMulti)
+                            DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: c.primarySubtle,
+                                borderRadius:
+                                    BorderRadius.circular(theme.radii.xs),
+                                border: Border.all(
+                                  color: c.sweetBorder,
+                                  width: theme.borders.thin,
+                                ),
+                              ),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 2,
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: <Widget>[
+                                    Text(
+                                      opt.label,
+                                      style: theme.typography.caption.copyWith(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w500,
+                                        color: c.onSweet,
+                                      ),
+                                    ),
+                                    if (!widget.disabled) ...<Widget>[
+                                      const SizedBox(width: 4),
+                                      GestureDetector(
+                                        onTap: () => _removeMultiValue(opt.value),
+                                        child: PiIcon(
+                                          PiIcons.close,
+                                          size: 12,
+                                          color: c.onSweet,
+                                        ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ),
+                            ),
+                        ],
+                      )
+                    : Text(
+                        selectedSingle?.label ?? widget.placeholder,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.typography.body.copyWith(
+                          fontSize: widget.size == PiInputSize.sm ? 12.5 : 13.5,
+                          color: hasSelection
+                              ? (widget.disabled ? c.textDisabled : c.text)
+                              : c.textMuted,
+                        ),
+                      ),
+              ),
+              if (widget.allowClear && hasSelection && !widget.disabled) ...<Widget>[
+                const SizedBox(width: 6),
+                GestureDetector(
+                  onTap: _clear,
+                  child: PiIcon(
+                    PiIcons.error,
+                    size: 14,
+                    color: c.textMuted,
+                  ),
+                ),
+              ],
+              const SizedBox(width: 6),
+              AnimatedRotation(
+                duration: PiMotion.fast,
+                turns: _open ? 0.5 : 0,
+                child: PiIcon(
+                  PiIcons.chevronDown,
+                  size: 15,
+                  color: widget.disabled ? c.textDisabled : c.textMuted,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        if (widget.label != null && widget.label!.isNotEmpty) ...<Widget>[
+          Text(
+            widget.label!,
+            style: theme.typography.caption.copyWith(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: c.text,
+            ),
+          ),
+          SizedBox(height: theme.spacing(1.5)),
+        ],
+        PiOverlay(
+          open: _open,
+          onDismiss: _close,
+          placement: PiOverlayPlacement.bottomStart,
+          offset: 6,
+          matchTargetWidth: true,
+          overlayBuilder: (
+            BuildContext overlayContext,
+            PiOverlayPlacement resolved,
+          ) {
+            return _buildDropdownPanel(overlayContext);
+          },
+          child: trigger,
+        ),
+      ],
+    );
+  }
+
+  Widget _buildDropdownPanel(BuildContext context) {
+    final PiTheme theme = context.piTheme;
+    final PiColorPalette c = theme.colors;
+    final List<PiSelectOption<T>> filtered = _filteredOptions;
+
+    String? lastGroup;
+
+    return Container(
+      padding: const EdgeInsets.all(6),
+      decoration: BoxDecoration(
+        color: c.surface,
+        borderRadius: BorderRadius.circular(theme.radii.lg),
+        border: Border.all(
+          color: c.borderStrong,
+          width: theme.borders.thin,
+        ),
+        boxShadow: theme.shadows.lg,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          if (widget.searchable) ...<Widget>[
+            PiInput(
+              controller: _searchController,
+              focusNode: _searchFocusNode,
+              size: PiInputSize.sm,
+              prefixIcon: PiIcons.search,
+              placeholder: widget.searchPlaceholder,
+              allowClear: true,
+              onChanged: (String value) => setState(() => _query = value),
+            ),
+            const SizedBox(height: 6),
+          ],
+          if (filtered.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 10),
+              child: Center(
+                child: Text(
+                  widget.emptyText,
+                  style: theme.typography.caption.copyWith(color: c.textMuted),
+                ),
+              ),
+            )
+          else
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 224),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    for (int i = 0; i < filtered.length; i++) ...<Widget>[
+                      if (filtered[i].group != null &&
+                          filtered[i].group != lastGroup) ...<Widget>[
+                        Builder(
+                          builder: (BuildContext ctx) {
+                            lastGroup = filtered[i].group;
+                            return Padding(
+                              padding: const EdgeInsets.fromLTRB(10, 8, 10, 4),
+                              child: Text(
+                                filtered[i].group!.toUpperCase(),
+                                style: theme.typography.caption.copyWith(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: c.textMuted,
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ],
+                      _buildOptionRow(
+                        theme: theme,
+                        option: filtered[i],
+                        index: i,
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildOptionRow({
+    required PiTheme theme,
+    required PiSelectOption<T> option,
+    required int index,
+  }) {
+    final PiColorPalette c = theme.colors;
+    final bool isSelected = widget.multiple
+        ? widget.values.contains(option.value)
+        : widget.value == option.value;
+    final bool isHovered = _hoveredOptionIndex == index && !option.disabled;
+
+    final Color bg = isSelected
+        ? c.bgSelected
+        : (isHovered ? c.surfaceHover : c.surface.withValues(alpha: 0));
+    final Color fg = option.disabled
+        ? c.textDisabled
+        : (isSelected ? c.primary : c.text);
+
+    return MouseRegion(
+      cursor: option.disabled
+          ? SystemMouseCursors.forbidden
+          : SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _hoveredOptionIndex = index),
+      onExit: (_) => setState(() {
+        if (_hoveredOptionIndex == index) {
+          _hoveredOptionIndex = null;
+        }
+      }),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: option.disabled ? null : () => _handleOptionTap(option),
+        child: Container(
+          height: 32,
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          decoration: BoxDecoration(
+            color: bg,
+            borderRadius: BorderRadius.circular(theme.radii.sm),
+          ),
+          child: Row(
+            children: <Widget>[
+              Expanded(
+                child: Text(
+                  option.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.typography.body.copyWith(
+                    fontSize: 13,
+                    fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
+                    color: fg,
+                  ),
+                ),
+              ),
+              if (isSelected)
+                PiIcon(PiIcons.check, size: 14, color: c.primary),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

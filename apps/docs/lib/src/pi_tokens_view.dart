@@ -1,12 +1,19 @@
-import 'package:fl_pi_base/fl_pi_base.dart';
+import 'package:fl_pi/fl_pi.dart';
 import 'package:flutter/widgets.dart';
 
 import 'pi_docs_constants.dart';
 
 /// Displays live semantic color swatches, 4px spacing bars, typography ramp,
-/// and radii/shadow previews from the active [PiTheme].
-class PiTokensView extends StatelessWidget {
+/// radii/shadows, and the pure-Flutter [PiIcons] vector gallery.
+class PiTokensView extends StatefulWidget {
   const PiTokensView({super.key});
+
+  @override
+  State<PiTokensView> createState() => _PiTokensViewState();
+}
+
+class _PiTokensViewState extends State<PiTokensView> {
+  String _iconFilter = '';
 
   String _formatHex(Color color) {
     final String argb =
@@ -39,16 +46,25 @@ class PiTokensView extends StatelessWidget {
       (name: 'info', color: c.info),
     ];
 
+    final List<MapEntry<String, PiIconData>> filteredIcons = PiIcons
+        .registry.entries
+        .where(
+          (MapEntry<String, PiIconData> e) =>
+              _iconFilter.trim().isEmpty ||
+              e.key.toLowerCase().contains(_iconFilter.trim().toLowerCase()),
+        )
+        .toList(growable: false);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         const PiText(
-          'Tokens & Foundations',
+          'Foundations & Design Tokens',
           variant: PiTextVariant.h1,
         ),
         const SizedBox(height: PiSpacing.sm),
         const PiText(
-          'Live design tokens mirroring @ng-pi. Toggle Light/Dark, Modern/Pixel, and Density in the Theme Bar above to inspect real-time updates.',
+          'Live semantic tokens, 4px spacing metrics, typography ramp, and pure-Flutter CustomPainter vector icons mirroring @ng-pi.',
           tone: PiTextTone.secondary,
         ),
         const SizedBox(height: PiSpacing.xl),
@@ -93,6 +109,66 @@ class PiTokensView extends StatelessWidget {
                     ],
                   ),
                 ),
+            ],
+          ),
+        ),
+        const SizedBox(height: PiSpacing.xl),
+        PiCard(
+          title: 'Vector Icon Registry (PiIcon)',
+          extra: PiBadge(
+            label: '${filteredIcons.length} icons',
+            variant: PiBadgeVariant.outline,
+          ),
+          body: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              SizedBox(
+                width: 280,
+                child: PiInput(
+                  placeholder: 'Filter icons (e.g. chevron, sun, map)...',
+                  prefixIcon: PiIcons.search,
+                  allowClear: true,
+                  size: PiInputSize.sm,
+                  onChanged: (String v) => setState(() => _iconFilter = v),
+                ),
+              ),
+              const SizedBox(height: PiSpacing.lg),
+              Wrap(
+                spacing: PiSpacing.sm,
+                runSpacing: PiSpacing.sm,
+                children: <Widget>[
+                  for (final MapEntry<String, PiIconData> entry in filteredIcons)
+                    Container(
+                      width: 112,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 10,
+                      ),
+                      decoration: BoxDecoration(
+                        color: c.bgSubtle,
+                        borderRadius: BorderRadius.circular(theme.radii.md),
+                        border: Border.all(
+                          color: c.border,
+                          width: theme.borders.thin,
+                        ),
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          PiIcon(entry.value, size: 20, color: c.text),
+                          const SizedBox(height: 6),
+                          PiText(
+                            entry.key,
+                            variant: PiTextVariant.caption,
+                            tone: PiTextTone.muted,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
             ],
           ),
         ),
@@ -186,7 +262,10 @@ class PiTokensView extends StatelessWidget {
                 tone: PiTextTone.muted,
               ),
               SizedBox(height: PiSpacing.sm),
-              PiText('context.piTheme.colors.primary', variant: PiTextVariant.code),
+              PiText(
+                'context.piTheme.colors.primary',
+                variant: PiTextVariant.code,
+              ),
             ],
           ),
         ),

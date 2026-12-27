@@ -1,0 +1,19 @@
+name: fl_pi
+description: Umbrella package re-exporting all fl-pi Flutter design system packages.
+version: 0.1.0
+repository: https://github.com/trinhthanhtung1010/fl-pi
+resolution: workspace
+
+environment:
+  sdk: ^3.14.0
+  flutter: ^3.50.0
+
+dependencies:
+  fl_pi_base: ^0.1.0
+  fl_pi_data_display: ^0.1.0
+  fl_pi_data_entry: ^0.1.0
+  fl_pi_feedback: ^0.1.0
+  fl_pi_geo: ^0.1.0
+  fl_pi_navigation: ^0.1.0
+  flutter:
+    sdk: flutter

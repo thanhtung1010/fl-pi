@@ -1,0 +1,198 @@
+import 'dart:math' as math;
+
+import 'package:flutter/widgets.dart';
+
+import '../theme/pi_theme.dart';
+import '../theme/pi_theme_constants.dart';
+
+/// Standard size presets for [PiSpinner], matching `@ng-pi` `SPIN_PIXEL_SIZES`.
+enum PiSpinnerSize {
+  sm(16),
+  md(24),
+  lg(36);
+
+  const PiSpinnerSize(this.pixels);
+
+  final double pixels;
+}
+
+/// Animated circular loading indicator built purely on `flutter/widgets.dart`.
+///
+/// Can be rendered standalone or as a translucent loading overlay wrapping
+/// [child] when [child] is provided.
+class PiSpinner extends StatefulWidget {
+  const PiSpinner({
+    super.key,
+    this.size = PiSpinnerSize.md,
+    this.pixelSize,
+    this.color,
+    this.strokeWidth,
+    this.tip,
+    this.loading = true,
+    this.child,
+    this.semanticLabel = 'Loading',
+  });
+
+  final PiSpinnerSize size;
+  final double? pixelSize;
+  final Color? color;
+  final double? strokeWidth;
+  final String? tip;
+  final bool loading;
+  final Widget? child;
+  final String semanticLabel;
+
+  @override
+  State<PiSpinner> createState() => _PiSpinnerState();
+}
+
+class _PiSpinnerState extends State<PiSpinner>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 900),
+    );
+    if (widget.loading) {
+      _controller.repeat();
+    }
+  }
+
+  @override
+  void didUpdateWidget(PiSpinner oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.loading && !_controller.isAnimating) {
+      _controller.repeat();
+    } else if (!widget.loading && _controller.isAnimating) {
+      _controller.stop();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final PiTheme theme = context.piTheme;
+    final double resolvedSize = widget.pixelSize ?? widget.size.pixels;
+    final Color resolvedColor = widget.color ?? theme.colors.primary;
+
+    final Widget indicator = Semantics(
+      label: widget.semanticLabel,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          SizedBox(
+            width: resolvedSize,
+            height: resolvedSize,
+            child: AnimatedBuilder(
+              animation: _controller,
+              builder: (BuildContext context, Widget? child) {
+                return CustomPaint(
+                  painter: _PiSpinnerArcPainter(
+                    progress: _controller.value,
+                    color: resolvedColor,
+                    strokeWidth: widget.strokeWidth,
+                    isPixel: theme.isPixel,
+                  ),
+                );
+              },
+            ),
+          ),
+          if (widget.tip != null && widget.tip!.isNotEmpty) ...<Widget>[
+            SizedBox(height: theme.spacing(2)),
+            Text(
+              widget.tip!,
+              style: theme.typography.caption.copyWith(
+                color: theme.colors.textSecondary,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+
+    if (widget.child == null) {
+      return widget.loading ? indicator : const SizedBox.shrink();
+    }
+
+    return Stack(
+      alignment: Alignment.center,
+      children: <Widget>[
+        IgnorePointer(
+          ignoring: widget.loading,
+          child: AnimatedOpacity(
+            duration: PiMotion.fast,
+            opacity: widget.loading ? 0.55 : 1,
+            child: widget.child!,
+          ),
+        ),
+        if (widget.loading)
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: theme.colors.surface.withValues(alpha: 0.72),
+                borderRadius: BorderRadius.circular(theme.radii.md),
+              ),
+              child: Center(child: indicator),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _PiSpinnerArcPainter extends CustomPainter {
+  const _PiSpinnerArcPainter({
+    required this.progress,
+    required this.color,
+    required this.strokeWidth,
+    required this.isPixel,
+  });
+
+  final double progress;
+  final Color color;
+  final double? strokeWidth;
+  final bool isPixel;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final double width = strokeWidth ?? math.max(1.8, size.width * 0.12);
+    final Rect arcRect = (Offset.zero & size).deflate(width / 2);
+
+    final Paint trackPaint = Paint()
+      ..color = color.withValues(alpha: 0.22)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = width;
+
+    final Paint activePaint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeCap = isPixel ? StrokeCap.square : StrokeCap.round
+      ..strokeWidth = width;
+
+    canvas.drawOval(arcRect, trackPaint);
+    canvas.drawArc(
+      arcRect,
+      progress * math.pi * 2 - math.pi / 2,
+      math.pi * 1.4,
+      false,
+      activePaint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_PiSpinnerArcPainter oldDelegate) {
+    return oldDelegate.progress != progress ||
+        oldDelegate.color != color ||
+        oldDelegate.strokeWidth != strokeWidth ||
+        oldDelegate.isPixel != isPixel;
+  }
+}

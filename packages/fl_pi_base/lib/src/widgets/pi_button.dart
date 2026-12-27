@@ -1,9 +1,8 @@
-import 'dart:math' as math;
-
 import 'package:flutter/widgets.dart';
 
 import '../theme/pi_theme.dart';
 import '../theme/pi_theme_constants.dart';
+import 'pi_spinner.dart';
 
 /// Visual style variants for [PiButton].
 enum PiButtonVariant {
@@ -21,11 +20,18 @@ enum PiButtonSize {
   lg,
 }
 
+/// Border shape variants for [PiButton].
+enum PiButtonShape {
+  standard,
+  round,
+  circle,
+}
+
 /// Interactive button primitive built purely on `package:flutter/widgets.dart`.
 ///
-/// Supports hover, press, keyboard focus ring, `Enter`/`Space` activation,
-/// loading spinner, disabled state, and automatic `modern` vs `pixel` preset
-/// styling.
+/// Supports smooth hover transitions, tactile active press feedback (subtle
+/// scale in Modern, crisp 2px pixel shift in Pixel), keyboard focus ring,
+/// `Enter`/`Space` activation, animated [PiSpinner], and disabled state.
 class PiButton extends StatefulWidget {
   const PiButton({
     super.key,
@@ -34,6 +40,7 @@ class PiButton extends StatefulWidget {
     this.onPressed,
     this.variant = PiButtonVariant.primary,
     this.size = PiButtonSize.md,
+    this.shape = PiButtonShape.standard,
     this.loading = false,
     this.disabled = false,
     this.expanded = false,
@@ -43,8 +50,8 @@ class PiButton extends StatefulWidget {
     this.autofocus = false,
     this.semanticLabel,
   }) : assert(
-          label != null || child != null,
-          'PiButton requires either a label or a child widget.',
+          label != null || child != null || leadingIcon != null,
+          'PiButton requires a label, child, or leadingIcon.',
         );
 
   final String? label;
@@ -52,6 +59,7 @@ class PiButton extends StatefulWidget {
   final VoidCallback? onPressed;
   final PiButtonVariant variant;
   final PiButtonSize size;
+  final PiButtonShape shape;
   final bool loading;
   final bool disabled;
   final bool expanded;
@@ -121,11 +129,13 @@ class _PiButtonState extends State<PiButton> {
       PiButtonSize.lg => theme.densityMetrics.controlLg,
     };
 
-    final double horizontalPadding = switch (widget.size) {
-      PiButtonSize.sm => theme.densityMetrics.buttonPaddingSm,
-      PiButtonSize.md => theme.densityMetrics.buttonPaddingMd,
-      PiButtonSize.lg => theme.densityMetrics.buttonPaddingLg,
-    };
+    final double horizontalPadding = widget.shape == PiButtonShape.circle
+        ? 0
+        : switch (widget.size) {
+            PiButtonSize.sm => theme.densityMetrics.buttonPaddingSm,
+            PiButtonSize.md => theme.densityMetrics.buttonPaddingMd,
+            PiButtonSize.lg => theme.densityMetrics.buttonPaddingLg,
+          };
 
     final double fontSize = switch (widget.size) {
       PiButtonSize.sm => 13,
@@ -151,29 +161,42 @@ class _PiButtonState extends State<PiButton> {
             ? SystemMouseCursors.click
             : SystemMouseCursors.forbidden);
 
-    final double pressDx =
-        _isPressed && isInteractive && theme.isPixel ? 2 : 0;
-    final double pressDy = _isPressed && isInteractive
-        ? (theme.isPixel ? 2 : 0.5)
-        : 0;
+    final double resolvedRadius = switch (widget.shape) {
+      PiButtonShape.standard => theme.radii.md,
+      PiButtonShape.round || PiButtonShape.circle =>
+        theme.isPixel ? 0 : theme.radii.full,
+    };
 
-    final List<BoxShadow> boxShadows =
-        theme.isPixel && !isDisabled && !_isPressed && widget.variant != PiButtonVariant.ghost
-            ? theme.shadows.sm
-            : const <BoxShadow>[];
+    final List<BoxShadow> boxShadows;
+    if (theme.isPixel) {
+      boxShadows = !isDisabled &&
+              !_isPressed &&
+              widget.variant != PiButtonVariant.ghost
+          ? theme.shadows.sm
+          : const <BoxShadow>[];
+    } else {
+      boxShadows = !isDisabled &&
+              _isHovered &&
+              !_isPressed &&
+              (widget.variant == PiButtonVariant.primary ||
+                  widget.variant == PiButtonVariant.danger)
+          ? theme.shadows.sm
+          : const <BoxShadow>[];
+    }
 
-    final BorderRadius borderRadius = BorderRadius.circular(theme.radii.md);
+    final BorderRadius borderRadius = BorderRadius.circular(resolvedRadius);
+    final bool hasTextContent = widget.child != null || widget.label != null;
 
     final Widget content = Row(
       mainAxisSize: widget.expanded ? MainAxisSize.max : MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.center,
       children: <Widget>[
         if (widget.loading) ...<Widget>[
-          _PiButtonSpinner(
-            size: iconSize,
+          PiSpinner(
+            pixelSize: iconSize,
             color: visuals.foreground,
           ),
-          SizedBox(width: gap),
+          if (hasTextContent) SizedBox(width: gap),
         ] else if (widget.leadingIcon != null) ...<Widget>[
           IconTheme(
             data: IconThemeData(
@@ -182,23 +205,24 @@ class _PiButtonState extends State<PiButton> {
             ),
             child: widget.leadingIcon!,
           ),
-          SizedBox(width: gap),
+          if (hasTextContent) SizedBox(width: gap),
         ],
-        Flexible(
-          child: DefaultTextStyle.merge(
-            style: theme.typography.body.copyWith(
-              fontSize: fontSize,
-              height: 1.2,
-              fontWeight: FontWeight.w600,
-              color: visuals.foreground,
+        if (hasTextContent)
+          Flexible(
+            child: DefaultTextStyle.merge(
+              style: theme.typography.body.copyWith(
+                fontSize: fontSize,
+                height: 1.2,
+                fontWeight: FontWeight.w600,
+                color: visuals.foreground,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              child: widget.child ?? Text(widget.label!),
             ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            child: widget.child ?? Text(widget.label!),
           ),
-        ),
         if (widget.trailingIcon != null) ...<Widget>[
-          SizedBox(width: gap),
+          if (hasTextContent) SizedBox(width: gap),
           IconTheme(
             data: IconThemeData(
               size: iconSize,
@@ -210,9 +234,15 @@ class _PiButtonState extends State<PiButton> {
       ],
     );
 
+    final double pressDx =
+        _isPressed && isInteractive && theme.isPixel ? 2 : 0;
+    final double pressDy =
+        _isPressed && isInteractive && theme.isPixel ? 2 : 0;
+
     Widget buttonBody = AnimatedContainer(
       duration: PiMotion.fast,
       curve: PiMotion.standardCurve,
+      width: widget.shape == PiButtonShape.circle ? height : null,
       height: height,
       padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
       decoration: BoxDecoration(
@@ -230,22 +260,31 @@ class _PiButtonState extends State<PiButton> {
       ),
     );
 
-    if (pressDx != 0 || pressDy != 0) {
-      buttonBody = Transform.translate(
-        offset: Offset(pressDx, pressDy),
+    if (theme.isPixel) {
+      if (pressDx != 0 || pressDy != 0) {
+        buttonBody = Transform.translate(
+          offset: Offset(pressDx, pressDy),
+          child: buttonBody,
+        );
+      }
+    } else {
+      buttonBody = AnimatedScale(
+        scale: _isPressed && isInteractive ? 0.98 : 1.0,
+        duration: PiMotion.fast,
+        curve: PiMotion.standardCurve,
         child: buttonBody,
       );
     }
 
-    // Keyboard focus ring wrapper (2px offset outside the button border).
+    // High-contrast keyboard focus ring wrapper (2px offset outside border).
     final Widget focusRingWrapped = Container(
       padding: EdgeInsets.all(theme.borders.focusRingOffset),
       decoration: _isFocused
           ? BoxDecoration(
               borderRadius: BorderRadius.circular(
-                theme.radii.md == 0
+                resolvedRadius == 0
                     ? 0
-                    : theme.radii.md + theme.borders.focusRingOffset,
+                    : resolvedRadius + theme.borders.focusRingOffset,
               ),
               border: Border.all(
                 color: colors.primary,
@@ -388,98 +427,4 @@ class _PiButtonVisuals {
   final Color background;
   final Color border;
   final Color foreground;
-}
-
-class _PiButtonSpinner extends StatefulWidget {
-  const _PiButtonSpinner({
-    required this.size,
-    required this.color,
-  });
-
-  final double size;
-  final Color color;
-
-  @override
-  State<_PiButtonSpinner> createState() => _PiButtonSpinnerState();
-}
-
-class _PiButtonSpinnerState extends State<_PiButtonSpinner>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 900),
-    )..repeat();
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: widget.size,
-      height: widget.size,
-      child: AnimatedBuilder(
-        animation: _controller,
-        builder: (BuildContext context, Widget? child) {
-          return CustomPaint(
-            painter: _PiSpinnerPainter(
-              progress: _controller.value,
-              color: widget.color,
-            ),
-          );
-        },
-      ),
-    );
-  }
-}
-
-class _PiSpinnerPainter extends CustomPainter {
-  const _PiSpinnerPainter({
-    required this.progress,
-    required this.color,
-  });
-
-  final double progress;
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final double strokeWidth = math.max(1.5, size.width * 0.14);
-    final Rect rect = Offset.zero & size;
-    final Rect arcRect = rect.deflate(strokeWidth / 2);
-
-    final Paint trackPaint = Paint()
-      ..color = color.withValues(alpha: 0.25)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = strokeWidth;
-
-    final Paint activePaint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round
-      ..strokeWidth = strokeWidth;
-
-    canvas.drawOval(arcRect, trackPaint);
-    canvas.drawArc(
-      arcRect,
-      progress * math.pi * 2,
-      math.pi * 1.35,
-      false,
-      activePaint,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_PiSpinnerPainter oldDelegate) {
-    return oldDelegate.progress != progress || oldDelegate.color != color;
-  }
 }

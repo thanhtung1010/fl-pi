@@ -201,5 +201,60 @@ void main() {
       expect(find.text('Heading 1'), findsOneWidget);
       expect(find.text('context.piTheme'), findsOneWidget);
     });
+
+    testWidgets('PiIcon renders vector icons and SVG path parser works', (
+      WidgetTester tester,
+    ) async {
+      final Path path = parsePiSvgPath('M20 6L9 17L4 12');
+      expect(path.getBounds().width, greaterThan(0));
+
+      await tester.pumpWidget(
+        _wrapWithTheme(
+          PiTheme.light(),
+          const PiSpace(
+            children: <Widget>[
+              PiIcon(PiIcons.sparkles, semanticLabel: 'Sparkles'),
+              PiIcon(PiIcons.search, size: 20),
+              PiIcon(PiIcons.chevronRight, rotate: 90),
+            ],
+          ),
+        ),
+      );
+
+      expect(find.byType(PiIcon), findsNWidgets(3));
+    });
+
+    testWidgets('PiSpinner, PiSkeleton, and PiFlex render cleanly', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        _wrapWithTheme(
+          PiTheme.dark(preset: PiPreset.pixel),
+          const PiFlex(
+            direction: Axis.vertical,
+            children: <Widget>[
+              PiSpinner(size: PiSpinnerSize.md, tip: 'Syncing'),
+              PiSkeleton.paragraph(rows: 2, showAvatar: true),
+            ],
+          ),
+        ),
+      );
+
+      expect(find.text('Syncing'), findsOneWidget);
+      expect(find.byType(PiSkeleton), findsOneWidget);
+    });
+
+    test('computePiOverlayPosition flips and clamps inside viewport', () {
+      final PiOverlayPositionResult result = computePiOverlayPosition(
+        targetRect: const Rect.fromLTWH(20, 560, 120, 36),
+        overlaySize: const Size(200, 140),
+        viewportSize: const Size(800, 600),
+        placement: PiOverlayPlacement.bottomStart,
+      );
+
+      expect(result.flipped, isTrue);
+      expect(result.placement, PiOverlayPlacement.topStart);
+      expect(result.offset.dy, lessThan(560));
+    });
   });
 }

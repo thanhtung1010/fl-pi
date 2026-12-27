@@ -530,6 +530,9 @@ class PiColorPalette {
     required this.infoBorder,
     required this.tooltipBg,
     required this.tooltipFg,
+    this.skeletonBase = const Color(0xFFE2E8F0),
+    this.skeletonHighlight = const Color(0xFFF8FAFC),
+    this.scrim = const Color(0x73131A22),
   });
 
   final Color bg;
@@ -587,6 +590,9 @@ class PiColorPalette {
 
   final Color tooltipBg;
   final Color tooltipFg;
+  final Color skeletonBase;
+  final Color skeletonHighlight;
+  final Color scrim;
 
   static PiColorPalette lerp(PiColorPalette a, PiColorPalette b, double t) {
     Color c(Color x, Color y) => Color.lerp(x, y, t) ?? y;
@@ -638,6 +644,9 @@ class PiColorPalette {
       infoBorder: c(a.infoBorder, b.infoBorder),
       tooltipBg: c(a.tooltipBg, b.tooltipBg),
       tooltipFg: c(a.tooltipFg, b.tooltipFg),
+      skeletonBase: c(a.skeletonBase, b.skeletonBase),
+      skeletonHighlight: c(a.skeletonHighlight, b.skeletonHighlight),
+      scrim: c(a.scrim, b.scrim),
     );
   }
 }
@@ -742,6 +751,9 @@ const PiColorPalette piDarkModernColors = PiColorPalette(
   infoBorder: Color(0xFF1E3A8A),
   tooltipBg: Color(0xFF27272A),
   tooltipFg: Color(0xFFF8F9FA),
+  skeletonBase: Color(0x1FFFFFFF),
+  skeletonHighlight: Color(0x38FFFFFF),
+  scrim: Color(0x9E000000),
 );
 
 /// Light mode + Pixel preset semantic palette (`@ng-pi` `[data-theme-preset="pixel"]`).
@@ -844,4 +856,7 @@ const PiColorPalette piDarkPixelColors = PiColorPalette(
   infoBorder: Color(0xFF1E3A8A),
   tooltipBg: Color(0xFF27272A),
   tooltipFg: Color(0xFFF8F9FA),
+  skeletonBase: Color(0x1FFFFFFF),
+  skeletonHighlight: Color(0x38FFFFFF),
+  scrim: Color(0x9E000000),
 );

@@ -1,11 +1,17 @@
-import 'package:fl_pi_base/fl_pi_base.dart';
+import 'package:fl_pi/fl_pi.dart';
 import 'package:flutter/widgets.dart';
 
 import 'pi_components_view.dart';
+import 'pi_data_display_view.dart';
+import 'pi_data_entry_view.dart';
 import 'pi_docs_constants.dart';
+import 'pi_feedback_view.dart';
+import 'pi_geo_view.dart';
+import 'pi_navigation_view.dart';
 import 'pi_tokens_view.dart';
 
-/// Responsive docs shell with a live Theme Bar (Light/Dark, Preset, Density).
+/// Responsive docs shell with categorized sidebar navigation and a live Theme
+/// Bar (Light/Dark, Modern/Pixel, Compact/Default/Comfortable).
 class PiDocsShell extends StatefulWidget {
   const PiDocsShell({super.key});
 
@@ -17,16 +23,20 @@ class _PiDocsShellState extends State<PiDocsShell> {
   Brightness _brightness = Brightness.light;
   PiPreset _preset = PiPreset.modern;
   PiDensity _density = PiDensity.standard;
-  PiDocsSection _section = PiDocsSection.tokens;
+  PiDocsSection _section = PiDocsSection.foundations;
   bool _mobileDrawerOpen = false;
 
   PiTheme get _activeTheme => _brightness == Brightness.dark
       ? PiTheme.dark(preset: _preset, density: _density)
       : PiTheme.light(preset: _preset, density: _density);
 
-  void _selectSection(PiDocsSection section) {
+  void _selectSectionById(String id) {
+    final PiDocsSection match = PiDocsSection.values.firstWhere(
+      (PiDocsSection s) => s.id == id,
+      orElse: () => PiDocsSection.foundations,
+    );
     setState(() {
-      _section = section;
+      _section = match;
       _mobileDrawerOpen = false;
     });
   }
@@ -95,8 +105,13 @@ class _PiDocsShellState extends State<PiDocsShell> {
                   maxWidth: PiDocsLayoutConstants.maxContentWidth,
                 ),
                 child: switch (_section) {
-                  PiDocsSection.tokens => const PiTokensView(),
-                  PiDocsSection.components => const PiComponentsView(),
+                  PiDocsSection.foundations => const PiTokensView(),
+                  PiDocsSection.base => const PiComponentsView(),
+                  PiDocsSection.navigation => const PiNavigationView(),
+                  PiDocsSection.dataEntry => const PiDataEntryView(),
+                  PiDocsSection.dataDisplay => const PiDataDisplayView(),
+                  PiDocsSection.feedback => const PiFeedbackView(),
+                  PiDocsSection.geo => const PiGeoView(),
                 },
               ),
             ),
@@ -128,9 +143,7 @@ class _PiDocsShellState extends State<PiDocsShell> {
             Positioned.fill(
               child: GestureDetector(
                 onTap: () => setState(() => _mobileDrawerOpen = false),
-                child: ColoredBox(
-                  color: theme.colors.text.withValues(alpha: 0.45),
-                ),
+                child: ColoredBox(color: theme.colors.scrim),
               ),
             ),
             Positioned(
@@ -150,6 +163,16 @@ class _PiDocsShellState extends State<PiDocsShell> {
     final PiTheme theme = context.piTheme;
     final PiColorPalette colors = theme.colors;
 
+    final List<PiMenuItem> navItems = PiDocsSection.values
+        .map(
+          (PiDocsSection s) => PiMenuItem(
+            id: s.id,
+            label: s.title,
+            icon: s.icon,
+          ),
+        )
+        .toList(growable: false);
+
     return DecoratedBox(
       decoration: BoxDecoration(
         color: colors.surface,
@@ -168,8 +191,8 @@ class _PiDocsShellState extends State<PiDocsShell> {
             Row(
               children: <Widget>[
                 Container(
-                  width: 32,
-                  height: 32,
+                  width: 34,
+                  height: 34,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: colors.primary,
@@ -211,30 +234,36 @@ class _PiDocsShellState extends State<PiDocsShell> {
             const PiDivider(),
             const SizedBox(height: PiSpacing.lg),
             const PiText(
-              'NAVIGATION',
+              'PACKAGES',
               variant: PiTextVariant.caption,
               tone: PiTextTone.muted,
             ),
             const SizedBox(height: PiSpacing.sm),
-            for (final PiDocsSection item in PiDocsSection.values) ...<Widget>[
-              PiButton(
-                label: item.title,
-                expanded: true,
-                size: PiButtonSize.md,
-                variant: _section == item
-                    ? PiButtonVariant.secondary
-                    : PiButtonVariant.ghost,
-                onPressed: () => _selectSection(item),
+            Expanded(
+              child: SingleChildScrollView(
+                child: PiMenu(
+                  items: navItems,
+                  selectedId: _section.id,
+                  expandedWidth: PiDocsLayoutConstants.sidebarWidth - 32,
+                  bordered: false,
+                  onSelect: _selectSectionById,
+                ),
               ),
-              const SizedBox(height: PiSpacing.xs),
-            ],
-            const Spacer(),
+            ),
             const PiDivider(),
             const SizedBox(height: PiSpacing.md),
-            PiText(
-              'Preset: ${_preset.label} · Density: ${_density.label}',
-              variant: PiTextVariant.caption,
-              tone: PiTextTone.muted,
+            PiSpace(
+              gap: 1.5,
+              children: <Widget>[
+                PiIcon(PiIcons.sparkles, size: 13, color: colors.primary),
+                Expanded(
+                  child: PiText(
+                    '${_preset.label} · ${_density.label}',
+                    variant: PiTextVariant.caption,
+                    tone: PiTextTone.muted,
+                  ),
+                ),
+              ],
             ),
           ],
         ),
@@ -275,6 +304,7 @@ class _PiDocsShellState extends State<PiDocsShell> {
               children: <Widget>[
                 if (!isDesktop) ...<Widget>[
                   PiButton(
+                    leadingIcon: const PiIcon(PiIcons.menu),
                     label: 'Menu',
                     size: PiButtonSize.sm,
                     variant: PiButtonVariant.outline,
@@ -283,6 +313,8 @@ class _PiDocsShellState extends State<PiDocsShell> {
                   ),
                   const SizedBox(width: PiSpacing.md),
                 ],
+                PiIcon(_section.icon, size: 18, color: colors.primary),
+                const SizedBox(width: PiSpacing.sm),
                 PiText(
                   _section.title,
                   variant: PiTextVariant.h3,
@@ -295,28 +327,28 @@ class _PiDocsShellState extends State<PiDocsShell> {
               crossAxisAlignment: WrapCrossAlignment.center,
               children: <Widget>[
                 _buildSegmentedControl<Brightness>(
-                  options: const <(Brightness, String)>[
-                    (Brightness.light, 'Light'),
-                    (Brightness.dark, 'Dark'),
+                  options: const <(Brightness, String, PiIconData?)>[
+                    (Brightness.light, 'Light', PiIcons.sun),
+                    (Brightness.dark, 'Dark', PiIcons.moon),
                   ],
                   selected: _brightness,
                   onSelected: (Brightness value) =>
                       setState(() => _brightness = value),
                 ),
                 _buildSegmentedControl<PiPreset>(
-                  options: const <(PiPreset, String)>[
-                    (PiPreset.modern, 'Modern'),
-                    (PiPreset.pixel, 'Pixel'),
+                  options: const <(PiPreset, String, PiIconData?)>[
+                    (PiPreset.modern, 'Modern', null),
+                    (PiPreset.pixel, 'Pixel', null),
                   ],
                   selected: _preset,
                   onSelected: (PiPreset value) =>
                       setState(() => _preset = value),
                 ),
                 _buildSegmentedControl<PiDensity>(
-                  options: const <(PiDensity, String)>[
-                    (PiDensity.compact, 'Compact'),
-                    (PiDensity.standard, 'Default'),
-                    (PiDensity.comfortable, 'Comfortable'),
+                  options: const <(PiDensity, String, PiIconData?)>[
+                    (PiDensity.compact, 'Compact', null),
+                    (PiDensity.standard, 'Default', null),
+                    (PiDensity.comfortable, 'Comfortable', null),
                   ],
                   selected: _density,
                   onSelected: (PiDensity value) =>
@@ -331,7 +363,7 @@ class _PiDocsShellState extends State<PiDocsShell> {
   }
 
   Widget _buildSegmentedControl<T>({
-    required List<(T, String)> options,
+    required List<(T, String, PiIconData?)> options,
     required T selected,
     required ValueChanged<T> onSelected,
   }) {
@@ -350,9 +382,10 @@ class _PiDocsShellState extends State<PiDocsShell> {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            for (final (T value, String label) in options)
+            for (final (T value, String label, PiIconData? icon) in options)
               PiButton(
                 label: label,
+                leadingIcon: icon != null ? PiIcon(icon) : null,
                 size: PiButtonSize.sm,
                 variant: selected == value
                     ? PiButtonVariant.primary

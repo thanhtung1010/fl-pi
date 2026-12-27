@@ -1,0 +1,424 @@
+import 'dart:async';
+
+import 'package:fl_pi_base/fl_pi_base.dart';
+import 'package:flutter/widgets.dart';
+
+import 'pi_toast_constants.dart';
+
+/// Imperative toast and rich notification overlay queue with auto-dismiss
+/// timers, pause-on-hover, and configurable stack limits.
+abstract final class PiToast {
+  static int _nextId = 0;
+  static final List<_PiToastEntry> _entries = <_PiToastEntry>[];
+  static OverlayEntry? _hostOverlayEntry;
+  static PiTheme _latestTheme = PiTheme.light();
+  static int maxStack = PiToastConstants.defaultMaxStack;
+
+  /// Enqueues a toast or rich notification card in the root [Overlay].
+  static String show(
+    BuildContext context, {
+    required String title,
+    String? description,
+    PiToastType type = PiToastType.info,
+    PiToastPlacement placement = PiToastPlacement.topRight,
+    Duration duration = PiToastConstants.defaultToastDuration,
+    bool closable = true,
+    String? actionLabel,
+    VoidCallback? onAction,
+  }) {
+    final OverlayState? overlay = Overlay.maybeOf(context, rootOverlay: true);
+    if (overlay == null) {
+      return '';
+    }
+    _latestTheme = context.piTheme;
+    final String id = 'pi-toast-${++_nextId}';
+
+    final _PiToastEntry item = _PiToastEntry(
+      id: id,
+      title: title,
+      description: description,
+      type: type,
+      placement: placement,
+      remaining: duration,
+      closable: closable,
+      actionLabel: actionLabel,
+      onAction: onAction,
+    );
+
+    // Enforce stack limit per placement by evicting oldest item.
+    final List<_PiToastEntry> samePlacement = _entries
+        .where((_PiToastEntry e) => e.placement == placement)
+        .toList();
+    if (samePlacement.length >= maxStack) {
+      dismiss(samePlacement.first.id);
+    }
+
+    _entries.add(item);
+    _startTimer(item);
+    _ensureHost(overlay);
+    return id;
+  }
+
+  /// Convenience helper for an info toast.
+  static String info(
+    BuildContext context,
+    String title, {
+    String? description,
+    PiToastPlacement placement = PiToastPlacement.topRight,
+  }) =>
+      show(
+        context,
+        title: title,
+        description: description,
+        type: PiToastType.info,
+        placement: placement,
+      );
+
+  /// Convenience helper for a success toast.
+  static String success(
+    BuildContext context,
+    String title, {
+    String? description,
+    PiToastPlacement placement = PiToastPlacement.topRight,
+  }) =>
+      show(
+        context,
+        title: title,
+        description: description,
+        type: PiToastType.success,
+        placement: placement,
+      );
+
+  /// Convenience helper for a warning toast.
+  static String warning(
+    BuildContext context,
+    String title, {
+    String? description,
+    PiToastPlacement placement = PiToastPlacement.topRight,
+  }) =>
+      show(
+        context,
+        title: title,
+        description: description,
+        type: PiToastType.warning,
+        placement: placement,
+      );
+
+  /// Convenience helper for a danger/error toast.
+  static String danger(
+    BuildContext context,
+    String title, {
+    String? description,
+    PiToastPlacement placement = PiToastPlacement.topRight,
+  }) =>
+      show(
+        context,
+        title: title,
+        description: description,
+        type: PiToastType.danger,
+        placement: placement,
+      );
+
+  /// Dismisses a single toast by its returned id.
+  static void dismiss(String id) {
+    final int idx = _entries.indexWhere((_PiToastEntry e) => e.id == id);
+    if (idx == -1) {
+      return;
+    }
+    final _PiToastEntry removed = _entries.removeAt(idx);
+    removed.dispose();
+    _syncHost();
+  }
+
+  /// Dismisses all active toasts and cancels all timers.
+  static void dismissAll() {
+    for (final _PiToastEntry entry in _entries) {
+      entry.dispose();
+    }
+    _entries.clear();
+    _syncHost();
+  }
+
+  static void _startTimer(_PiToastEntry item) {
+    item.timer?.cancel();
+    if (item.remaining <= Duration.zero) {
+      return;
+    }
+    item.startedAt = DateTime.now();
+    item.timer = Timer(item.remaining, () => dismiss(item.id));
+  }
+
+  static void _pauseTimer(_PiToastEntry item) {
+    if (item.timer == null || item.startedAt == null) {
+      return;
+    }
+    item.timer?.cancel();
+    item.timer = null;
+    final Duration elapsed = DateTime.now().difference(item.startedAt!);
+    final Duration next = item.remaining - elapsed;
+    item.remaining = next > const Duration(milliseconds: 250)
+        ? next
+        : const Duration(milliseconds: 250);
+  }
+
+  static void _resumeTimer(_PiToastEntry item) {
+    if (item.remaining > Duration.zero && item.timer == null) {
+      _startTimer(item);
+    }
+  }
+
+  static void _ensureHost(OverlayState overlay) {
+    if (_hostOverlayEntry == null) {
+      _hostOverlayEntry = OverlayEntry(builder: _buildHost);
+      overlay.insert(_hostOverlayEntry!);
+    } else {
+      _hostOverlayEntry!.markNeedsBuild();
+    }
+  }
+
+  static void _syncHost() {
+    if (_entries.isEmpty) {
+      _hostOverlayEntry?.remove();
+      _hostOverlayEntry = null;
+    } else {
+      _hostOverlayEntry?.markNeedsBuild();
+    }
+  }
+
+  static Widget _buildHost(BuildContext context) {
+    final PiTheme theme = _latestTheme;
+
+    Widget buildStack(PiToastPlacement placement, Alignment alignment) {
+      final List<_PiToastEntry> items = _entries
+          .where((_PiToastEntry e) => e.placement == placement)
+          .toList(growable: false);
+      if (items.isEmpty) {
+        return const SizedBox.shrink();
+      }
+      return SafeArea(
+        child: Align(
+          alignment: alignment,
+          child: Padding(
+            padding: const EdgeInsets.all(PiToastConstants.edgeInset),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: <Widget>[
+                for (final _PiToastEntry item in items) ...<Widget>[
+                  _PiToastCard(
+                    key: ValueKey<String>(item.id),
+                    entry: item,
+                    onPause: () => _pauseTimer(item),
+                    onResume: () => _resumeTimer(item),
+                    onClose: () => dismiss(item.id),
+                  ),
+                  const SizedBox(height: 8),
+                ],
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    return PiThemeScope(
+      theme: theme,
+      child: DefaultTextStyle(
+        style: theme.typography.body.copyWith(color: theme.colors.text),
+        child: Stack(
+          children: <Widget>[
+            buildStack(PiToastPlacement.top, Alignment.topCenter),
+            buildStack(PiToastPlacement.topRight, Alignment.topRight),
+            buildStack(PiToastPlacement.bottom, Alignment.bottomCenter),
+            buildStack(PiToastPlacement.bottomRight, Alignment.bottomRight),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Rich notification helper backed by the same imperative [PiToast] overlay
+/// queue with longer default duration and description/action support.
+abstract final class PiNotification {
+  static String show(
+    BuildContext context, {
+    required String title,
+    required String description,
+    PiToastType type = PiToastType.info,
+    PiToastPlacement placement = PiToastPlacement.topRight,
+    Duration duration = PiToastConstants.defaultNotificationDuration,
+    String? actionLabel,
+    VoidCallback? onAction,
+  }) {
+    return PiToast.show(
+      context,
+      title: title,
+      description: description,
+      type: type,
+      placement: placement,
+      duration: duration,
+      closable: true,
+      actionLabel: actionLabel,
+      onAction: onAction,
+    );
+  }
+
+  static void dismiss(String id) => PiToast.dismiss(id);
+
+  static void dismissAll() => PiToast.dismissAll();
+}
+
+class _PiToastEntry {
+  _PiToastEntry({
+    required this.id,
+    required this.title,
+    required this.description,
+    required this.type,
+    required this.placement,
+    required this.remaining,
+    required this.closable,
+    required this.actionLabel,
+    required this.onAction,
+  });
+
+  final String id;
+  final String title;
+  final String? description;
+  final PiToastType type;
+  final PiToastPlacement placement;
+  Duration remaining;
+  final bool closable;
+  final String? actionLabel;
+  final VoidCallback? onAction;
+
+  Timer? timer;
+  DateTime? startedAt;
+
+  void dispose() {
+    timer?.cancel();
+    timer = null;
+  }
+}
+
+class _PiToastCard extends StatelessWidget {
+  const _PiToastCard({
+    super.key,
+    required this.entry,
+    required this.onPause,
+    required this.onResume,
+    required this.onClose,
+  });
+
+  final _PiToastEntry entry;
+  final VoidCallback onPause;
+  final VoidCallback onResume;
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) {
+    final PiTheme theme = context.piTheme;
+    final PiColorPalette c = theme.colors;
+
+    final (Color accent, PiIconData icon) = switch (entry.type) {
+      PiToastType.info => (c.info, PiIcons.info),
+      PiToastType.success => (c.success, PiIcons.success),
+      PiToastType.warning => (c.warning, PiIcons.circleAlert),
+      PiToastType.danger => (c.error, PiIcons.error),
+    };
+
+    return MouseRegion(
+      onEnter: (_) => onPause(),
+      onExit: (_) => onResume(),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(
+          minWidth: 240,
+          maxWidth: PiToastConstants.maxWidth,
+        ),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: c.surface,
+            borderRadius: BorderRadius.circular(theme.radii.lg),
+            border: Border.all(
+              color: theme.isPixel ? c.borderStrong : c.borderStrong,
+              width: theme.borders.thin,
+            ),
+            boxShadow: theme.shadows.lg,
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: entry.description != null
+                  ? CrossAxisAlignment.start
+                  : CrossAxisAlignment.center,
+              children: <Widget>[
+                Padding(
+                  padding: EdgeInsets.only(
+                    top: entry.description != null ? 2 : 0,
+                  ),
+                  child: PiIcon(icon, size: 17, color: accent),
+                ),
+                const SizedBox(width: 10),
+                Flexible(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        entry.title,
+                        style: theme.typography.body.copyWith(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w600,
+                          color: c.text,
+                        ),
+                      ),
+                      if (entry.description != null &&
+                          entry.description!.isNotEmpty) ...<Widget>[
+                        const SizedBox(height: 3),
+                        Text(
+                          entry.description!,
+                          style: theme.typography.caption.copyWith(
+                            fontSize: 12.5,
+                            color: c.textSecondary,
+                          ),
+                        ),
+                      ],
+                      if (entry.actionLabel != null) ...<Widget>[
+                        const SizedBox(height: 8),
+                        PiButton(
+                          label: entry.actionLabel!,
+                          size: PiButtonSize.sm,
+                          variant: PiButtonVariant.secondary,
+                          onPressed: () {
+                            entry.onAction?.call();
+                            onClose();
+                          },
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                if (entry.closable) ...<Widget>[
+                  const SizedBox(width: 8),
+                  MouseRegion(
+                    cursor: SystemMouseCursors.click,
+                    child: GestureDetector(
+                      onTap: onClose,
+                      child: PiIcon(
+                        PiIcons.close,
+                        size: 14,
+                        color: c.textMuted,
+                        semanticLabel: 'Dismiss notification',
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

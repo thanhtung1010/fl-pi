@@ -1,0 +1,271 @@
+import 'package:fl_pi_base/fl_pi_base.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+
+/// Slide-in edge placement for [PiDrawer].
+enum PiDrawerPlacement {
+  left,
+  right,
+  top,
+  bottom,
+}
+
+/// Slide-in drawer panel surface with header, body, and footer slots.
+class PiDrawer extends StatelessWidget {
+  const PiDrawer({
+    super.key,
+    required this.body,
+    this.title,
+    this.header,
+    this.footer,
+    this.placement = PiDrawerPlacement.right,
+    this.extent = 380,
+    this.closable = true,
+    this.onClose,
+  });
+
+  final Widget body;
+  final String? title;
+  final Widget? header;
+  final Widget? footer;
+  final PiDrawerPlacement placement;
+  final double extent;
+  final bool closable;
+  final VoidCallback? onClose;
+
+  bool get _isHorizontal =>
+      placement == PiDrawerPlacement.left || placement == PiDrawerPlacement.right;
+
+  @override
+  Widget build(BuildContext context) {
+    final PiTheme theme = context.piTheme;
+    final PiColorPalette c = theme.colors;
+    final bool hasHeader = header != null || (title != null && title!.isNotEmpty);
+
+    final Border border = switch (placement) {
+      PiDrawerPlacement.left => Border(
+          right: BorderSide(color: c.borderStrong, width: theme.borders.thin),
+        ),
+      PiDrawerPlacement.right => Border(
+          left: BorderSide(color: c.borderStrong, width: theme.borders.thin),
+        ),
+      PiDrawerPlacement.top => Border(
+          bottom: BorderSide(color: c.borderStrong, width: theme.borders.thin),
+        ),
+      PiDrawerPlacement.bottom => Border(
+          top: BorderSide(color: c.borderStrong, width: theme.borders.thin),
+        ),
+    };
+
+    return Container(
+      width: _isHorizontal ? extent : double.infinity,
+      height: _isHorizontal ? double.infinity : extent,
+      decoration: BoxDecoration(
+        color: c.surface,
+        border: border,
+        boxShadow: theme.shadows.lg,
+      ),
+      child: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            if (hasHeader)
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 16,
+                ),
+                decoration: BoxDecoration(
+                  border: Border(
+                    bottom: BorderSide(
+                      color: c.border,
+                      width: theme.borders.thin,
+                    ),
+                  ),
+                ),
+                child: header ??
+                    Row(
+                      children: <Widget>[
+                        Expanded(
+                          child: Text(
+                            title!,
+                            style: theme.typography.h3.copyWith(
+                              fontSize: 17,
+                              color: c.text,
+                            ),
+                          ),
+                        ),
+                        if (closable)
+                          MouseRegion(
+                            cursor: SystemMouseCursors.click,
+                            child: GestureDetector(
+                              onTap: onClose,
+                              child: PiIcon(
+                                PiIcons.close,
+                                size: 16,
+                                color: c.textMuted,
+                                semanticLabel: 'Close drawer',
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+              ),
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(20),
+                child: DefaultTextStyle.merge(
+                  style: theme.typography.body.copyWith(
+                    color: c.textSecondary,
+                  ),
+                  child: body,
+                ),
+              ),
+            ),
+            if (footer != null)
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 14,
+                ),
+                decoration: BoxDecoration(
+                  color: c.bgSubtle,
+                  border: Border(
+                    top: BorderSide(
+                      color: c.border,
+                      width: theme.borders.thin,
+                    ),
+                  ),
+                ),
+                child: footer,
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Opens a slide-in [PiDrawer] from `left`, `right`, `top`, or `bottom` with
+/// backdrop scrim and `Escape` dismissal.
+Future<T?> showPiDrawer<T>({
+  required BuildContext context,
+  required WidgetBuilder builder,
+  PiDrawerPlacement placement = PiDrawerPlacement.right,
+  bool barrierDismissible = true,
+}) {
+  final PiTheme theme = context.piTheme;
+
+  final Alignment alignment = switch (placement) {
+    PiDrawerPlacement.left => Alignment.centerLeft,
+    PiDrawerPlacement.right => Alignment.centerRight,
+    PiDrawerPlacement.top => Alignment.topCenter,
+    PiDrawerPlacement.bottom => Alignment.bottomCenter,
+  };
+
+  final Offset beginOffset = switch (placement) {
+    PiDrawerPlacement.left => const Offset(-1, 0),
+    PiDrawerPlacement.right => const Offset(1, 0),
+    PiDrawerPlacement.top => const Offset(0, -1),
+    PiDrawerPlacement.bottom => const Offset(0, 1),
+  };
+
+  return Navigator.of(context, rootNavigator: true).push<T>(
+    PageRouteBuilder<T>(
+      opaque: false,
+      barrierDismissible: barrierDismissible,
+      barrierColor: theme.colors.scrim,
+      barrierLabel: 'Dismiss drawer',
+      transitionDuration: PiMotion.slow,
+      reverseTransitionDuration: PiMotion.normal,
+      pageBuilder: (
+        BuildContext routeContext,
+        Animation<double> animation,
+        Animation<double> secondaryAnimation,
+      ) {
+        return PiThemeScope(
+          theme: theme,
+          child: DefaultTextStyle(
+            style: theme.typography.body.copyWith(color: theme.colors.text),
+            child: _PiDrawerEscapeHost(
+              dismissible: barrierDismissible,
+              onDismiss: () => Navigator.of(routeContext).maybePop(),
+              child: Align(
+                alignment: alignment,
+                child: builder(routeContext),
+              ),
+            ),
+          ),
+        );
+      },
+      transitionsBuilder: (
+        BuildContext ctx,
+        Animation<double> animation,
+        Animation<double> secondaryAnimation,
+        Widget child,
+      ) {
+        final Animation<Offset> slide = Tween<Offset>(
+          begin: beginOffset,
+          end: Offset.zero,
+        ).animate(
+          CurvedAnimation(
+            parent: animation,
+            curve: PiMotion.standardCurve,
+          ),
+        );
+        return SlideTransition(position: slide, child: child);
+      },
+    ),
+  );
+}
+
+class _PiDrawerEscapeHost extends StatefulWidget {
+  const _PiDrawerEscapeHost({
+    required this.dismissible,
+    required this.onDismiss,
+    required this.child,
+  });
+
+  final bool dismissible;
+  final VoidCallback onDismiss;
+  final Widget child;
+
+  @override
+  State<_PiDrawerEscapeHost> createState() => _PiDrawerEscapeHostState();
+}
+
+class _PiDrawerEscapeHostState extends State<_PiDrawerEscapeHost> {
+  final FocusScopeNode _scopeNode = FocusScopeNode();
+
+  @override
+  void initState() {
+    super.initState();
+    HardwareKeyboard.instance.addHandler(_handleKey);
+  }
+
+  @override
+  void dispose() {
+    HardwareKeyboard.instance.removeHandler(_handleKey);
+    _scopeNode.dispose();
+    super.dispose();
+  }
+
+  bool _handleKey(KeyEvent event) {
+    if (widget.dismissible &&
+        event is KeyDownEvent &&
+        event.logicalKey == LogicalKeyboardKey.escape) {
+      widget.onDismiss();
+      return true;
+    }
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FocusScope(
+      node: _scopeNode,
+      autofocus: true,
+      child: widget.child,
+    );
+  }
+}

@@ -3,11 +3,12 @@ import 'package:flutter/widgets.dart';
 import '../theme/pi_theme.dart';
 import '../theme/pi_theme_constants.dart';
 
-/// Surface container with optional header, body, and footer slots.
+/// Surface container with optional header, body, footer slots, and hover
+/// elevation feedback.
 ///
 /// Automatically adapts border radius, border stroke, and shadows between
 /// [PiPreset.modern] and [PiPreset.pixel].
-class PiCard extends StatelessWidget {
+class PiCard extends StatefulWidget {
   const PiCard({
     super.key,
     required this.body,
@@ -17,6 +18,8 @@ class PiCard extends StatelessWidget {
     this.footer,
     this.bordered = true,
     this.elevated = false,
+    this.hoverable = false,
+    this.onTap,
     this.padding,
   });
 
@@ -27,9 +30,18 @@ class PiCard extends StatelessWidget {
   final Widget? footer;
   final bool bordered;
   final bool elevated;
+  final bool hoverable;
+  final VoidCallback? onTap;
   final EdgeInsetsGeometry? padding;
 
   bool get _hasHeader => header != null || title != null || extra != null;
+
+  @override
+  State<PiCard> createState() => _PiCardState();
+}
+
+class _PiCardState extends State<PiCard> {
+  bool _hovered = false;
 
   @override
   Widget build(BuildContext context) {
@@ -37,15 +49,23 @@ class PiCard extends StatelessWidget {
     final PiColorPalette colors = theme.colors;
     final PiDensityMetrics metrics = theme.densityMetrics;
     final BorderRadius borderRadius = BorderRadius.circular(theme.radii.lg);
+    final bool interactiveHover = widget.hoverable || widget.onTap != null;
+
     final List<BoxShadow> boxShadows = theme.isPixel
-        ? theme.shadows.md
-        : (elevated ? theme.shadows.md : theme.shadows.sm);
+        ? (_hovered && interactiveHover ? theme.shadows.lg : theme.shadows.md)
+        : ((_hovered && interactiveHover) || widget.elevated
+            ? theme.shadows.md
+            : theme.shadows.sm);
+
+    final Color borderColor = _hovered && interactiveHover
+        ? colors.borderHover
+        : (theme.isPixel ? colors.borderStrong : colors.border);
 
     final Widget content = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        if (_hasHeader)
+        if (widget._hasHeader)
           Container(
             padding: EdgeInsets.symmetric(
               horizontal: metrics.cardPadding,
@@ -59,13 +79,13 @@ class PiCard extends StatelessWidget {
                 ),
               ),
             ),
-            child: header ??
+            child: widget.header ??
                 Row(
                   children: <Widget>[
-                    if (title != null)
+                    if (widget.title != null)
                       Expanded(
                         child: Text(
-                          title!,
+                          widget.title!,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: theme.typography.body.copyWith(
@@ -75,21 +95,21 @@ class PiCard extends StatelessWidget {
                           ),
                         ),
                       ),
-                    if (extra != null) ...<Widget>[
+                    if (widget.extra != null) ...<Widget>[
                       SizedBox(width: theme.spacing(3)),
-                      extra!,
+                      widget.extra!,
                     ],
                   ],
                 ),
           ),
         Padding(
-          padding: padding ?? EdgeInsets.all(metrics.cardPadding),
+          padding: widget.padding ?? EdgeInsets.all(metrics.cardPadding),
           child: DefaultTextStyle.merge(
             style: theme.typography.body.copyWith(color: colors.textSecondary),
-            child: body,
+            child: widget.body,
           ),
         ),
-        if (footer != null)
+        if (widget.footer != null)
           Container(
             padding: EdgeInsets.symmetric(
               horizontal: metrics.cardPadding,
@@ -104,18 +124,20 @@ class PiCard extends StatelessWidget {
                 ),
               ),
             ),
-            child: footer,
+            child: widget.footer,
           ),
       ],
     );
 
-    return DecoratedBox(
+    Widget card = AnimatedContainer(
+      duration: PiMotion.fast,
+      curve: PiMotion.standardCurve,
       decoration: BoxDecoration(
         color: colors.surface,
         borderRadius: borderRadius,
-        border: bordered
+        border: widget.bordered
             ? Border.all(
-                color: theme.isPixel ? colors.borderStrong : colors.border,
+                color: borderColor,
                 width: theme.borders.thin,
               )
             : null,
@@ -126,5 +148,24 @@ class PiCard extends StatelessWidget {
         child: content,
       ),
     );
+
+    if (interactiveHover) {
+      card = MouseRegion(
+        cursor: widget.onTap != null
+            ? SystemMouseCursors.click
+            : SystemMouseCursors.basic,
+        onEnter: (_) => setState(() => _hovered = true),
+        onExit: (_) => setState(() => _hovered = false),
+        child: widget.onTap != null
+            ? GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: widget.onTap,
+                child: card,
+              )
+            : card,
+      );
+    }
+
+    return card;
   }
 }

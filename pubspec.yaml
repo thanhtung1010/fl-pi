@@ -6,5 +6,11 @@ environment:
   sdk: ^3.14.0
 
 workspace:
+  - packages/fl_pi
   - packages/fl_pi_base
+  - packages/fl_pi_navigation
+  - packages/fl_pi_data_entry
+  - packages/fl_pi_data_display
+  - packages/fl_pi_feedback
+  - packages/fl_pi_geo
   - apps/docs
