@@ -1,0 +1,150 @@
+import 'dart:math' as math;
+
+import 'package:fl_pi_base/fl_pi_base.dart';
+import 'package:flutter/widgets.dart';
+
+import 'pi_watermark_constants.dart';
+
+/// Non-interactive multi-line diagonal repeating watermark overlay rendered
+/// via [CustomPainter] with theme-aware ink color.
+class PiWatermark extends StatelessWidget {
+  const PiWatermark({
+    super.key,
+    required this.child,
+    this.lines = const <String>['fl-pi Confidential'],
+    this.angleDegrees = PiWatermarkConstants.defaultAngleDegrees,
+    this.gapX = PiWatermarkConstants.defaultGapX,
+    this.gapY = PiWatermarkConstants.defaultGapY,
+    this.opacity = PiWatermarkConstants.defaultOpacity,
+    this.fontSize = PiWatermarkConstants.defaultFontSize,
+    this.fontWeight = FontWeight.w500,
+    this.color,
+  });
+
+  final Widget child;
+  final List<String> lines;
+  final double angleDegrees;
+  final double gapX;
+  final double gapY;
+  final double opacity;
+  final double fontSize;
+  final FontWeight fontWeight;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final PiTheme theme = context.piTheme;
+    final List<String> nonEmpty = lines
+        .where((String l) => l.trim().isNotEmpty)
+        .toList(growable: false);
+
+    if (nonEmpty.isEmpty) {
+      return child;
+    }
+
+    final double safeOpacity = opacity.clamp(
+      PiWatermarkConstants.minOpacity,
+      PiWatermarkConstants.maxOpacity,
+    );
+    final double safeFontSize =
+        math.max(PiWatermarkConstants.minFontSize, fontSize);
+    final Color inkColor =
+        (color ?? theme.colors.text).withValues(alpha: safeOpacity);
+
+    final TextStyle textStyle = theme.typography.body.copyWith(
+      fontSize: safeFontSize,
+      fontWeight: fontWeight,
+      color: inkColor,
+      height: 1.45,
+    );
+
+    return ClipRect(
+      child: Stack(
+        children: <Widget>[
+          child,
+          Positioned.fill(
+            child: IgnorePointer(
+              child: ExcludeSemantics(
+                child: CustomPaint(
+                  painter: _PiWatermarkPainter(
+                    text: nonEmpty.join('\n'),
+                    textStyle: textStyle,
+                    angleRadians: angleDegrees * (math.pi / 180.0),
+                    gapX: math.max(24, gapX),
+                    gapY: math.max(20, gapY),
+                    textDirection: Directionality.maybeOf(context) ??
+                        TextDirection.ltr,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PiWatermarkPainter extends CustomPainter {
+  const _PiWatermarkPainter({
+    required this.text,
+    required this.textStyle,
+    required this.angleRadians,
+    required this.gapX,
+    required this.gapY,
+    required this.textDirection,
+  });
+
+  final String text;
+  final TextStyle textStyle;
+  final double angleRadians;
+  final double gapX;
+  final double gapY;
+  final TextDirection textDirection;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) {
+      return;
+    }
+
+    final TextPainter tp = TextPainter(
+      text: TextSpan(text: text, style: textStyle),
+      textAlign: TextAlign.center,
+      textDirection: textDirection,
+    )..layout();
+
+    final double stepX = tp.width + gapX;
+    final double stepY = tp.height + gapY;
+    if (stepX <= 0 || stepY <= 0) {
+      return;
+    }
+
+    canvas.save();
+    canvas.clipRect(Offset.zero & size);
+
+    int rowIndex = 0;
+    for (double y = -stepY; y < size.height + stepY; y += stepY) {
+      final double staggerX = rowIndex.isOdd ? stepX / 2 : 0;
+      for (double x = -stepX; x < size.width + stepX; x += stepX) {
+        canvas.save();
+        canvas.translate(x + staggerX + tp.width / 2, y + tp.height / 2);
+        canvas.rotate(angleRadians);
+        tp.paint(canvas, Offset(-tp.width / 2, -tp.height / 2));
+        canvas.restore();
+      }
+      rowIndex++;
+    }
+
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_PiWatermarkPainter oldDelegate) {
+    return oldDelegate.text != text ||
+        oldDelegate.textStyle != textStyle ||
+        oldDelegate.angleRadians != angleRadians ||
+        oldDelegate.gapX != gapX ||
+        oldDelegate.gapY != gapY;
+  }
+}

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fl_pi/fl_pi.dart';
 import 'package:flutter/widgets.dart';
 
@@ -8,10 +10,12 @@ import 'pi_docs_constants.dart';
 import 'pi_feedback_view.dart';
 import 'pi_geo_view.dart';
 import 'pi_navigation_view.dart';
+import 'pi_standalone_views.dart';
 import 'pi_tokens_view.dart';
 
-/// Responsive docs shell with categorized sidebar navigation and a live Theme
-/// Bar (Light/Dark, Modern/Pixel, Compact/Default/Comfortable).
+/// Responsive docs shell with categorized sidebar navigation, global `Cmd+K`
+/// command palette shortcut, and a live Theme Bar (Light/Dark, Modern/Pixel,
+/// Compact/Default/Comfortable).
 class PiDocsShell extends StatefulWidget {
   const PiDocsShell({super.key});
 
@@ -20,11 +24,13 @@ class PiDocsShell extends StatefulWidget {
 }
 
 class _PiDocsShellState extends State<PiDocsShell> {
+  final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
   Brightness _brightness = Brightness.light;
   PiPreset _preset = PiPreset.modern;
   PiDensity _density = PiDensity.standard;
   PiDocsSection _section = PiDocsSection.foundations;
   bool _mobileDrawerOpen = false;
+  bool _commandPaletteOpen = false;
 
   PiTheme get _activeTheme => _brightness == Brightness.dark
       ? PiTheme.dark(preset: _preset, density: _density)
@@ -41,11 +47,72 @@ class _PiDocsShellState extends State<PiDocsShell> {
     });
   }
 
+  List<PiCommandItem> _buildCommands() {
+    return <PiCommandItem>[
+      for (final PiDocsSection s in PiDocsSection.values)
+        PiCommandItem(
+          id: 'nav-${s.id}',
+          label: s.title,
+          description: s.subtitle,
+          icon: s.icon,
+          group: s.isStandalone ? 'Standalone Packages' : 'Core Packages',
+          onSelect: () => _selectSectionById(s.id),
+        ),
+      PiCommandItem(
+        id: 'toggle-brightness',
+        label: _brightness == Brightness.dark
+            ? 'Switch to Light Mode'
+            : 'Switch to Dark Mode',
+        icon: _brightness == Brightness.dark ? PiIcons.sun : PiIcons.moon,
+        group: 'Theme Actions',
+        shortcut: '⌘L',
+        onSelect: () => setState(
+          () => _brightness = _brightness == Brightness.dark
+              ? Brightness.light
+              : Brightness.dark,
+        ),
+      ),
+      PiCommandItem(
+        id: 'toggle-preset',
+        label: _preset == PiPreset.modern
+            ? 'Switch to Pixel Preset'
+            : 'Switch to Modern Preset',
+        icon: PiIcons.sparkles,
+        group: 'Theme Actions',
+        shortcut: '⌘P',
+        onSelect: () => setState(
+          () => _preset =
+              _preset == PiPreset.modern ? PiPreset.pixel : PiPreset.modern,
+        ),
+      ),
+    ];
+  }
+
+  void _openCommandPalette([BuildContext? triggerContext]) {
+    if (_commandPaletteOpen) {
+      return;
+    }
+    final BuildContext? ctx = triggerContext ?? _navigatorKey.currentContext;
+    if (ctx == null) {
+      return;
+    }
+    _commandPaletteOpen = true;
+    unawaited(
+      showPiCommandPalette(
+        context: ctx,
+        items: _buildCommands(),
+      ).whenComplete(() {
+        _commandPaletteOpen = false;
+      }),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final PiTheme theme = _activeTheme;
 
     return WidgetsApp(
+      navigatorKey: _navigatorKey,
       title: 'fl-pi Design System',
       color: theme.colors.primary,
       debugShowCheckedModeBanner: false,
@@ -64,11 +131,14 @@ class _PiDocsShellState extends State<PiDocsShell> {
       builder: (BuildContext context, Widget? child) {
         return PiThemeScope(
           theme: theme,
-          child: DefaultTextStyle(
-            style: theme.typography.body.copyWith(color: theme.colors.text),
-            child: ColoredBox(
-              color: theme.colors.bg,
-              child: child ?? const SizedBox.shrink(),
+          child: PiCommandShortcut(
+            onTrigger: _openCommandPalette,
+            child: DefaultTextStyle(
+              style: theme.typography.body.copyWith(color: theme.colors.text),
+              child: ColoredBox(
+                color: theme.colors.bg,
+                child: child ?? const SizedBox.shrink(),
+              ),
             ),
           ),
         );
@@ -112,6 +182,15 @@ class _PiDocsShellState extends State<PiDocsShell> {
                   PiDocsSection.dataDisplay => const PiDataDisplayView(),
                   PiDocsSection.feedback => const PiFeedbackView(),
                   PiDocsSection.geo => const PiGeoView(),
+                  PiDocsSection.commandTour => PiCommandTourView(
+                      onOpenGlobalCommand: () => _openCommandPalette(context),
+                    ),
+                  PiDocsSection.otpRateTransfer => const PiOtpRateTransferView(),
+                  PiDocsSection.qrWatermark => const PiQrWatermarkView(),
+                  PiDocsSection.calculator => const PiCalculatorView(),
+                  PiDocsSection.calendarSchedule =>
+                    const PiCalendarScheduleView(),
+                  PiDocsSection.editor => const PiEditorView(),
                 },
               ),
             ),
@@ -163,7 +242,19 @@ class _PiDocsShellState extends State<PiDocsShell> {
     final PiTheme theme = context.piTheme;
     final PiColorPalette colors = theme.colors;
 
-    final List<PiMenuItem> navItems = PiDocsSection.values
+    final List<PiMenuItem> coreNavItems = PiDocsSection.values
+        .where((PiDocsSection s) => !s.isStandalone)
+        .map(
+          (PiDocsSection s) => PiMenuItem(
+            id: s.id,
+            label: s.title,
+            icon: s.icon,
+          ),
+        )
+        .toList(growable: false);
+
+    final List<PiMenuItem> standaloneNavItems = PiDocsSection.values
+        .where((PiDocsSection s) => s.isStandalone)
         .map(
           (PiDocsSection s) => PiMenuItem(
             id: s.id,
@@ -217,7 +308,7 @@ class _PiDocsShellState extends State<PiDocsShell> {
                         fontWeight: FontWeight.w700,
                       ),
                       PiText(
-                        'Design System',
+                        '17 Packages',
                         variant: PiTextVariant.caption,
                         tone: PiTextTone.muted,
                       ),
@@ -230,23 +321,51 @@ class _PiDocsShellState extends State<PiDocsShell> {
                 ),
               ],
             ),
-            const SizedBox(height: PiSpacing.lg),
-            const PiDivider(),
-            const SizedBox(height: PiSpacing.lg),
-            const PiText(
-              'PACKAGES',
-              variant: PiTextVariant.caption,
-              tone: PiTextTone.muted,
+            const SizedBox(height: PiSpacing.md),
+            PiButton(
+              label: 'Search ⌘K',
+              expanded: true,
+              size: PiButtonSize.sm,
+              variant: PiButtonVariant.outline,
+              leadingIcon: const PiIcon(PiIcons.search),
+              onPressed: () => _openCommandPalette(context),
             ),
-            const SizedBox(height: PiSpacing.sm),
+            const SizedBox(height: PiSpacing.md),
+            const PiDivider(),
+            const SizedBox(height: PiSpacing.md),
             Expanded(
               child: SingleChildScrollView(
-                child: PiMenu(
-                  items: navItems,
-                  selectedId: _section.id,
-                  expandedWidth: PiDocsLayoutConstants.sidebarWidth - 32,
-                  bordered: false,
-                  onSelect: _selectSectionById,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    const PiText(
+                      'CORE PACKAGES',
+                      variant: PiTextVariant.caption,
+                      tone: PiTextTone.muted,
+                    ),
+                    const SizedBox(height: PiSpacing.xs),
+                    PiMenu(
+                      items: coreNavItems,
+                      selectedId: _section.id,
+                      expandedWidth: PiDocsLayoutConstants.sidebarWidth - 32,
+                      bordered: false,
+                      onSelect: _selectSectionById,
+                    ),
+                    const SizedBox(height: PiSpacing.md),
+                    const PiText(
+                      'STANDALONE (11)',
+                      variant: PiTextVariant.caption,
+                      tone: PiTextTone.muted,
+                    ),
+                    const SizedBox(height: PiSpacing.xs),
+                    PiMenu(
+                      items: standaloneNavItems,
+                      selectedId: _section.id,
+                      expandedWidth: PiDocsLayoutConstants.sidebarWidth - 32,
+                      bordered: false,
+                      onSelect: _selectSectionById,
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -326,6 +445,13 @@ class _PiDocsShellState extends State<PiDocsShell> {
               runSpacing: PiSpacing.sm,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: <Widget>[
+                PiButton(
+                  label: '⌘K',
+                  size: PiButtonSize.sm,
+                  variant: PiButtonVariant.outline,
+                  leadingIcon: const PiIcon(PiIcons.search),
+                  onPressed: () => _openCommandPalette(context),
+                ),
                 _buildSegmentedControl<Brightness>(
                   options: const <(Brightness, String, PiIconData?)>[
                     (Brightness.light, 'Light', PiIcons.sun),

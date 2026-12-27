@@ -1,0 +1,266 @@
+import 'dart:math' as math;
+
+import 'package:fl_pi_base/fl_pi_base.dart';
+import 'package:flutter/widgets.dart';
+
+import 'pi_qr_constants.dart';
+import 'pi_qr_utils.dart';
+
+/// Pure-Flutter QR code renderer using [CustomPainter].
+///
+/// Renders rounded modules in [PiPreset.modern] and crisp square modules in
+/// [PiPreset.pixel], supports L/M/Q/H error correction, quiet zone, center
+/// logo/badge slot (auto-upgrading ECC to High), and status overlays.
+class PiQr extends StatelessWidget {
+  const PiQr({
+    super.key,
+    required this.value,
+    this.size = PiQrConstants.defaultSize,
+    this.errorCorrection = PiQrErrorCorrection.medium,
+    this.quietZone = PiQrConstants.defaultQuietZone,
+    this.foregroundColor,
+    this.backgroundColor,
+    this.centerBadge,
+    this.bordered = true,
+    this.status = PiQrStatus.active,
+    this.onRefresh,
+    this.semanticLabel = 'QR code',
+  });
+
+  final String value;
+  final double size;
+  final PiQrErrorCorrection errorCorrection;
+  final int quietZone;
+  final Color? foregroundColor;
+  final Color? backgroundColor;
+  final Widget? centerBadge;
+  final bool bordered;
+  final PiQrStatus status;
+  final VoidCallback? onRefresh;
+  final String semanticLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final PiTheme theme = context.piTheme;
+    final PiColorPalette c = theme.colors;
+    final double safeSize = math.max(PiQrConstants.minSize.toDouble(), size);
+    final Color fg = foregroundColor ?? c.text;
+    final Color bg = backgroundColor ?? c.surface;
+    final PiQrErrorCorrection effectiveEcc = centerBadge != null
+        ? PiQrErrorCorrection.high
+        : errorCorrection;
+
+    final PiQrMatrix matrix = encodePiQrMatrix(
+      value,
+      errorCorrection: effectiveEcc,
+    );
+
+    final double badgeBoxSize =
+        (safeSize * 0.24).clamp(28.0, safeSize * 0.32);
+
+    final Widget qrCanvas = SizedBox(
+      width: safeSize,
+      height: safeSize,
+      child: Stack(
+        alignment: Alignment.center,
+        children: <Widget>[
+          Positioned.fill(
+            child: CustomPaint(
+              painter: _PiQrPainter(
+                matrix: matrix,
+                quietZone: math.max(0, quietZone),
+                foreground: fg,
+                background: bg,
+                roundedModules: !theme.isPixel,
+              ),
+            ),
+          ),
+          if (centerBadge != null)
+            Container(
+              width: badgeBoxSize,
+              height: badgeBoxSize,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: bg,
+                borderRadius: BorderRadius.circular(theme.radii.md),
+                border: Border.all(
+                  color: c.border,
+                  width: theme.borders.thin,
+                ),
+                boxShadow: theme.shadows.sm,
+              ),
+              child: centerBadge,
+            ),
+          if (status != PiQrStatus.active)
+            Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: c.surface.withValues(alpha: 0.88),
+                  borderRadius: BorderRadius.circular(theme.radii.sm),
+                ),
+                child: Center(
+                  child: _buildStatusOverlay(theme),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+
+    return Semantics(
+      image: true,
+      label: semanticLabel,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(theme.radii.lg),
+          border: bordered
+              ? Border.all(
+                  color: theme.isPixel ? c.borderStrong : c.border,
+                  width: theme.borders.thin,
+                )
+              : null,
+          boxShadow: bordered ? theme.shadows.sm : const <BoxShadow>[],
+        ),
+        child: Padding(
+          padding: EdgeInsets.all(bordered ? 12 : 0),
+          child: qrCanvas,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildStatusOverlay(PiTheme theme) {
+    final PiColorPalette c = theme.colors;
+    return switch (status) {
+      PiQrStatus.loading => const PiSpinner(size: PiSpinnerSize.md, tip: 'Generating'),
+      PiQrStatus.scanned => Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Container(
+              width: 36,
+              height: 36,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: c.successBg,
+                borderRadius: BorderRadius.circular(
+                  theme.isPixel ? 0 : theme.radii.full,
+                ),
+                border: Border.all(
+                  color: c.successBorder,
+                  width: theme.borders.thin,
+                ),
+              ),
+              child: PiIcon(PiIcons.check, size: 18, color: c.success),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Scanned',
+              style: theme.typography.caption.copyWith(
+                fontWeight: FontWeight.w600,
+                color: c.text,
+              ),
+            ),
+          ],
+        ),
+      PiQrStatus.expired => Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Text(
+              'QR code expired',
+              style: theme.typography.caption.copyWith(
+                fontWeight: FontWeight.w600,
+                color: c.text,
+              ),
+            ),
+            const SizedBox(height: 8),
+            PiButton(
+              label: 'Refresh',
+              size: PiButtonSize.sm,
+              leadingIcon: const PiIcon(PiIcons.refresh),
+              onPressed: onRefresh ?? () {},
+            ),
+          ],
+        ),
+      PiQrStatus.active => const SizedBox.shrink(),
+    };
+  }
+}
+
+class _PiQrPainter extends CustomPainter {
+  const _PiQrPainter({
+    required this.matrix,
+    required this.quietZone,
+    required this.foreground,
+    required this.background,
+    required this.roundedModules,
+  });
+
+  final PiQrMatrix matrix;
+  final int quietZone;
+  final Color foreground;
+  final Color background;
+  final bool roundedModules;
+
+  bool _isFinderModule(int r, int c, int n) {
+    final bool topLeft = r < 7 && c < 7;
+    final bool topRight = r < 7 && c >= n - 7;
+    final bool bottomLeft = r >= n - 7 && c < 7;
+    return topLeft || topRight || bottomLeft;
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final Paint bgPaint = Paint()..color = background;
+    canvas.drawRect(Offset.zero & size, bgPaint);
+
+    final int n = matrix.size;
+    final int totalModules = n + quietZone * 2;
+    final double cell = size.width / totalModules;
+    final Paint fgPaint = Paint()
+      ..color = foreground
+      ..isAntiAlias = roundedModules;
+
+    final Radius moduleRadius =
+        roundedModules ? Radius.circular(cell * 0.34) : Radius.zero;
+
+    for (int r = 0; r < n; r++) {
+      for (int c = 0; c < n; c++) {
+        if (!matrix.modules[r][c]) {
+          continue;
+        }
+        final double left = (c + quietZone) * cell;
+        final double top = (r + quietZone) * cell;
+        if (roundedModules && !_isFinderModule(r, c, n)) {
+          canvas.drawRRect(
+            RRect.fromRectAndRadius(
+              Rect.fromLTWH(
+                left + cell * 0.06,
+                top + cell * 0.06,
+                cell * 0.88,
+                cell * 0.88,
+              ),
+              moduleRadius,
+            ),
+            fgPaint,
+          );
+        } else {
+          canvas.drawRect(
+            Rect.fromLTWH(left, top, cell + 0.15, cell + 0.15),
+            fgPaint,
+          );
+        }
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_PiQrPainter oldDelegate) {
+    return oldDelegate.matrix.version != matrix.version ||
+        oldDelegate.matrix.size != matrix.size ||
+        oldDelegate.quietZone != quietZone ||
+        oldDelegate.foreground != foreground ||
+        oldDelegate.background != background ||
+        oldDelegate.roundedModules != roundedModules;
+  }
+}

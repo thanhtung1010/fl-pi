@@ -1,0 +1,580 @@
+import 'package:fl_pi_base/fl_pi_base.dart';
+import 'package:fl_pi_data_entry/fl_pi_data_entry.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+
+import 'pi_command_constants.dart';
+import 'pi_command_utils.dart';
+
+/// Fuzzy-searchable command palette panel with grouped items, keyboard
+/// `ArrowUp`/`ArrowDown`/`Home`/`End`/`Enter`/`Escape` navigation, and empty
+/// state.
+class PiCommandPalette extends StatefulWidget {
+  const PiCommandPalette({
+    super.key,
+    required this.items,
+    this.onSelect,
+    this.onDismiss,
+    this.placeholder = PiCommandConstants.defaultPlaceholder,
+    this.emptyText = PiCommandConstants.defaultEmptyText,
+    this.initialQuery = '',
+    this.autofocus = true,
+  });
+
+  final List<PiCommandItem> items;
+  final ValueChanged<PiCommandItem>? onSelect;
+  final VoidCallback? onDismiss;
+  final String placeholder;
+  final String emptyText;
+  final String initialQuery;
+  final bool autofocus;
+
+  @override
+  State<PiCommandPalette> createState() => _PiCommandPaletteState();
+}
+
+class _PiCommandPaletteState extends State<PiCommandPalette> {
+  late final TextEditingController _searchController;
+  final FocusNode _searchFocusNode = FocusNode();
+  final ScrollController _scrollController = ScrollController();
+
+  String _query = '';
+  int _activeIndex = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _query = widget.initialQuery;
+    _searchController = TextEditingController(text: widget.initialQuery);
+    _activeIndex = _firstEnabledIndex(
+      piFilterCommandItems(widget.items, _query),
+    );
+    if (widget.autofocus) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _searchFocusNode.requestFocus();
+        }
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    _searchFocusNode.dispose();
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  int _firstEnabledIndex(List<PiCommandItem> list) {
+    for (int i = 0; i < list.length; i++) {
+      if (!list[i].disabled) {
+        return i;
+      }
+    }
+    return -1;
+  }
+
+  void _moveSelection(List<PiCommandItem> filtered, int delta) {
+    final int len = filtered.length;
+    if (len == 0) {
+      return;
+    }
+    final int base = _activeIndex < 0
+        ? (delta > 0 ? -1 : len)
+        : _activeIndex.clamp(0, len - 1);
+    for (int step = 1; step <= len; step++) {
+      final int raw = (base + delta * step) % len;
+      final int idx = raw < 0 ? raw + len : raw;
+      if (!filtered[idx].disabled) {
+        setState(() => _activeIndex = idx);
+        return;
+      }
+    }
+  }
+
+  void _selectEdge(List<PiCommandItem> filtered, {required bool first}) {
+    final Iterable<int> indices = first
+        ? List<int>.generate(filtered.length, (int i) => i)
+        : List<int>.generate(
+            filtered.length,
+            (int i) => filtered.length - 1 - i,
+          );
+    for (final int idx in indices) {
+      if (!filtered[idx].disabled) {
+        setState(() => _activeIndex = idx);
+        return;
+      }
+    }
+  }
+
+  void _execute(PiCommandItem item) {
+    if (item.disabled) {
+      return;
+    }
+    item.onSelect?.call();
+    widget.onSelect?.call(item);
+  }
+
+  KeyEventResult _handleKeyEvent(
+    List<PiCommandItem> filtered,
+    KeyEvent event,
+  ) {
+    if (event is! KeyDownEvent) {
+      return KeyEventResult.ignored;
+    }
+    if (event.logicalKey == LogicalKeyboardKey.escape) {
+      widget.onDismiss?.call();
+      return KeyEventResult.handled;
+    }
+    if (event.logicalKey == LogicalKeyboardKey.arrowDown) {
+      _moveSelection(filtered, 1);
+      return KeyEventResult.handled;
+    }
+    if (event.logicalKey == LogicalKeyboardKey.arrowUp) {
+      _moveSelection(filtered, -1);
+      return KeyEventResult.handled;
+    }
+    if (event.logicalKey == LogicalKeyboardKey.home) {
+      _selectEdge(filtered, first: true);
+      return KeyEventResult.handled;
+    }
+    if (event.logicalKey == LogicalKeyboardKey.end) {
+      _selectEdge(filtered, first: false);
+      return KeyEventResult.handled;
+    }
+    if (event.logicalKey == LogicalKeyboardKey.enter) {
+      if (_activeIndex >= 0 && _activeIndex < filtered.length) {
+        _execute(filtered[_activeIndex]);
+      } else {
+        final int first = _firstEnabledIndex(filtered);
+        if (first >= 0) {
+          _execute(filtered[first]);
+        }
+      }
+      return KeyEventResult.handled;
+    }
+    return KeyEventResult.ignored;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final PiTheme theme = context.piTheme;
+    final PiColorPalette c = theme.colors;
+    final List<PiCommandItem> filtered =
+        piFilterCommandItems(widget.items, _query);
+
+    // Group items while preserving first-seen group order.
+    final Map<String, List<({PiCommandItem item, int flatIndex})>> grouped =
+        <String, List<({PiCommandItem item, int flatIndex})>>{};
+    for (int i = 0; i < filtered.length; i++) {
+      final PiCommandItem item = filtered[i];
+      final String groupName = (item.group != null && item.group!.isNotEmpty)
+          ? item.group!
+          : PiCommandConstants.defaultGroupKey;
+      grouped
+          .putIfAbsent(
+            groupName,
+            () => <({PiCommandItem item, int flatIndex})>[],
+          )
+          .add((item: item, flatIndex: i));
+    }
+
+    return Focus(
+      onKeyEvent: (FocusNode node, KeyEvent event) =>
+          _handleKeyEvent(filtered, event),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(
+          maxWidth: PiCommandConstants.maxWidth,
+          maxHeight: PiCommandConstants.maxHeight,
+        ),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: c.surface,
+            borderRadius: BorderRadius.circular(theme.radii.xl),
+            border: Border.all(
+              color: theme.isPixel ? c.borderStrong : c.border,
+              width: theme.borders.thin,
+            ),
+            boxShadow: theme.shadows.lg,
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(theme.radii.xl),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                // Search header
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                  child: Row(
+                    children: <Widget>[
+                      Expanded(
+                        child: PiInput(
+                          controller: _searchController,
+                          focusNode: _searchFocusNode,
+                          variant: PiInputVariant.borderless,
+                          prefixIcon: PiIcons.search,
+                          placeholder: widget.placeholder,
+                          allowClear: true,
+                          onChanged: (String value) {
+                            final List<PiCommandItem> next =
+                                piFilterCommandItems(widget.items, value);
+                            setState(() {
+                              _query = value;
+                              _activeIndex = _firstEnabledIndex(next);
+                            });
+                          },
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      _buildKeyCap(theme, 'ESC'),
+                    ],
+                  ),
+                ),
+                const PiDivider(),
+                // Results list
+                Flexible(
+                  child: filtered.isEmpty
+                      ? Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 20,
+                            vertical: 36,
+                          ),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: <Widget>[
+                              PiIcon(
+                                PiIcons.search,
+                                size: 24,
+                                color: c.textMuted,
+                              ),
+                              const SizedBox(height: 10),
+                              Text(
+                                widget.emptyText,
+                                style: theme.typography.body.copyWith(
+                                  color: c.textMuted,
+                                ),
+                              ),
+                            ],
+                          ),
+                        )
+                      : SingleChildScrollView(
+                          controller: _scrollController,
+                          padding: const EdgeInsets.all(8),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: <Widget>[
+                              for (final MapEntry<
+                                  String,
+                                  List<({PiCommandItem item, int flatIndex})>>
+                                  entry in grouped.entries) ...<Widget>[
+                                Padding(
+                                  padding: const EdgeInsets.fromLTRB(
+                                    10,
+                                    8,
+                                    10,
+                                    4,
+                                  ),
+                                  child: Text(
+                                    entry.key.toUpperCase(),
+                                    style: theme.typography.caption.copyWith(
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w700,
+                                      letterSpacing: 0.5,
+                                      color: c.textMuted,
+                                    ),
+                                  ),
+                                ),
+                                for (final ({
+                                  PiCommandItem item,
+                                  int flatIndex
+                                }) record in entry.value)
+                                  _buildCommandRow(
+                                    theme: theme,
+                                    item: record.item,
+                                    index: record.flatIndex,
+                                  ),
+                              ],
+                            ],
+                          ),
+                        ),
+                ),
+                const PiDivider(),
+                // Keyboard hint footer
+                Container(
+                  color: c.bgSubtle,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 8,
+                  ),
+                  child: Wrap(
+                    spacing: 14,
+                    runSpacing: 6,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: <Widget>[
+                      _buildHint(theme, '↑↓', 'Navigate'),
+                      _buildHint(theme, '↵', 'Select'),
+                      _buildHint(theme, 'ESC', 'Close'),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCommandRow({
+    required PiTheme theme,
+    required PiCommandItem item,
+    required int index,
+  }) {
+    final PiColorPalette c = theme.colors;
+    final bool isActive = _activeIndex == index && !item.disabled;
+
+    final Color bg =
+        isActive ? c.bgSelected : c.surface.withValues(alpha: 0);
+    final Color fg = item.disabled
+        ? c.textDisabled
+        : (isActive ? c.highlight : c.text);
+
+    return MouseRegion(
+      cursor: item.disabled
+          ? SystemMouseCursors.forbidden
+          : SystemMouseCursors.click,
+      onEnter: (_) {
+        if (!item.disabled && _activeIndex != index) {
+          setState(() => _activeIndex = index);
+        }
+      },
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: item.disabled ? null : () => _execute(item),
+        child: AnimatedContainer(
+          duration: PiMotion.fast,
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          decoration: BoxDecoration(
+            color: bg,
+            borderRadius: BorderRadius.circular(theme.radii.md),
+          ),
+          child: Row(
+            children: <Widget>[
+              if (item.icon != null) ...<Widget>[
+                PiIcon(
+                  item.icon!,
+                  size: 16,
+                  color: item.disabled
+                      ? c.textDisabled
+                      : (isActive ? c.highlight : c.textMuted),
+                ),
+                const SizedBox(width: 10),
+              ],
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    Text(
+                      item.label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.typography.body.copyWith(
+                        fontSize: 13.5,
+                        fontWeight:
+                            isActive ? FontWeight.w600 : FontWeight.w500,
+                        color: fg,
+                      ),
+                    ),
+                    if (item.description != null &&
+                        item.description!.isNotEmpty)
+                      Text(
+                        item.description!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.typography.caption.copyWith(
+                          color: item.disabled ? c.textDisabled : c.textMuted,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              if (item.shortcut != null) ...<Widget>[
+                const SizedBox(width: 8),
+                _buildKeyCap(theme, item.shortcut!),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildKeyCap(PiTheme theme, String label) {
+    final PiColorPalette c = theme.colors;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: c.bgSubtle,
+        borderRadius: BorderRadius.circular(theme.radii.xs),
+        border: Border.all(
+          color: c.borderStrong,
+          width: theme.borders.thin,
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+        child: Text(
+          label,
+          style: theme.typography.code.copyWith(
+            fontSize: 10.5,
+            fontWeight: FontWeight.w600,
+            color: c.textSecondary,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHint(PiTheme theme, String keyCap, String label) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        _buildKeyCap(theme, keyCap),
+        const SizedBox(width: 5),
+        Text(
+          label,
+          style: theme.typography.caption.copyWith(
+            color: theme.colors.textMuted,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Opens [PiCommandPalette] inside a modal overlay route with backdrop scrim,
+/// focus scoping, and `Escape` dismissal.
+Future<PiCommandItem?> showPiCommandPalette({
+  required BuildContext context,
+  required List<PiCommandItem> items,
+  String placeholder = PiCommandConstants.defaultPlaceholder,
+  String emptyText = PiCommandConstants.defaultEmptyText,
+  String initialQuery = '',
+  bool closeOnSelect = true,
+}) {
+  final PiTheme theme = context.piTheme;
+
+  return Navigator.of(context, rootNavigator: true).push<PiCommandItem>(
+    PageRouteBuilder<PiCommandItem>(
+      opaque: false,
+      barrierDismissible: true,
+      barrierColor: theme.colors.scrim,
+      barrierLabel: 'Close command palette',
+      transitionDuration: PiMotion.fast,
+      reverseTransitionDuration: PiMotion.fast,
+      pageBuilder: (
+        BuildContext routeContext,
+        Animation<double> animation,
+        Animation<double> secondaryAnimation,
+      ) {
+        return PiThemeScope(
+          theme: theme,
+          child: DefaultTextStyle(
+            style: theme.typography.body.copyWith(color: theme.colors.text),
+            child: SafeArea(
+              child: Align(
+                alignment: const Alignment(0, -0.55),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 24,
+                  ),
+                  child: PiCommandPalette(
+                    items: items,
+                    placeholder: placeholder,
+                    emptyText: emptyText,
+                    initialQuery: initialQuery,
+                    onDismiss: () => Navigator.of(routeContext).maybePop(),
+                    onSelect: (PiCommandItem item) {
+                      if (closeOnSelect) {
+                        Navigator.of(routeContext).pop(item);
+                      }
+                    },
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+      transitionsBuilder: (
+        BuildContext ctx,
+        Animation<double> animation,
+        Animation<double> secondaryAnimation,
+        Widget child,
+      ) {
+        final Animation<double> curved = CurvedAnimation(
+          parent: animation,
+          curve: PiMotion.standardCurve,
+        );
+        return FadeTransition(
+          opacity: curved,
+          child: ScaleTransition(
+            scale: Tween<double>(begin: 0.96, end: 1.0).animate(curved),
+            child: child,
+          ),
+        );
+      },
+    ),
+  );
+}
+
+/// Global keyboard shortcut listener (`Cmd+K` / `Ctrl+K`) that invokes
+/// [onTrigger] when pressed.
+class PiCommandShortcut extends StatefulWidget {
+  const PiCommandShortcut({
+    super.key,
+    required this.onTrigger,
+    required this.child,
+    this.enabled = true,
+  });
+
+  final VoidCallback onTrigger;
+  final Widget child;
+  final bool enabled;
+
+  @override
+  State<PiCommandShortcut> createState() => _PiCommandShortcutState();
+}
+
+class _PiCommandShortcutState extends State<PiCommandShortcut> {
+  @override
+  void initState() {
+    super.initState();
+    HardwareKeyboard.instance.addHandler(_handleKey);
+  }
+
+  @override
+  void dispose() {
+    HardwareKeyboard.instance.removeHandler(_handleKey);
+    super.dispose();
+  }
+
+  bool _handleKey(KeyEvent event) {
+    if (!widget.enabled || event is! KeyDownEvent) {
+      return false;
+    }
+    final bool hasModifier = HardwareKeyboard.instance.isMetaPressed ||
+        HardwareKeyboard.instance.isControlPressed;
+    if (hasModifier && event.logicalKey == LogicalKeyboardKey.keyK) {
+      widget.onTrigger();
+      return true;
+    }
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}

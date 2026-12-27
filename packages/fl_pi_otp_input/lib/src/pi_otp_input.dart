@@ -1,0 +1,356 @@
+import 'package:fl_pi_base/fl_pi_base.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+
+import 'pi_otp_input_constants.dart';
+import 'pi_otp_input_utils.dart';
+
+/// Multi-box OTP/PIN verification input with configurable length,
+/// numeric/alphanumeric sanitization, auto-advance focus, backspace-to-previous,
+/// full-code paste distribution, and error/disabled states.
+class PiOtpInput extends StatefulWidget {
+  const PiOtpInput({
+    super.key,
+    this.value = '',
+    this.onChanged,
+    this.onCompleted,
+    this.length = PiOtpInputConstants.defaultLength,
+    this.type = PiOtpInputType.numeric,
+    this.size = PiOtpInputSize.md,
+    this.status = PiOtpInputStatus.standard,
+    this.mask = false,
+    this.disabled = false,
+    this.readOnly = false,
+    this.separatorIndex,
+    this.errorText,
+    this.label,
+  });
+
+  final String value;
+  final ValueChanged<String>? onChanged;
+  final ValueChanged<String>? onCompleted;
+  final int length;
+  final PiOtpInputType type;
+  final PiOtpInputSize size;
+  final PiOtpInputStatus status;
+  final bool mask;
+  final bool disabled;
+  final bool readOnly;
+  final int? separatorIndex;
+  final String? errorText;
+  final String? label;
+
+  @override
+  State<PiOtpInput> createState() => _PiOtpInputState();
+}
+
+class _PiOtpInputState extends State<PiOtpInput> {
+  final List<TextEditingController> _controllers = <TextEditingController>[];
+  final List<FocusNode> _focusNodes = <FocusNode>[];
+  late List<String> _slots;
+  int _focusedIndex = -1;
+
+  int get _safeLength => clampPiOtpLength(widget.length);
+
+  @override
+  void initState() {
+    super.initState();
+    _initSlots();
+    _applyExternalValue(widget.value);
+  }
+
+  @override
+  void didUpdateWidget(PiOtpInput oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (clampPiOtpLength(oldWidget.length) != _safeLength) {
+      _disposeSlots();
+      _initSlots();
+      _applyExternalValue(widget.value);
+    } else if (oldWidget.value != widget.value) {
+      _applyExternalValue(widget.value);
+    }
+  }
+
+  @override
+  void dispose() {
+    _disposeSlots();
+    super.dispose();
+  }
+
+  void _initSlots() {
+    final int len = _safeLength;
+    _slots = List<String>.filled(len, '');
+    for (int i = 0; i < len; i++) {
+      final int idx = i;
+      final TextEditingController ctrl = TextEditingController();
+      final FocusNode node = FocusNode();
+      node.addListener(() {
+        if (!mounted) {
+          return;
+        }
+        setState(() {
+          if (node.hasFocus) {
+            _focusedIndex = idx;
+          } else if (_focusedIndex == idx) {
+            _focusedIndex = -1;
+          }
+        });
+      });
+      _controllers.add(ctrl);
+      _focusNodes.add(node);
+    }
+  }
+
+  void _disposeSlots() {
+    for (final TextEditingController ctrl in _controllers) {
+      ctrl.dispose();
+    }
+    for (final FocusNode node in _focusNodes) {
+      node.dispose();
+    }
+    _controllers.clear();
+    _focusNodes.clear();
+  }
+
+  void _applyExternalValue(String raw) {
+    final String clean = sanitizePiOtpText(raw, widget.type);
+    final int len = _safeLength;
+    for (int i = 0; i < len; i++) {
+      final String ch = i < clean.length ? clean[i] : '';
+      _slots[i] = ch;
+      if (_controllers[i].text != ch) {
+        _controllers[i].value = TextEditingValue(
+          text: ch,
+          selection: TextSelection.collapsed(offset: ch.length),
+        );
+      }
+    }
+  }
+
+  void _emitValue() {
+    final String joined = _slots.join();
+    widget.onChanged?.call(joined);
+    final bool allFilled =
+        _slots.length == _safeLength &&
+        _slots.every((String s) => s.length == 1);
+    if (allFilled) {
+      widget.onCompleted?.call(joined);
+    }
+  }
+
+  void _handleSlotChanged(int index, String raw) {
+    if (widget.disabled || widget.readOnly) {
+      return;
+    }
+    final String clean = sanitizePiOtpText(raw, widget.type);
+    if (clean.isEmpty) {
+      _slots[index] = '';
+      _controllers[index].text = '';
+      _emitValue();
+      return;
+    }
+
+    if (clean.length == 1) {
+      _slots[index] = clean;
+      _controllers[index].value = TextEditingValue(
+        text: clean,
+        selection: const TextSelection.collapsed(offset: 1),
+      );
+      if (index + 1 < _safeLength) {
+        _focusNodes[index + 1].requestFocus();
+      }
+      _emitValue();
+      return;
+    }
+
+    // Multi-character input / clipboard paste distribution across slots.
+    int cursor = index;
+    for (int k = 0; k < clean.length && cursor < _safeLength; k++) {
+      final String ch = clean[k];
+      _slots[cursor] = ch;
+      _controllers[cursor].value = TextEditingValue(
+        text: ch,
+        selection: const TextSelection.collapsed(offset: 1),
+      );
+      cursor++;
+    }
+    final int targetFocus = cursor < _safeLength ? cursor : _safeLength - 1;
+    _focusNodes[targetFocus].requestFocus();
+    _emitValue();
+  }
+
+  KeyEventResult _handleKeyEvent(int index, KeyEvent event) {
+    if (event is! KeyDownEvent || widget.disabled) {
+      return KeyEventResult.ignored;
+    }
+    if (event.logicalKey == LogicalKeyboardKey.backspace && !widget.readOnly) {
+      if (_slots[index].isNotEmpty) {
+        _slots[index] = '';
+        _controllers[index].clear();
+        _emitValue();
+      } else if (index > 0) {
+        _slots[index - 1] = '';
+        _controllers[index - 1].clear();
+        _focusNodes[index - 1].requestFocus();
+        _emitValue();
+      }
+      return KeyEventResult.handled;
+    }
+    if (event.logicalKey == LogicalKeyboardKey.arrowLeft && index > 0) {
+      _focusNodes[index - 1].requestFocus();
+      return KeyEventResult.handled;
+    }
+    if (event.logicalKey == LogicalKeyboardKey.arrowRight &&
+        index + 1 < _safeLength) {
+      _focusNodes[index + 1].requestFocus();
+      return KeyEventResult.handled;
+    }
+    return KeyEventResult.ignored;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final PiTheme theme = context.piTheme;
+    final PiColorPalette c = theme.colors;
+    final PiOtpInputStatus effectiveStatus =
+        (widget.errorText != null && widget.errorText!.isNotEmpty)
+            ? PiOtpInputStatus.error
+            : widget.status;
+
+    final double slotDim = switch (widget.size) {
+      PiOtpInputSize.sm => theme.densityMetrics.controlSm,
+      PiOtpInputSize.md => theme.densityMetrics.controlMd,
+      PiOtpInputSize.lg => theme.densityMetrics.controlLg,
+    };
+
+    final double fontSize = widget.size == PiOtpInputSize.sm ? 14 : 16;
+    final Color statusColor = switch (effectiveStatus) {
+      PiOtpInputStatus.error => c.error,
+      PiOtpInputStatus.warning => c.warning,
+      PiOtpInputStatus.standard => c.primary,
+    };
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        if (widget.label != null && widget.label!.isNotEmpty) ...<Widget>[
+          Text(
+            widget.label!,
+            style: theme.typography.caption.copyWith(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: c.text,
+            ),
+          ),
+          SizedBox(height: theme.spacing(2)),
+        ],
+        Wrap(
+          spacing: theme.spacing(2),
+          runSpacing: theme.spacing(2),
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: <Widget>[
+            for (int i = 0; i < _safeLength; i++) ...<Widget>[
+              _buildSlot(
+                theme: theme,
+                index: i,
+                dim: slotDim,
+                fontSize: fontSize,
+                effectiveStatus: effectiveStatus,
+                statusColor: statusColor,
+              ),
+              if (widget.separatorIndex != null &&
+                  i == widget.separatorIndex! - 1 &&
+                  i < _safeLength - 1)
+                Text(
+                  '—',
+                  style: theme.typography.body.copyWith(
+                    color: c.textMuted,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+            ],
+          ],
+        ),
+        if (widget.errorText != null && widget.errorText!.isNotEmpty) ...<Widget>[
+          SizedBox(height: theme.spacing(1.5)),
+          Text(
+            widget.errorText!,
+            style: theme.typography.caption.copyWith(color: c.errorText),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildSlot({
+    required PiTheme theme,
+    required int index,
+    required double dim,
+    required double fontSize,
+    required PiOtpInputStatus effectiveStatus,
+    required Color statusColor,
+  }) {
+    final PiColorPalette c = theme.colors;
+    final bool isFocused = _focusedIndex == index && !widget.disabled;
+    final bool isFilled = _slots[index].isNotEmpty;
+
+    final Color bg = widget.disabled
+        ? c.bgDisabled
+        : (widget.readOnly || isFilled ? c.bgSubtle : c.surface);
+    final Color border = widget.disabled
+        ? c.border
+        : (isFocused || effectiveStatus != PiOtpInputStatus.standard
+            ? statusColor
+            : (isFilled ? c.borderHover : c.borderStrong));
+
+    return Focus(
+      onKeyEvent: (FocusNode node, KeyEvent event) =>
+          _handleKeyEvent(index, event),
+      child: GestureDetector(
+        onTap: widget.disabled ? null : () => _focusNodes[index].requestFocus(),
+        child: AnimatedContainer(
+          duration: PiMotion.fast,
+          width: dim,
+          height: dim,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: bg,
+            borderRadius: BorderRadius.circular(theme.radii.md),
+            border: Border.all(
+              color: border,
+              width: theme.borders.thin,
+            ),
+            boxShadow: isFocused
+                ? <BoxShadow>[
+                    BoxShadow(
+                      color: statusColor.withValues(alpha: 0.24),
+                      spreadRadius: 2.5,
+                    ),
+                  ]
+                : const <BoxShadow>[],
+          ),
+          child: EditableText(
+            controller: _controllers[index],
+            focusNode: _focusNodes[index],
+            textAlign: TextAlign.center,
+            obscureText: widget.mask,
+            readOnly: widget.disabled || widget.readOnly,
+            keyboardType: widget.type == PiOtpInputType.numeric
+                ? TextInputType.number
+                : TextInputType.text,
+            style: theme.typography.code.copyWith(
+              fontSize: fontSize,
+              fontWeight: FontWeight.w700,
+              color: widget.disabled ? c.textDisabled : c.text,
+            ),
+            cursorColor: c.primary,
+            backgroundCursorColor: c.bgMuted,
+            selectionColor: c.primary.withValues(alpha: 0.2),
+            onChanged: (String value) => _handleSlotChanged(index, value),
+          ),
+        ),
+      ),
+    );
+  }
+}

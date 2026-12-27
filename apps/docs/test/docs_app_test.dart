@@ -3,7 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  testWidgets('PiDocsApp navigates all 7 categories and toggles Theme Bar', (
+  testWidgets('PiDocsApp navigates core + standalone views and opens Cmd+K', (
     WidgetTester tester,
   ) async {
     tester.view.physicalSize = const Size(1440, 960);
@@ -22,31 +22,37 @@ void main() {
     await tester.tap(find.text('Pixel'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Compact'));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.text('Base'));
+    // Navigate standalone views
+    await tester.tap(find.text('Command & Tour'));
     await tester.pump(const Duration(milliseconds: 250));
-    expect(find.text('fl_pi_base Primitives'), findsOneWidget);
+    expect(find.text('PiCommandPalette & PiTour'), findsOneWidget);
 
-    await tester.tap(find.text('Navigation'));
+    await tester.tap(find.text('OTP, Rate & Transfer'));
     await tester.pump(const Duration(milliseconds: 250));
-    expect(find.text('fl_pi_navigation'), findsOneWidget);
+    expect(find.text('PiOtpInput'), findsOneWidget);
+    expect(find.text('PiRate'), findsOneWidget);
+    expect(find.text('PiTransfer'), findsOneWidget);
 
-    await tester.tap(find.text('Data Entry'));
+    await tester.tap(find.text('QR & Watermark'));
     await tester.pump(const Duration(milliseconds: 250));
-    expect(find.text('fl_pi_data_entry'), findsOneWidget);
+    expect(find.text('PiWatermark'), findsOneWidget);
 
-    await tester.tap(find.text('Data Display'));
+    await tester.tap(find.text('Calculator'));
     await tester.pump(const Duration(milliseconds: 250));
-    expect(find.text('fl_pi_data_display'), findsAtLeastNWidgets(1));
+    expect(find.text('PiCalculator'), findsOneWidget);
 
-    await tester.tap(find.text('Feedback'));
+    await tester.tap(find.text('Calendar & Schedule'));
     await tester.pump(const Duration(milliseconds: 250));
-    expect(find.text('fl_pi_feedback'), findsOneWidget);
+    expect(find.text('PiCalendar'), findsOneWidget);
+    expect(find.text('PiSchedule'), findsOneWidget);
 
-    await tester.tap(find.text('Geo'));
+    await tester.tap(find.text('Rich Text Editor'));
     await tester.pump(const Duration(milliseconds: 250));
-    expect(find.text('fl_pi_geo'), findsOneWidget);
+    expect(find.text('PiEditor'), findsOneWidget);
+
+    // Open global Command Palette via Cmd+K button
+    await tester.tap(find.text('⌘K'));
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(find.text('Switch to Light Mode'), findsOneWidget);
   });
 }
