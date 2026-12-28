@@ -28,6 +28,7 @@ class PiCalculator extends StatefulWidget {
 
 class _PiCalculatorState extends State<PiCalculator> {
   final FocusNode _focusNode = FocusNode();
+  bool _focused = false;
   late PiCalculatorMode _mode;
   String _expression = '';
   String _display = '0';
@@ -100,8 +101,7 @@ class _PiCalculatorState extends State<PiCalculator> {
     }
     final LogicalKeyboardKey key = event.logicalKey;
     if (key == LogicalKeyboardKey.enter ||
-        key == LogicalKeyboardKey.numpadEnter ||
-        key == LogicalKeyboardKey.equal) {
+        key == LogicalKeyboardKey.numpadEnter) {
       _pressKey('=');
       return KeyEventResult.handled;
     }
@@ -129,6 +129,10 @@ class _PiCalculatorState extends State<PiCalculator> {
         return KeyEventResult.handled;
       }
     }
+    if (key == LogicalKeyboardKey.equal) {
+      _pressKey('=');
+      return KeyEventResult.handled;
+    }
     return KeyEventResult.ignored;
   }
 
@@ -139,12 +143,23 @@ class _PiCalculatorState extends State<PiCalculator> {
 
     return Focus(
       focusNode: _focusNode,
+      onFocusChange: (bool f) => setState(() => _focused = f),
       onKeyEvent: _handleKeyEvent,
       child: GestureDetector(
         onTap: _focusNode.requestFocus,
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 360),
-          child: PiCard(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(theme.radii.lg),
+              border: _focused
+                  ? Border.all(
+                      color: c.primary,
+                      width: theme.borders.focusRingWidth,
+                    )
+                  : null,
+            ),
+            child: PiCard(
             title: 'PiCalculator',
             extra: widget.showModeToggle
                 ? PiSpace(
@@ -173,7 +188,9 @@ class _PiCalculatorState extends State<PiCalculator> {
                     color: c.bgSubtle,
                     borderRadius: BorderRadius.circular(theme.radii.md),
                     border: Border.all(
-                      color: _error != null ? c.error : c.border,
+                      color: _error != null
+                          ? c.error
+                          : (theme.isPixel ? c.borderStrong : c.border),
                       width: theme.borders.thin,
                     ),
                   ),
@@ -271,6 +288,7 @@ class _PiCalculatorState extends State<PiCalculator> {
                 ],
               ],
             ),
+          ),
           ),
         ),
       ),

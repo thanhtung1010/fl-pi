@@ -145,4 +145,58 @@ void main() {
     await tester.pumpAndSettle();
     expect(selectVal, 'fl');
   });
+
+  test('PiCurrencyFormatter formats & parses VND, USD, EUR, compact & negative', () {
+    const PiCurrencyFormatter vnd = PiCurrencyFormatter(currency: 'VND');
+    expect(vnd.format(1250000), '1.250.000\u00a0₫');
+    expect(vnd.parse('1.250.000\u00a0₫'), 1250000);
+
+    const PiCurrencyFormatter usd = PiCurrencyFormatter(currency: 'USD');
+    expect(usd.format(1234.5), r'$1,234.50');
+    expect(usd.format(-42.1), r'-$42.10');
+    expect(usd.parse(r'-$1,234.50'), -1234.5);
+
+    const PiCurrencyFormatter compactUsd = PiCurrencyFormatter(
+      currency: 'USD',
+      notation: PiCurrencyNotation.compact,
+    );
+    expect(compactUsd.format(2500000), r'$2.5M');
+
+    const PiCurrencyFormatter eur = PiCurrencyFormatter(currency: 'EUR');
+    expect(eur.format(1280.5), '1.280,50\u00a0€');
+    expect(eur.parse('1.280,50\u00a0€'), 1280.5);
+
+    expect(
+      parsePiCurrencyValue(
+        '-500',
+        currency: 'VND',
+        allowNegative: false,
+      ),
+      500,
+    );
+  });
+
+  testWidgets('PiCurrencyInput formats & emits parsed numeric values', (
+    WidgetTester tester,
+  ) async {
+    double? amount = 100000;
+
+    await tester.pumpWidget(
+      _wrap(
+        StatefulBuilder(
+          builder: (BuildContext context, StateSetter setState) {
+            return PiCurrencyInput(
+              label: 'Price',
+              currency: 'USD',
+              value: amount,
+              onChanged: (double? next) => setState(() => amount = next),
+            );
+          },
+        ),
+      ),
+    );
+
+    expect(find.text('Price'), findsOneWidget);
+    expect(find.text(r'$100,000.00'), findsOneWidget);
+  });
 }

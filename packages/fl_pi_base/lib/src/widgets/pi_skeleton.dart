@@ -23,6 +23,55 @@ class PiSkeleton extends StatefulWidget {
         showTitle = false,
         avatarSize = PiSkeletonConstants.avatarSizeMd;
 
+  /// Creates a circular or square avatar skeleton preset.
+  const PiSkeleton.avatar({
+    super.key,
+    double size = PiSkeletonConstants.avatarSizeMd,
+    this.shape = PiSkeletonShape.circle,
+    this.animated = true,
+    this.loading = true,
+    this.child,
+  })  : _isParagraph = false,
+        width = size,
+        height = size,
+        borderRadius = null,
+        rows = 1,
+        showAvatar = false,
+        showTitle = false,
+        avatarSize = size;
+
+  /// Creates a button-shaped skeleton preset.
+  const PiSkeleton.button({
+    super.key,
+    this.width = 96,
+    this.height = 36,
+    this.borderRadius,
+    this.animated = true,
+    this.loading = true,
+    this.child,
+  })  : _isParagraph = false,
+        shape = PiSkeletonShape.rectangle,
+        rows = 1,
+        showAvatar = false,
+        showTitle = false,
+        avatarSize = PiSkeletonConstants.avatarSizeMd;
+
+  /// Creates a form-input-shaped skeleton preset.
+  const PiSkeleton.input({
+    super.key,
+    this.width,
+    this.height = 40,
+    this.borderRadius,
+    this.animated = true,
+    this.loading = true,
+    this.child,
+  })  : _isParagraph = false,
+        shape = PiSkeletonShape.rectangle,
+        rows = 1,
+        showAvatar = false,
+        showTitle = false,
+        avatarSize = PiSkeletonConstants.avatarSizeMd;
+
   /// Creates a multi-line content skeleton with optional avatar and title.
   const PiSkeleton.paragraph({
     super.key,

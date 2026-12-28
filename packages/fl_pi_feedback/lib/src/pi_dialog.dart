@@ -13,6 +13,7 @@ class PiModal extends StatelessWidget {
     this.width = 480,
     this.closable = true,
     this.danger = false,
+    this.confirmLoading = false,
     this.showDefaultFooter = true,
     this.confirmText = 'Confirm',
     this.cancelText = 'Cancel',
@@ -27,6 +28,7 @@ class PiModal extends StatelessWidget {
   final double width;
   final bool closable;
   final bool danger;
+  final bool confirmLoading;
   final bool showDefaultFooter;
   final String confirmText;
   final String cancelText;
@@ -142,6 +144,7 @@ class PiModal extends StatelessWidget {
                           PiButton(
                             label: confirmText,
                             size: PiButtonSize.sm,
+                            loading: confirmLoading,
                             variant: danger
                                 ? PiButtonVariant.danger
                                 : PiButtonVariant.primary,
@@ -211,10 +214,8 @@ Future<T?> showPiDialog<T>({
         Animation<double> secondaryAnimation,
         Widget child,
       ) {
-        final Animation<double> curved = CurvedAnimation(
-          parent: animation,
-          curve: motion.easeOut,
-          reverseCurve: motion.easeInOut,
+        final Animation<double> curved = animation.drive(
+          CurveTween(curve: motion.easeOut),
         );
         return FadeTransition(
           opacity: curved,
@@ -242,6 +243,35 @@ Future<T?> showPiModal<T>({
       builder: builder,
       barrierDismissible: barrierDismissible,
     );
+
+/// Convenience confirmation dialog matching `@ng-pi/feedback`
+/// `PiModalService.confirm()`. Returns `true` when confirmed, `false` or
+/// `null` when cancelled/dismissed.
+Future<bool?> showPiConfirmDialog({
+  required BuildContext context,
+  required String title,
+  required Widget body,
+  String confirmText = 'Confirm',
+  String cancelText = 'Cancel',
+  bool danger = false,
+  bool barrierDismissible = true,
+}) {
+  return showPiDialog<bool>(
+    context: context,
+    barrierDismissible: barrierDismissible,
+    builder: (BuildContext dialogContext) {
+      return PiModal(
+        title: title,
+        body: body,
+        confirmText: confirmText,
+        cancelText: cancelText,
+        danger: danger,
+        onCancel: () => Navigator.of(dialogContext).pop(false),
+        onConfirm: () => Navigator.of(dialogContext).pop(true),
+      );
+    },
+  );
+}
 
 class _PiDialogTrapHost extends StatefulWidget {
   const _PiDialogTrapHost({

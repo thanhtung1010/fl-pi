@@ -42,12 +42,23 @@ class PiWatermark extends StatelessWidget {
       return child;
     }
 
-    final double safeOpacity = opacity.clamp(
+    final double rawOpacity =
+        opacity.isFinite ? opacity : PiWatermarkConstants.defaultOpacity;
+    final double safeOpacity = rawOpacity.clamp(
       PiWatermarkConstants.minOpacity,
       PiWatermarkConstants.maxOpacity,
     );
+    final double rawFontSize =
+        fontSize.isFinite ? fontSize : PiWatermarkConstants.defaultFontSize;
     final double safeFontSize =
-        math.max(PiWatermarkConstants.minFontSize, fontSize);
+        math.max(PiWatermarkConstants.minFontSize, rawFontSize);
+    final double safeAngle = angleDegrees.isFinite
+        ? angleDegrees
+        : PiWatermarkConstants.defaultAngleDegrees;
+    final double safeGapX =
+        math.max(24, gapX.isFinite ? gapX : PiWatermarkConstants.defaultGapX);
+    final double safeGapY =
+        math.max(20, gapY.isFinite ? gapY : PiWatermarkConstants.defaultGapY);
     final Color inkColor =
         (color ?? theme.colors.text).withValues(alpha: safeOpacity);
 
@@ -69,9 +80,9 @@ class PiWatermark extends StatelessWidget {
                   painter: _PiWatermarkPainter(
                     text: nonEmpty.join('\n'),
                     textStyle: textStyle,
-                    angleRadians: angleDegrees * (math.pi / 180.0),
-                    gapX: math.max(24, gapX),
-                    gapY: math.max(20, gapY),
+                    angleRadians: safeAngle * (math.pi / 180.0),
+                    gapX: safeGapX,
+                    gapY: safeGapY,
                     textDirection: Directionality.maybeOf(context) ??
                         TextDirection.ltr,
                   ),
@@ -114,29 +125,33 @@ class _PiWatermarkPainter extends CustomPainter {
       textDirection: textDirection,
     )..layout();
 
-    final double stepX = tp.width + gapX;
-    final double stepY = tp.height + gapY;
-    if (stepX <= 0 || stepY <= 0) {
-      return;
-    }
-
-    canvas.save();
-    canvas.clipRect(Offset.zero & size);
-
-    int rowIndex = 0;
-    for (double y = -stepY; y < size.height + stepY; y += stepY) {
-      final double staggerX = rowIndex.isOdd ? stepX / 2 : 0;
-      for (double x = -stepX; x < size.width + stepX; x += stepX) {
-        canvas.save();
-        canvas.translate(x + staggerX + tp.width / 2, y + tp.height / 2);
-        canvas.rotate(angleRadians);
-        tp.paint(canvas, Offset(-tp.width / 2, -tp.height / 2));
-        canvas.restore();
+    try {
+      final double stepX = tp.width + gapX;
+      final double stepY = tp.height + gapY;
+      if (stepX <= 0 || stepY <= 0) {
+        return;
       }
-      rowIndex++;
-    }
 
-    canvas.restore();
+      canvas.save();
+      canvas.clipRect(Offset.zero & size);
+
+      int rowIndex = 0;
+      for (double y = -stepY; y < size.height + stepY; y += stepY) {
+        final double staggerX = rowIndex.isOdd ? stepX / 2 : 0;
+        for (double x = -stepX; x < size.width + stepX; x += stepX) {
+          canvas.save();
+          canvas.translate(x + staggerX + tp.width / 2, y + tp.height / 2);
+          canvas.rotate(angleRadians);
+          tp.paint(canvas, Offset(-tp.width / 2, -tp.height / 2));
+          canvas.restore();
+        }
+        rowIndex++;
+      }
+
+      canvas.restore();
+    } finally {
+      tp.dispose();
+    }
   }
 
   @override
@@ -145,6 +160,7 @@ class _PiWatermarkPainter extends CustomPainter {
         oldDelegate.textStyle != textStyle ||
         oldDelegate.angleRadians != angleRadians ||
         oldDelegate.gapX != gapX ||
-        oldDelegate.gapY != gapY;
+        oldDelegate.gapY != gapY ||
+        oldDelegate.textDirection != textDirection;
   }
 }

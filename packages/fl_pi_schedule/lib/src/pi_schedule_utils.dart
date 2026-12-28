@@ -4,8 +4,8 @@ import 'pi_schedule_constants.dart';
 
 /// Returns the Monday of the week containing [date] at `00:00`.
 DateTime piScheduleStartOfWeek(DateTime date) {
-  final DateTime midnight = DateTime(date.year, date.month, date.day);
-  return midnight.subtract(Duration(days: midnight.weekday - DateTime.monday));
+  final int offset = date.weekday - DateTime.monday;
+  return DateTime(date.year, date.month, date.day - offset);
 }
 
 /// Returns true if [a] and [b] fall on the same calendar day.
@@ -33,7 +33,7 @@ List<PiScheduleEventLayout> piLayoutDayEvents({
   double hourHeight = PiScheduleConstants.hourHeight,
 }) {
   final DateTime dayStart = DateTime(day.year, day.month, day.day);
-  final DateTime dayEnd = dayStart.add(const Duration(days: 1));
+  final DateTime dayEnd = DateTime(day.year, day.month, day.day + 1);
   final int minWindow = startHour * 60;
   final int maxWindow = endHour * 60;
 

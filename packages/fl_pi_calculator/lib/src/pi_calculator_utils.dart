@@ -42,7 +42,10 @@ String formatPiCalcNumber(double value) {
   if (fixed.contains('e')) {
     return fixed;
   }
-  return fixed.replaceFirst(RegExp(r'\.?0+$'), '');
+  return fixed.replaceFirst(
+    PiCalculatorConstants.trailingZeroDecimalPattern,
+    '',
+  );
 }
 
 class _PiCalcException implements Exception {
@@ -95,22 +98,22 @@ class _PiExprParser {
   }
 
   double _parseTerm() {
-    double left = _parsePower();
+    double left = _parseUnary();
     while (true) {
       final String? ch = _peek();
       if (ch == '*') {
         _pos++;
-        left *= _parsePower();
+        left *= _parseUnary();
       } else if (ch == '/') {
         _pos++;
-        final double right = _parsePower();
+        final double right = _parseUnary();
         if (right == 0) {
           throw const _PiCalcException(PiCalculatorConstants.errorDivByZero);
         }
         left /= right;
       } else if (ch == '%') {
         _pos++;
-        final double right = _parsePower();
+        final double right = _parseUnary();
         if (right == 0) {
           throw const _PiCalcException(PiCalculatorConstants.errorDivByZero);
         }
@@ -123,10 +126,10 @@ class _PiExprParser {
   }
 
   double _parsePower() {
-    final double base = _parseUnary();
+    final double base = _parsePrimary();
     if (_peek() == '^') {
       _pos++;
-      final double exponent = _parsePower();
+      final double exponent = _parseUnary();
       final num result = math.pow(base, exponent);
       if (result.isNaN || result.isInfinite) {
         throw const _PiCalcException(PiCalculatorConstants.errorDomain);
@@ -146,7 +149,7 @@ class _PiExprParser {
       _pos++;
       return -_parseUnary();
     }
-    return _parsePrimary();
+    return _parsePower();
   }
 
   double _parsePrimary() {

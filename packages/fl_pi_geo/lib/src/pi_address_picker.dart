@@ -16,6 +16,7 @@ class PiCascader extends StatefulWidget {
     this.label,
     this.placeholder = 'Select hierarchy...',
     this.separator = ' / ',
+    this.allowClear = false,
     this.disabled = false,
   });
 
@@ -25,6 +26,7 @@ class PiCascader extends StatefulWidget {
   final String? label;
   final String placeholder;
   final String separator;
+  final bool allowClear;
   final bool disabled;
 
   @override
@@ -166,6 +168,29 @@ class _PiCascaderState extends State<PiCascader> {
                   ),
                 ),
               ),
+              if (widget.allowClear &&
+                  display.isNotEmpty &&
+                  !widget.disabled) ...<Widget>[
+                const SizedBox(width: PiSpacing.xs),
+                MouseRegion(
+                  cursor: SystemMouseCursors.click,
+                  child: GestureDetector(
+                    onTap: () {
+                      setState(() {
+                        _draftPath = <String>[];
+                        _open = false;
+                      });
+                      widget.onChanged(const <String>[]);
+                    },
+                    child: PiIcon(
+                      PiIcons.error,
+                      size: 14,
+                      color: c.textMuted,
+                      semanticLabel: 'Clear selection',
+                    ),
+                  ),
+                ),
+              ],
               const SizedBox(width: PiSpacing.sm),
               AnimatedRotation(
                 duration: theme.motion.fast,

@@ -12,6 +12,7 @@ class PiSpace extends StatelessWidget {
     this.gap = 2,
     this.spacing,
     this.runSpacing,
+    this.split,
     this.wrap = false,
     this.mainAxisAlignment = MainAxisAlignment.start,
     this.crossAxisAlignment = CrossAxisAlignment.center,
@@ -29,6 +30,7 @@ class PiSpace extends StatelessWidget {
   /// Explicit pixel gap overriding [gap] when provided.
   final double? spacing;
   final double? runSpacing;
+  final Widget? split;
   final bool wrap;
   final MainAxisAlignment mainAxisAlignment;
   final CrossAxisAlignment crossAxisAlignment;
@@ -59,11 +61,25 @@ class PiSpace extends StatelessWidget {
     for (int i = 0; i < children.length; i++) {
       spaced.add(children[i]);
       if (i < children.length - 1) {
-        spaced.add(
-          direction == Axis.horizontal
-              ? SizedBox(width: resolvedGap)
-              : SizedBox(height: resolvedGap),
-        );
+        if (split != null) {
+          spaced.add(
+            direction == Axis.horizontal
+                ? SizedBox(width: resolvedGap / 2)
+                : SizedBox(height: resolvedGap / 2),
+          );
+          spaced.add(split!);
+          spaced.add(
+            direction == Axis.horizontal
+                ? SizedBox(width: resolvedGap / 2)
+                : SizedBox(height: resolvedGap / 2),
+          );
+        } else {
+          spaced.add(
+            direction == Axis.horizontal
+                ? SizedBox(width: resolvedGap)
+                : SizedBox(height: resolvedGap),
+          );
+        }
       }
     }
 
@@ -120,5 +136,46 @@ class PiFlex extends StatelessWidget {
       return Padding(padding: padding!, child: content);
     }
     return content;
+  }
+}
+
+/// Joins adjacent buttons or inputs into a single compact segmented group
+/// mirroring `@ng-pi/base` `PiSpaceCompact`.
+class PiSpaceCompact extends StatelessWidget {
+  const PiSpaceCompact({
+    super.key,
+    required this.children,
+    this.direction = Axis.horizontal,
+  });
+
+  final List<Widget> children;
+  final Axis direction;
+
+  @override
+  Widget build(BuildContext context) {
+    if (children.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    final PiTheme theme = context.piTheme;
+    final BorderRadius radius = BorderRadius.circular(theme.radii.md);
+
+    return ClipRRect(
+      borderRadius: radius,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: radius,
+          border: Border.all(
+            color: theme.colors.borderStrong,
+            width: theme.borders.thin,
+          ),
+        ),
+        child: Flex(
+          direction: direction,
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: children,
+        ),
+      ),
+    );
   }
 }

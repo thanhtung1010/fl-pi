@@ -371,6 +371,8 @@ class _PiCircularProgressPainter extends CustomPainter {
         oldDelegate.indeterminate != indeterminate ||
         oldDelegate.animationValue != animationValue ||
         oldDelegate.trackColor != trackColor ||
-        oldDelegate.fillColor != fillColor;
+        oldDelegate.fillColor != fillColor ||
+        oldDelegate.strokeWidth != strokeWidth ||
+        oldDelegate.isPixel != isPixel;
   }
 }

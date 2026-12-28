@@ -136,126 +136,155 @@ class _PiTableState<T> extends State<PiTable<T>> {
       visibleRows = start < totalRows ? sorted.sublist(start, end) : <T>[];
     }
 
-    return DecoratedBox(
+    return Container(
       decoration: BoxDecoration(
         color: c.surface,
+        borderRadius: BorderRadius.circular(theme.radii.lg),
+        boxShadow: theme.isPixel ? theme.shadows.sm : const <BoxShadow>[],
+      ),
+      foregroundDecoration: BoxDecoration(
         borderRadius: BorderRadius.circular(theme.radii.lg),
         border: Border.all(
           color: theme.isPixel ? c.borderStrong : c.border,
           width: theme.borders.thin,
         ),
-        boxShadow: theme.isPixel ? theme.shadows.sm : const <BoxShadow>[],
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(theme.radii.lg),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            // Header row
-            Container(
-              color: c.bgSubtle,
-              child: Row(
+        child: LayoutBuilder(
+          builder: (BuildContext context, BoxConstraints constraints) {
+            final double minTableWidth =
+                math.max(constraints.maxWidth.isFinite ? constraints.maxWidth : 0, widget.columns.length * 120.0);
+            final bool needsHorizontalScroll =
+                constraints.maxWidth.isFinite && minTableWidth > constraints.maxWidth;
+
+            final Widget tableContent = SizedBox(
+              width: needsHorizontalScroll ? minTableWidth : null,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
-                  for (int i = 0; i < widget.columns.length; i++)
-                    Expanded(
-                      flex: widget.columns[i].flex,
-                      child: _buildHeaderCell(
-                        theme: theme,
-                        col: widget.columns[i],
-                        isLast: i == widget.columns.length - 1,
-                      ),
+                  // Header row
+                  Container(
+                    color: c.bgSubtle,
+                    child: Row(
+                      children: <Widget>[
+                        for (int i = 0; i < widget.columns.length; i++)
+                          Expanded(
+                            flex: widget.columns[i].flex,
+                            child: _buildHeaderCell(
+                              theme: theme,
+                              col: widget.columns[i],
+                              isLast: i == widget.columns.length - 1,
+                            ),
+                          ),
+                      ],
                     ),
+                  ),
+                  const PiDivider(),
+                  // Body
+                  if (widget.loading)
+                    for (int i = 0; i < 4; i++)
+                      const Padding(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 12,
+                        ),
+                        child: PiSkeleton(height: 16),
+                      )
+                  else if (visibleRows.isEmpty)
+                    PiEmpty(
+                      title: widget.emptyTitle,
+                      description: widget.emptyDescription,
+                      compact: true,
+                    )
+                  else
+                    for (int r = 0; r < visibleRows.length; r++) ...<Widget>[
+                      _buildDataRow(
+                        context: context,
+                        theme: theme,
+                        row: visibleRows[r],
+                        index: r,
+                      ),
+                      if (r < visibleRows.length - 1) const PiDivider(),
+                    ],
                 ],
               ),
-            ),
-            const PiDivider(),
-            // Body
-            if (widget.loading)
-              for (int i = 0; i < 4; i++)
-                const Padding(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 12,
-                  ),
-                  child: PiSkeleton(height: 16),
-                )
-            else if (visibleRows.isEmpty)
-              PiEmpty(
-                title: widget.emptyTitle,
-                description: widget.emptyDescription,
-                compact: true,
-              )
-            else
-              for (int r = 0; r < visibleRows.length; r++) ...<Widget>[
-                _buildDataRow(
-                  context: context,
-                  theme: theme,
-                  row: visibleRows[r],
-                  index: r,
-                ),
-                if (r < visibleRows.length - 1) const PiDivider(),
-              ],
-            // Pagination footer
-            if (widget.showPagination && !widget.loading && totalRows > 0) ...<Widget>[
-              const PiDivider(),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 10,
-                ),
-                color: c.bgSubtle.withValues(alpha: 0.5),
-                child: Wrap(
-                  spacing: 12,
-                  runSpacing: 8,
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: <Widget>[
-                    Text(
-                      'Showing ${(safePage - 1) * widget.pageSize + 1}–${math.min(safePage * widget.pageSize, totalRows)} of $totalRows',
-                      style: theme.typography.caption.copyWith(
-                        color: c.textMuted,
-                      ),
+            );
+
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                if (needsHorizontalScroll)
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: tableContent,
+                  )
+                else
+                  tableContent,
+                // Pagination footer
+                if (widget.showPagination && !widget.loading && totalRows > 0) ...<Widget>[
+                  const PiDivider(),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 10,
                     ),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
+                    color: c.bgSubtle.withValues(alpha: 0.5),
+                    child: Wrap(
+                      spacing: 12,
+                      runSpacing: 8,
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: <Widget>[
-                        PiButton(
-                          variant: PiButtonVariant.outline,
-                          size: PiButtonSize.sm,
-                          leadingIcon: const PiIcon(PiIcons.chevronLeft),
-                          disabled: safePage <= 1,
-                          onPressed: () =>
-                              setState(() => _page = safePage - 1),
-                        ),
-                        const SizedBox(width: 4),
-                        for (int p = 1; p <= totalPages; p++) ...<Widget>[
-                          PiButton(
-                            label: '$p',
-                            size: PiButtonSize.sm,
-                            variant: p == safePage
-                                ? PiButtonVariant.primary
-                                : PiButtonVariant.ghost,
-                            onPressed: () => setState(() => _page = p),
+                        Text(
+                          'Showing ${(safePage - 1) * widget.pageSize + 1}–${math.min(safePage * widget.pageSize, totalRows)} of $totalRows',
+                          style: theme.typography.caption.copyWith(
+                            color: c.textMuted,
                           ),
-                          const SizedBox(width: 2),
-                        ],
-                        const SizedBox(width: 2),
-                        PiButton(
-                          variant: PiButtonVariant.outline,
-                          size: PiButtonSize.sm,
-                          leadingIcon: const PiIcon(PiIcons.chevronRight),
-                          disabled: safePage >= totalPages,
-                          onPressed: () =>
-                              setState(() => _page = safePage + 1),
+                        ),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
+                            PiButton(
+                              variant: PiButtonVariant.outline,
+                              size: PiButtonSize.sm,
+                              leadingIcon: const PiIcon(PiIcons.chevronLeft),
+                              disabled: safePage <= 1,
+                              onPressed: () =>
+                                  setState(() => _page = safePage - 1),
+                            ),
+                            const SizedBox(width: 4),
+                            for (int p = 1; p <= totalPages; p++) ...<Widget>[
+                              PiButton(
+                                label: '$p',
+                                size: PiButtonSize.sm,
+                                variant: p == safePage
+                                    ? PiButtonVariant.primary
+                                    : PiButtonVariant.ghost,
+                                onPressed: () => setState(() => _page = p),
+                              ),
+                              const SizedBox(width: 2),
+                            ],
+                            const SizedBox(width: 2),
+                            PiButton(
+                              variant: PiButtonVariant.outline,
+                              size: PiButtonSize.sm,
+                              leadingIcon: const PiIcon(PiIcons.chevronRight),
+                              disabled: safePage >= totalPages,
+                              onPressed: () =>
+                                  setState(() => _page = safePage + 1),
+                            ),
+                          ],
                         ),
                       ],
                     ),
-                  ],
-                ),
-              ),
-            ],
-          ],
+                  ),
+                ],
+              ],
+            );
+          },
         ),
       ),
     );

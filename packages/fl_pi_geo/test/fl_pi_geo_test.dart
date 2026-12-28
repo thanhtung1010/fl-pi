@@ -90,6 +90,7 @@ void main() {
                     onCoordinateChanged: (PiGeoCoordinate c) =>
                         setState(() => coord = c),
                   ),
+                  const PiVnAddressConverter(),
                 ],
               ),
             );
@@ -101,5 +102,6 @@ void main() {
     expect(find.textContaining('Phường Sài Gòn'), findsAtLeastNWidgets(1));
     expect(find.text('Ho Chi Minh City / Sai Gon Ward'), findsOneWidget);
     expect(find.text('Vietnam Coordinate & Region Picker'), findsOneWidget);
+    expect(find.textContaining('Đơn vị 2 cấp mới'), findsOneWidget);
   });
 }

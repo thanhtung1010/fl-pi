@@ -239,15 +239,13 @@ class _PiDataDisplayViewState extends State<PiDataDisplayView> {
             );
 
             if (constraints.maxWidth >= 760) {
-              return IntrinsicHeight(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: <Widget>[
-                    Expanded(child: collapseCard),
-                    const SizedBox(width: PiSpacing.xl),
-                    const Expanded(child: timelineCard),
-                  ],
-                ),
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Expanded(child: collapseCard),
+                  const SizedBox(width: PiSpacing.xl),
+                  const Expanded(child: timelineCard),
+                ],
               );
             }
 

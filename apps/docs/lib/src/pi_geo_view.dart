@@ -103,7 +103,24 @@ class _PiGeoViewState extends State<PiGeoView> {
         ),
         const SizedBox(height: PiSpacing.xl),
         PiCard(
-          title: 'PiCascader (Legacy 3-Tier → 2-Tier Reform Lookup)',
+          title: 'PiVnAddressConverter (Legacy 3-Tier → 2-Tier Reform)',
+          body: PiVnAddressConverter(
+            locale: _locale,
+            onConverted: (PiAddressValue converted) {
+              setState(() {
+                _address = _address.copyWith(
+                  provinceCode: converted.provinceCode,
+                  provinceName: converted.provinceName,
+                  wardCode: converted.wardCode,
+                  wardName: converted.wardName,
+                );
+              });
+            },
+          ),
+        ),
+        const SizedBox(height: PiSpacing.xl),
+        PiCard(
+          title: 'PiCascader (Multi-Level Hierarchy Selector)',
           body: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
@@ -111,6 +128,7 @@ class _PiGeoViewState extends State<PiGeoView> {
                 label: 'Old Province / District / Ward',
                 options: _legacyCascaderOptions,
                 valuePath: _cascaderPath,
+                allowClear: true,
                 onChanged: (List<String> next) =>
                     setState(() => _cascaderPath = next),
               ),

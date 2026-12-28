@@ -20,6 +20,9 @@ class PiTour extends StatefulWidget {
     this.onClose,
     this.onFinish,
     this.spotlightPadding = PiTourConstants.defaultSpotlightPadding,
+    this.mask = true,
+    this.closable = true,
+    this.keyboard = true,
     this.maskClosable = false,
   });
 
@@ -31,6 +34,9 @@ class PiTour extends StatefulWidget {
   final VoidCallback? onClose;
   final VoidCallback? onFinish;
   final double spotlightPadding;
+  final bool mask;
+  final bool closable;
+  final bool keyboard;
   final bool maskClosable;
 
   @override
@@ -84,7 +90,8 @@ class _PiTourState extends State<PiTour> with SingleTickerProviderStateMixin {
     super.didUpdateWidget(oldWidget);
     if (widget.open && widget.steps.isNotEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && widget.open) {
+        if (mounted && widget.open && widget.steps.isNotEmpty) {
+          _ensureCurrentTargetVisible();
           if (_entry == null) {
             _showEntry();
           } else {
@@ -96,12 +103,28 @@ class _PiTourState extends State<PiTour> with SingleTickerProviderStateMixin {
           }
         }
       });
-    } else if (!widget.open && _entry != null) {
+    } else if ((!widget.open || widget.steps.isEmpty) && _entry != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && !widget.open) {
+        if (mounted && (!widget.open || widget.steps.isEmpty)) {
           _beginClose();
         }
       });
+    }
+  }
+
+  void _ensureCurrentTargetVisible() {
+    if (widget.steps.isEmpty) {
+      return;
+    }
+    final BuildContext? targetCtx =
+        widget.steps[_clampedStep].targetKey?.currentContext;
+    if (targetCtx != null) {
+      Scrollable.ensureVisible(
+        targetCtx,
+        alignment: 0.35,
+        duration: context.piTheme.motion.normal,
+        curve: context.piTheme.motion.easeOut,
+      );
     }
   }
 
@@ -114,11 +137,13 @@ class _PiTourState extends State<PiTour> with SingleTickerProviderStateMixin {
   }
 
   bool _handleKey(KeyEvent event) {
-    if (!widget.open || event is! KeyDownEvent) {
+    if (!widget.open || !widget.keyboard || event is! KeyDownEvent) {
       return false;
     }
     if (event.logicalKey == LogicalKeyboardKey.escape) {
-      widget.onClose?.call();
+      if (widget.closable) {
+        widget.onClose?.call();
+      }
       return true;
     }
     if (event.logicalKey == LogicalKeyboardKey.arrowRight) {
@@ -299,41 +324,44 @@ class _PiTourState extends State<PiTour> with SingleTickerProviderStateMixin {
                 opacity: t.clamp(0.0, 1.0),
                 child: Stack(
                   children: <Widget>[
-                    Positioned.fill(
-                      child: GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: widget.maskClosable ? widget.onClose : null,
-                        child: spotlight == null
-                            ? CustomPaint(
-                                painter: _PiTourSpotlightPainter(
-                                  scrimColor: c.scrim,
-                                  ringColor: c.primary,
-                                  spotlightRect: null,
-                                  radius: theme.isPixel ? 0 : theme.radii.md,
+                    if (widget.mask)
+                      Positioned.fill(
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: widget.maskClosable ? widget.onClose : null,
+                          child: spotlight == null
+                              ? CustomPaint(
+                                  painter: _PiTourSpotlightPainter(
+                                    scrimColor: c.scrim,
+                                    ringColor: c.primary,
+                                    spotlightRect: null,
+                                    radius: theme.isPixel ? 0 : theme.radii.md,
+                                    isPixel: theme.isPixel,
+                                  ),
+                                )
+                              : TweenAnimationBuilder<Rect?>(
+                                  tween: RectTween(end: spotlight),
+                                  duration: motion.normal,
+                                  curve: motion.easeOut,
+                                  builder: (
+                                    BuildContext ctx,
+                                    Rect? animatedRect,
+                                    Widget? _,
+                                  ) {
+                                    return CustomPaint(
+                                      painter: _PiTourSpotlightPainter(
+                                        scrimColor: c.scrim,
+                                        ringColor: c.primary,
+                                        spotlightRect: animatedRect,
+                                        radius:
+                                            theme.isPixel ? 0 : theme.radii.md,
+                                        isPixel: theme.isPixel,
+                                      ),
+                                    );
+                                  },
                                 ),
-                              )
-                            : TweenAnimationBuilder<Rect?>(
-                                tween: RectTween(end: spotlight),
-                                duration: motion.normal,
-                                curve: motion.easeOut,
-                                builder: (
-                                  BuildContext ctx,
-                                  Rect? animatedRect,
-                                  Widget? _,
-                                ) {
-                                  return CustomPaint(
-                                    painter: _PiTourSpotlightPainter(
-                                      scrimColor: c.scrim,
-                                      ringColor: c.primary,
-                                      spotlightRect: animatedRect,
-                                      radius:
-                                          theme.isPixel ? 0 : theme.radii.md,
-                                    ),
-                                  );
-                                },
-                              ),
+                        ),
                       ),
-                    ),
                     AnimatedPositioned(
                       duration: motion.normal,
                       curve: motion.easeOut,
@@ -372,18 +400,22 @@ class _PiTourState extends State<PiTour> with SingleTickerProviderStateMixin {
                                         variant: PiBadgeVariant.primary,
                                       ),
                                       const Spacer(),
-                                      MouseRegion(
-                                        cursor: SystemMouseCursors.click,
-                                        child: GestureDetector(
-                                          onTap: widget.onClose,
-                                          child: PiIcon(
-                                            PiIcons.close,
-                                            size: 15,
-                                            color: c.textMuted,
-                                            semanticLabel: 'Close tour',
+                                      if (widget.closable)
+                                        Semantics(
+                                          button: true,
+                                          label: 'Close tour',
+                                          child: MouseRegion(
+                                            cursor: SystemMouseCursors.click,
+                                            child: GestureDetector(
+                                              onTap: widget.onClose,
+                                              child: PiIcon(
+                                                PiIcons.close,
+                                                size: 15,
+                                                color: c.textMuted,
+                                              ),
+                                            ),
                                           ),
                                         ),
-                                      ),
                                     ],
                                   ),
                                   const SizedBox(height: PiSpacing.md),
@@ -430,22 +462,32 @@ class _PiTourState extends State<PiTour> with SingleTickerProviderStateMixin {
                                           for (int i = 0;
                                               i < widget.steps.length;
                                               i++) ...<Widget>[
-                                            AnimatedContainer(
-                                              duration: motion.fast,
-                                              curve: motion.easeOut,
-                                              width: i == idx ? 18 : 6,
-                                              height: 6,
-                                              decoration: BoxDecoration(
-                                                color: i == idx
-                                                    ? c.primary
-                                                    : (i < idx
-                                                        ? c.sweetPressed
-                                                        : c.borderStrong),
-                                                borderRadius:
-                                                    BorderRadius.circular(
-                                                  theme.isPixel
-                                                      ? 0
-                                                      : theme.radii.full,
+                                            MouseRegion(
+                                              cursor: SystemMouseCursors.click,
+                                              child: GestureDetector(
+                                                onTap: () => widget
+                                                    .onStepChanged
+                                                    ?.call(i),
+                                                child: AnimatedContainer(
+                                                  duration: motion.fast,
+                                                  curve: motion.easeOut,
+                                                  width: i == idx ? 18 : 6,
+                                                  height: 6,
+                                                  decoration: BoxDecoration(
+                                                    color: i == idx
+                                                        ? c.primary
+                                                        : (i < idx
+                                                            ? c.sweetPressed
+                                                            : (theme.isPixel
+                                                                ? c.textDisabled
+                                                                : c.borderStrong)),
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                      theme.isPixel
+                                                          ? 0
+                                                          : theme.radii.full,
+                                                    ),
+                                                  ),
                                                 ),
                                               ),
                                             ),
@@ -505,12 +547,14 @@ class _PiTourSpotlightPainter extends CustomPainter {
     required this.ringColor,
     required this.spotlightRect,
     required this.radius,
+    required this.isPixel,
   });
 
   final Color scrimColor;
   final Color ringColor;
   final Rect? spotlightRect;
   final double radius;
+  final bool isPixel;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -530,11 +574,13 @@ class _PiTourSpotlightPainter extends CustomPainter {
     final Path mask = Path.combine(PathOperation.difference, outer, holePath);
     canvas.drawPath(mask, scrimPaint);
 
-    final Paint outerHalo = Paint()
-      ..color = ringColor.withValues(alpha: 0.28)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 6;
-    canvas.drawRRect(hole, outerHalo);
+    if (!isPixel) {
+      final Paint outerHalo = Paint()
+        ..color = ringColor.withValues(alpha: 0.28)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 6;
+      canvas.drawRRect(hole, outerHalo);
+    }
 
     final Paint innerRing = Paint()
       ..color = ringColor
@@ -548,6 +594,7 @@ class _PiTourSpotlightPainter extends CustomPainter {
     return oldDelegate.scrimColor != scrimColor ||
         oldDelegate.ringColor != ringColor ||
         oldDelegate.spotlightRect != spotlightRect ||
-        oldDelegate.radius != radius;
+        oldDelegate.radius != radius ||
+        oldDelegate.isPixel != isPixel;
   }
 }

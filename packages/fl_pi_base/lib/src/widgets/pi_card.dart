@@ -3,7 +3,13 @@ import 'package:flutter/widgets.dart';
 import '../theme/pi_theme.dart';
 import '../theme/pi_theme_constants.dart';
 
-/// Surface container with optional header, body, footer slots, and hover
+/// Size presets for [PiCard].
+enum PiCardSize {
+  sm,
+  md,
+}
+
+/// Surface container with optional cover, header, body, footer slots, and hover
 /// elevation feedback.
 ///
 /// Automatically adapts border radius, border stroke, and shadows between
@@ -12,10 +18,12 @@ class PiCard extends StatefulWidget {
   const PiCard({
     super.key,
     required this.body,
+    this.cover,
     this.header,
     this.title,
     this.extra,
     this.footer,
+    this.size = PiCardSize.md,
     this.bordered = true,
     this.elevated = false,
     this.hoverable = false,
@@ -24,10 +32,12 @@ class PiCard extends StatefulWidget {
   });
 
   final Widget body;
+  final Widget? cover;
   final Widget? header;
   final String? title;
   final Widget? extra;
   final Widget? footer;
+  final PiCardSize size;
   final bool bordered;
   final bool elevated;
   final bool hoverable;
@@ -62,18 +72,28 @@ class _PiCardState extends State<PiCard> {
         : (theme.isPixel ? colors.borderStrong : colors.border);
 
     final PiMotionTokens motion = theme.motion;
+    final double cardPad = widget.size == PiCardSize.sm
+        ? (metrics.cardPadding * 0.75).roundToDouble()
+        : metrics.cardPadding;
+    final double headerVPad = widget.size == PiCardSize.sm
+        ? (metrics.cardHeaderVertical * 0.75).roundToDouble()
+        : metrics.cardHeaderVertical;
+    final double footerVPad = widget.size == PiCardSize.sm
+        ? (metrics.cardFooterVertical * 0.75).roundToDouble()
+        : metrics.cardFooterVertical;
 
     final Widget content = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
+        if (widget.cover != null) widget.cover!,
         if (widget._hasHeader)
           AnimatedContainer(
             duration: motion.normal,
             curve: motion.easeOut,
             padding: EdgeInsets.symmetric(
-              horizontal: metrics.cardPadding,
-              vertical: metrics.cardHeaderVertical,
+              horizontal: cardPad,
+              vertical: headerVPad,
             ),
             decoration: BoxDecoration(
               border: Border(
@@ -84,32 +104,28 @@ class _PiCardState extends State<PiCard> {
               ),
             ),
             child: widget.header ??
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
+                Wrap(
+                  spacing: theme.spacing(3),
+                  runSpacing: theme.spacing(2),
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: <Widget>[
                     if (widget.title != null)
-                      Expanded(
-                        child: Text(
-                          widget.title!,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          textHeightBehavior: piNormalizedTextHeightBehavior,
-                          style: theme.typography.body.copyWith(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
-                            color: colors.text,
-                          ),
+                      Text(
+                        widget.title!,
+                        textHeightBehavior: piNormalizedTextHeightBehavior,
+                        style: theme.typography.body.copyWith(
+                          fontSize: widget.size == PiCardSize.sm ? 14 : 15,
+                          fontWeight: FontWeight.w600,
+                          color: colors.text,
                         ),
                       ),
-                    if (widget.extra != null) ...<Widget>[
-                      SizedBox(width: theme.spacing(3)),
-                      widget.extra!,
-                    ],
+                    if (widget.extra != null) widget.extra!,
                   ],
                 ),
           ),
         Padding(
-          padding: widget.padding ?? EdgeInsets.all(metrics.cardPadding),
+          padding: widget.padding ?? EdgeInsets.all(cardPad),
           child: DefaultTextStyle.merge(
             style: theme.typography.body.copyWith(color: colors.textSecondary),
             textHeightBehavior: piNormalizedTextHeightBehavior,
@@ -121,8 +137,8 @@ class _PiCardState extends State<PiCard> {
             duration: motion.normal,
             curve: motion.easeOut,
             padding: EdgeInsets.symmetric(
-              horizontal: metrics.cardPadding,
-              vertical: metrics.cardFooterVertical,
+              horizontal: cardPad,
+              vertical: footerVPad,
             ),
             decoration: BoxDecoration(
               color: colors.bgSubtle,

@@ -22,6 +22,7 @@ class PiRate extends StatefulWidget {
     this.disabled = false,
     this.tooltips = const <String>[],
     this.showLabel = false,
+    this.onHoverChanged,
   });
 
   final double value;
@@ -35,6 +36,7 @@ class PiRate extends StatefulWidget {
   final bool disabled;
   final List<String> tooltips;
   final bool showLabel;
+  final ValueChanged<double?>? onHoverChanged;
 
   bool get _interactive => !disabled && !readOnly && onChanged != null;
 
@@ -90,9 +92,20 @@ class _PiRateState extends State<PiRate> {
     }
     if (event.logicalKey == LogicalKeyboardKey.arrowLeft ||
         event.logicalKey == LogicalKeyboardKey.arrowDown) {
+      if (!widget.allowClear && widget.value <= 0) {
+        return KeyEventResult.handled;
+      }
       final double minVal = widget.allowClear ? 0 : step;
-      final double next = (widget.value - step).clamp(minVal, safeCount.toDouble());
+      final double next =
+          (widget.value - step).clamp(minVal, safeCount.toDouble());
       widget.onChanged?.call(next);
+      return KeyEventResult.handled;
+    }
+    if (event.logicalKey == LogicalKeyboardKey.backspace ||
+        event.logicalKey == LogicalKeyboardKey.delete) {
+      if (widget.allowClear) {
+        widget.onChanged?.call(0);
+      }
       return KeyEventResult.handled;
     }
     if (event.logicalKey == LogicalKeyboardKey.home) {
@@ -102,6 +115,20 @@ class _PiRateState extends State<PiRate> {
     if (event.logicalKey == LogicalKeyboardKey.end) {
       widget.onChanged?.call(safeCount.toDouble());
       return KeyEventResult.handled;
+    }
+    final String? ch = event.character;
+    if (ch != null && ch.length == 1) {
+      final int? digit = int.tryParse(ch);
+      if (digit != null) {
+        if (digit == 0 && widget.allowClear) {
+          widget.onChanged?.call(0);
+          return KeyEventResult.handled;
+        }
+        if (digit > 0 && digit <= safeCount) {
+          widget.onChanged?.call(digit.toDouble());
+          return KeyEventResult.handled;
+        }
+      }
     }
     return KeyEventResult.ignored;
   }
@@ -142,21 +169,26 @@ class _PiRateState extends State<PiRate> {
             crossAxisAlignment: CrossAxisAlignment.center,
             children: <Widget>[
               MouseRegion(
-                onExit: (_) => setState(() => _hoverValue = null),
+                onExit: (_) {
+                  if (_hoverValue != null) {
+                    setState(() => _hoverValue = null);
+                    widget.onHoverChanged?.call(null);
+                  }
+                },
                 child: Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 4,
                     vertical: 2,
                   ),
-                  decoration: _focused
-                      ? BoxDecoration(
-                          borderRadius: BorderRadius.circular(theme.radii.sm),
-                          border: Border.all(
-                            color: c.primary,
-                            width: theme.borders.focusRingWidth,
-                          ),
-                        )
-                      : null,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(theme.radii.sm),
+                    border: Border.all(
+                      color: _focused
+                          ? c.primary
+                          : c.surface.withValues(alpha: 0),
+                      width: theme.borders.focusRingWidth,
+                    ),
+                  ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.center,
@@ -219,7 +251,7 @@ class _PiRateState extends State<PiRate> {
           PiIcon(
             widget.icon,
             size: iconDim,
-            color: c.borderStrong,
+            color: theme.isPixel ? c.textDisabled : c.borderStrong,
           ),
           if (fillFraction > 0)
             ClipRect(
@@ -250,6 +282,7 @@ class _PiRateState extends State<PiRate> {
         );
         if (_hoverValue != next) {
           setState(() => _hoverValue = next);
+          widget.onHoverChanged?.call(next);
         }
       },
       child: GestureDetector(

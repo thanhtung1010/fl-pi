@@ -186,6 +186,15 @@ class _PiFeedbackViewState extends State<PiFeedbackView> {
                 ),
               ),
               PiButton(
+                label: 'Loading Toast',
+                variant: PiButtonVariant.outline,
+                onPressed: () => PiToast.loading(
+                  context,
+                  'Syncing design tokens...',
+                  placement: PiToastPlacement.top,
+                ),
+              ),
+              PiButton(
                 label: 'Rich Notification',
                 leadingIcon: const PiIcon(PiIcons.bell),
                 onPressed: () => PiNotification.show(
@@ -218,6 +227,26 @@ class _PiFeedbackViewState extends State<PiFeedbackView> {
                 label: 'Danger Modal',
                 variant: PiButtonVariant.danger,
                 onPressed: () => _openModal(danger: true),
+              ),
+              PiButton(
+                label: 'Confirm Helper',
+                variant: PiButtonVariant.secondary,
+                onPressed: () {
+                  unawaited(
+                    showPiConfirmDialog(
+                      context: context,
+                      title: 'Confirm Workspace Sync?',
+                      body: const PiText(
+                        'Opened via showPiConfirmDialog() helper with Escape dismissal.',
+                      ),
+                    ).then((bool? confirmed) {
+                      if (mounted && confirmed == true) {
+                        setState(() => _lastFeedback = 'Confirm helper accepted');
+                        PiToast.success(context, 'Sync confirmed');
+                      }
+                    }),
+                  );
+                },
               ),
               PiButton(
                 label: 'Drawer Left',

@@ -58,5 +58,8 @@ final RegExp piAvatarSafeDataImagePattern = RegExp(
 /// Regex detecting URI schemes.
 final RegExp piAvatarSchemePattern = RegExp(r'^[a-z][a-z0-9+.-]*:', caseSensitive: false);
 
+/// Regex matching whitespace runs for splitting display names into initials.
+final RegExp piAvatarWhitespacePattern = RegExp(r'\s+');
+
 /// Allowed URI schemes for remote avatar images.
 const Set<String> piAvatarAllowedSchemes = <String>{'https', 'http'};

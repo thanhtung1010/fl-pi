@@ -15,71 +15,141 @@ enum PiBadgeVariant {
   outline,
 }
 
-/// Compact semantic status pill / badge built on `package:flutter/widgets.dart`.
+/// Compact semantic status pill, numeric counter, or attached corner badge
+/// built on `package:flutter/widgets.dart`.
 class PiBadge extends StatelessWidget {
   const PiBadge({
     super.key,
-    required this.label,
+    this.label,
+    this.count,
+    this.overflowCount = 99,
+    this.showZero = false,
+    this.dotOnly = false,
+    this.child,
     this.variant = PiBadgeVariant.standard,
     this.showDot = false,
-  });
+  }) : assert(
+          label != null || count != null || dotOnly,
+          'PiBadge requires label, count, or dotOnly: true.',
+        );
 
-  final String label;
+  final String? label;
+  final int? count;
+  final int overflowCount;
+  final bool showZero;
+  final bool dotOnly;
+  final Widget? child;
   final PiBadgeVariant variant;
   final bool showDot;
+
+  String? get _resolvedLabel {
+    if (dotOnly) {
+      return null;
+    }
+    if (label != null) {
+      return label;
+    }
+    if (count != null) {
+      if (count! <= 0 && !showZero) {
+        return null;
+      }
+      return count! > overflowCount ? '$overflowCount+' : '$count';
+    }
+    return null;
+  }
 
   @override
   Widget build(BuildContext context) {
     final PiTheme theme = context.piTheme;
     final _PiBadgeVisuals visuals = _resolveVisuals(theme.colors);
-    final BorderRadius radius = BorderRadius.circular(
-      theme.isPixel ? theme.radii.xs : theme.radii.full,
-    );
+    final String? text = _resolvedLabel;
+    final bool hidden = !dotOnly && text == null;
 
-    return AnimatedContainer(
-      duration: theme.motion.fast,
-      curve: theme.motion.easeOut,
-      decoration: BoxDecoration(
-        color: visuals.background,
-        borderRadius: radius,
-        border: Border.all(
-          color: visuals.border,
-          width: theme.borders.thin,
+    if (hidden) {
+      return child ?? const SizedBox.shrink();
+    }
+
+    final Widget badgeWidget;
+    if (dotOnly) {
+      badgeWidget = Container(
+        width: 8,
+        height: 8,
+        decoration: BoxDecoration(
+          color: visuals.dotColor,
+          borderRadius: BorderRadius.circular(
+            theme.isPixel ? 0 : theme.radii.full,
+          ),
+          border: Border.all(
+            color: theme.colors.surface,
+            width: 1.5,
+          ),
         ),
-        boxShadow: theme.isPixel ? theme.shadows.sm : const <BoxShadow>[],
-      ),
-      padding: const EdgeInsets.symmetric(
-        horizontal: PiSpacing.sm,
-        vertical: PiSpacing.xs,
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: <Widget>[
-          if (showDot) ...<Widget>[
-            Container(
-              width: 6,
-              height: 6,
-              decoration: BoxDecoration(
-                color: visuals.dotColor,
-                borderRadius: BorderRadius.circular(
-                  theme.isPixel ? 0 : theme.radii.full,
+      );
+    } else {
+      final BorderRadius radius = BorderRadius.circular(
+        theme.isPixel ? theme.radii.xs : theme.radii.full,
+      );
+      badgeWidget = AnimatedContainer(
+        duration: theme.motion.fast,
+        curve: theme.motion.easeOut,
+        decoration: BoxDecoration(
+          color: visuals.background,
+          borderRadius: radius,
+          border: Border.all(
+            color: visuals.border,
+            width: theme.borders.thin,
+          ),
+          boxShadow: theme.isPixel ? theme.shadows.sm : const <BoxShadow>[],
+        ),
+        padding: const EdgeInsets.symmetric(
+          horizontal: PiSpacing.sm,
+          vertical: PiSpacing.xs,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: <Widget>[
+            if (showDot) ...<Widget>[
+              Container(
+                width: 6,
+                height: 6,
+                decoration: BoxDecoration(
+                  color: visuals.dotColor,
+                  borderRadius: BorderRadius.circular(
+                    theme.isPixel ? 0 : theme.radii.full,
+                  ),
                 ),
               ),
+              const SizedBox(width: PiSpacing.xs),
+            ],
+            Text(
+              text!,
+              textHeightBehavior: piNormalizedTextHeightBehavior,
+              style: theme.typography.caption.copyWith(
+                color: visuals.foreground,
+                fontWeight: FontWeight.w600,
+                height: 1.15,
+              ),
             ),
-            const SizedBox(width: PiSpacing.xs),
           ],
-          Text(
-            label,
-            textHeightBehavior: piNormalizedTextHeightBehavior,
-            style: theme.typography.caption.copyWith(
-              color: visuals.foreground,
-              fontWeight: FontWeight.w600,
-              height: 1.15,
-            ),
-          ),
-        ],
-      ),
+        ),
+      );
+    }
+
+    if (child == null) {
+      return badgeWidget;
+    }
+
+    return Stack(
+      clipBehavior: Clip.none,
+      children: <Widget>[
+        child!,
+        Positioned(
+          top: dotOnly ? -3 : -8,
+          right: dotOnly ? -3 : -8,
+          child: badgeWidget,
+        ),
+      ],
     );
   }
 

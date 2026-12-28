@@ -3,7 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  testWidgets('PiDocsApp navigates core + standalone views and opens Cmd+K', (
+  testWidgets('PiDocsApp navigates all core + 11 standalone views and Cmd+K', (
     WidgetTester tester,
   ) async {
     tester.view.physicalSize = const Size(1440, 960);
@@ -22,33 +22,38 @@ void main() {
     await tester.tap(find.text('Pixel'));
     await tester.pumpAndSettle();
 
-    // Navigate standalone views
-    await tester.tap(find.text('Command & Tour'));
+    // Navigate core views
+    await tester.tap(find.text('Data Entry'));
     await tester.pump(const Duration(milliseconds: 250));
-    expect(find.text('PiCommandPalette & PiTour'), findsOneWidget);
+    expect(find.text('PiCurrencyInput & PiCurrencyFormatter'), findsOneWidget);
 
-    await tester.tap(find.text('OTP, Rate & Transfer'));
+    await tester.tap(find.text('Data Display'));
     await tester.pump(const Duration(milliseconds: 250));
-    expect(find.text('PiOtpInput'), findsOneWidget);
-    expect(find.text('PiRate'), findsOneWidget);
-    expect(find.text('PiTransfer'), findsOneWidget);
+    expect(find.text('PiCollapse / Accordion'), findsOneWidget);
+    expect(find.text('PiTimeline'), findsOneWidget);
 
-    await tester.tap(find.text('QR & Watermark'));
-    await tester.pump(const Duration(milliseconds: 250));
-    expect(find.text('PiWatermark'), findsOneWidget);
+    // Navigate all 11 standalone views individually
+    final List<(String, String)> standaloneChecks = <(String, String)>[
+      ('Command', 'PiCommandPalette'),
+      ('Editor', 'PiEditor'),
+      ('OTP Input', 'PiOtpInput'),
+      ('Rate', 'PiRate'),
+      ('Transfer', 'PiTransfer'),
+      ('QR', 'PiQr'),
+      ('Calendar', 'PiCalendar'),
+      ('Schedule', 'PiSchedule'),
+      ('Tour', 'PiTour'),
+      ('Watermark', 'PiWatermark'),
+      ('Calculator', 'PiCalculator'),
+    ];
 
-    await tester.tap(find.text('Calculator'));
-    await tester.pump(const Duration(milliseconds: 250));
-    expect(find.text('PiCalculator'), findsOneWidget);
-
-    await tester.tap(find.text('Calendar & Schedule'));
-    await tester.pump(const Duration(milliseconds: 250));
-    expect(find.text('PiCalendar'), findsOneWidget);
-    expect(find.text('PiSchedule'), findsOneWidget);
-
-    await tester.tap(find.text('Rich Text Editor'));
-    await tester.pump(const Duration(milliseconds: 250));
-    expect(find.text('PiEditor'), findsOneWidget);
+    for (final (String navLabel, String expectedHeading) in standaloneChecks) {
+      final Finder navItem = find.text(navLabel).first;
+      await tester.ensureVisible(navItem);
+      await tester.tap(navItem);
+      await tester.pump(const Duration(milliseconds: 250));
+      expect(find.text(expectedHeading), findsAtLeastNWidgets(1));
+    }
 
     // Open global Command Palette via Cmd+K button
     await tester.tap(find.text('⌘K'));

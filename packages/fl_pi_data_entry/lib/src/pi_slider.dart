@@ -325,17 +325,73 @@ class _PiSliderState extends State<PiSlider> {
         if (widget.marks.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 4),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: <Widget>[
-                for (final PiSliderMark mark in widget.marks)
-                  Text(
-                    mark.label,
-                    style: theme.typography.caption.copyWith(
-                      color: c.textSecondary,
-                    ),
+            child: LayoutBuilder(
+              builder: (BuildContext context, BoxConstraints constraints) {
+                final double width = constraints.maxWidth.isFinite
+                    ? constraints.maxWidth
+                    : 240;
+                final double usable =
+                    (width - thumbSize).clamp(1.0, double.infinity);
+                return SizedBox(
+                  height: 20,
+                  width: width,
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: <Widget>[
+                      for (final PiSliderMark mark in widget.marks)
+                        Positioned(
+                          left: (thumbSize / 2 +
+                                  _fractionOf(mark.value) * usable)
+                              .clamp(0.0, width),
+                          child: FractionalTranslation(
+                            translation: Offset(
+                              _fractionOf(mark.value) <= 0.05
+                                  ? 0
+                                  : (_fractionOf(mark.value) >= 0.95
+                                      ? -1.0
+                                      : -0.5),
+                              0,
+                            ),
+                            child: MouseRegion(
+                              cursor: widget.disabled
+                                  ? SystemMouseCursors.forbidden
+                                  : SystemMouseCursors.click,
+                              child: GestureDetector(
+                                onTap: widget.disabled
+                                    ? null
+                                    : () {
+                                        final double snapped = _snap(mark.value);
+                                        if (!widget.range) {
+                                          widget.onChanged?.call(snapped);
+                                        } else {
+                                          final (double s, double e) =
+                                              widget.rangeValues;
+                                          if ((snapped - s).abs() <=
+                                              (snapped - e).abs()) {
+                                            widget.onRangeChanged?.call(
+                                              (snapped <= e ? snapped : e, e),
+                                            );
+                                          } else {
+                                            widget.onRangeChanged?.call(
+                                              (s, snapped >= s ? snapped : s),
+                                            );
+                                          }
+                                        }
+                                      },
+                                child: Text(
+                                  mark.label,
+                                  style: theme.typography.caption.copyWith(
+                                    color: c.textSecondary,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
-              ],
+                );
+              },
             ),
           ),
       ],

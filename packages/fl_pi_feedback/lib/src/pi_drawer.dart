@@ -16,6 +16,7 @@ class PiDrawer extends StatelessWidget {
     super.key,
     required this.body,
     this.title,
+    this.extra,
     this.header,
     this.footer,
     this.placement = PiDrawerPlacement.right,
@@ -26,6 +27,7 @@ class PiDrawer extends StatelessWidget {
 
   final Widget body;
   final String? title;
+  final Widget? extra;
   final Widget? header;
   final Widget? footer;
   final PiDrawerPlacement placement;
@@ -97,7 +99,12 @@ class PiDrawer extends StatelessWidget {
                             ),
                           ),
                         ),
-                        if (closable)
+                        if (extra != null) ...<Widget>[
+                          const SizedBox(width: PiSpacing.sm),
+                          extra!,
+                        ],
+                        if (closable) ...<Widget>[
+                          const SizedBox(width: PiSpacing.sm),
                           MouseRegion(
                             cursor: SystemMouseCursors.click,
                             child: GestureDetector(
@@ -110,6 +117,7 @@ class PiDrawer extends StatelessWidget {
                               ),
                             ),
                           ),
+                        ],
                       ],
                     ),
               ),
@@ -208,10 +216,8 @@ Future<T?> showPiDrawer<T>({
         Animation<double> secondaryAnimation,
         Widget child,
       ) {
-        final Animation<double> curved = CurvedAnimation(
-          parent: animation,
-          curve: motion.easeOut,
-          reverseCurve: motion.easeInOut,
+        final Animation<double> curved = animation.drive(
+          CurveTween(curve: motion.easeOut),
         );
         final Animation<Offset> slide = Tween<Offset>(
           begin: beginOffset,

@@ -3,7 +3,9 @@ import 'package:flutter/widgets.dart';
 /// Active calendar grid mode for [PiSchedule].
 enum PiScheduleView {
   day('Day'),
-  week('Week');
+  week('Week'),
+  month('Month'),
+  agenda('Agenda');
 
   const PiScheduleView(this.label);
 
@@ -28,6 +30,8 @@ class PiScheduleEvent {
     required this.start,
     required this.end,
     this.description,
+    this.allDay = false,
+    this.category,
     this.tone = PiScheduleEventTone.primary,
   });
 
@@ -36,6 +40,8 @@ class PiScheduleEvent {
   final DateTime start;
   final DateTime end;
   final String? description;
+  final bool allDay;
+  final String? category;
   final PiScheduleEventTone tone;
 }
 

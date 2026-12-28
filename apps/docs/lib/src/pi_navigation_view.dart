@@ -12,6 +12,7 @@ class PiNavigationView extends StatefulWidget {
 class _PiNavigationViewState extends State<PiNavigationView> {
   String _activeTab = 'overview';
   PiTabsVariant _tabsVariant = PiTabsVariant.underline;
+  Axis _tabsOrientation = Axis.horizontal;
   String _selectedDropdown = 'None';
   String _selectedMenu = 'dashboard';
   bool _menuCollapsed = false;
@@ -32,23 +33,45 @@ class _PiNavigationViewState extends State<PiNavigationView> {
         const SizedBox(height: PiSpacing.xl),
         PiCard(
           title: 'PiTabs',
-          extra: PiRadioGroup<PiTabsVariant>(
-            style: PiRadioGroupStyle.button,
-            value: _tabsVariant,
-            onChanged: (PiTabsVariant v) => setState(() => _tabsVariant = v),
-            options: const <PiRadioOption<PiTabsVariant>>[
-              PiRadioOption<PiTabsVariant>(
-                value: PiTabsVariant.underline,
-                label: 'Underline',
+          extra: PiSpace(
+            wrap: true,
+            gap: 2,
+            children: <Widget>[
+              PiRadioGroup<PiTabsVariant>(
+                style: PiRadioGroupStyle.button,
+                value: _tabsVariant,
+                onChanged: (PiTabsVariant v) => setState(() => _tabsVariant = v),
+                options: const <PiRadioOption<PiTabsVariant>>[
+                  PiRadioOption<PiTabsVariant>(
+                    value: PiTabsVariant.underline,
+                    label: 'Underline',
+                  ),
+                  PiRadioOption<PiTabsVariant>(
+                    value: PiTabsVariant.pill,
+                    label: 'Pill',
+                  ),
+                ],
               ),
-              PiRadioOption<PiTabsVariant>(
-                value: PiTabsVariant.pill,
-                label: 'Pill',
+              PiRadioGroup<Axis>(
+                style: PiRadioGroupStyle.button,
+                value: _tabsOrientation,
+                onChanged: (Axis v) => setState(() => _tabsOrientation = v),
+                options: const <PiRadioOption<Axis>>[
+                  PiRadioOption<Axis>(
+                    value: Axis.horizontal,
+                    label: 'Horizontal',
+                  ),
+                  PiRadioOption<Axis>(
+                    value: Axis.vertical,
+                    label: 'Vertical',
+                  ),
+                ],
               ),
             ],
           ),
           body: PiTabs(
             variant: _tabsVariant,
+            orientation: _tabsOrientation,
             activeId: _activeTab,
             onChanged: (String id) => setState(() => _activeTab = id),
             items: const <PiTabItem>[
@@ -318,15 +341,13 @@ class _PiNavigationViewState extends State<PiNavigationView> {
             );
 
             if (constraints.maxWidth >= 720) {
-              return IntrinsicHeight(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: <Widget>[
-                    Expanded(child: menuCard),
-                    const SizedBox(width: PiSpacing.xl),
-                    Expanded(child: anchorCard),
-                  ],
-                ),
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Expanded(child: menuCard),
+                  const SizedBox(width: PiSpacing.xl),
+                  Expanded(child: anchorCard),
+                ],
               );
             }
 

@@ -47,6 +47,30 @@ class _PiTransferState extends State<PiTransfer> {
   String _targetQuery = '';
   String? _hoveredItemKey;
 
+  @override
+  void didUpdateWidget(PiTransfer oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final Set<String> allKeys =
+        widget.dataSource.map((PiTransferItem e) => e.key).toSet();
+    final Set<String> targetSet = widget.targetKeys.toSet();
+    final Set<String> disabledKeys = widget.dataSource
+        .where((PiTransferItem e) => e.disabled)
+        .map((PiTransferItem e) => e.key)
+        .toSet();
+    _sourceSelected.removeWhere(
+      (String k) =>
+          !allKeys.contains(k) ||
+          targetSet.contains(k) ||
+          disabledKeys.contains(k),
+    );
+    _targetSelected.removeWhere(
+      (String k) =>
+          !allKeys.contains(k) ||
+          !targetSet.contains(k) ||
+          disabledKeys.contains(k),
+    );
+  }
+
   List<PiTransferItem> _filterItems(List<PiTransferItem> items, String query) {
     final String q = query.trim().toLowerCase();
     if (q.isEmpty) {
@@ -58,26 +82,40 @@ class _PiTransferState extends State<PiTransfer> {
     }).toList(growable: false);
   }
 
-  void _moveRight() {
-    if (widget.disabled || _sourceSelected.isEmpty) {
+  void _moveRight(List<PiTransferItem> visibleSource) {
+    if (widget.disabled) {
+      return;
+    }
+    final List<String> movable = visibleSource
+        .where((PiTransferItem e) => !e.disabled && _sourceSelected.contains(e.key))
+        .map((PiTransferItem e) => e.key)
+        .toList(growable: false);
+    if (movable.isEmpty) {
       return;
     }
     final Set<String> nextTarget = <String>{
       ...widget.targetKeys,
-      ..._sourceSelected,
+      ...movable,
     };
-    setState(_sourceSelected.clear);
+    setState(() => _sourceSelected.removeAll(movable));
     widget.onChanged(nextTarget.toList(growable: false));
   }
 
-  void _moveLeft() {
-    if (widget.disabled || _targetSelected.isEmpty) {
+  void _moveLeft(List<PiTransferItem> visibleTarget) {
+    if (widget.disabled) {
+      return;
+    }
+    final Set<String> movable = visibleTarget
+        .where((PiTransferItem e) => !e.disabled && _targetSelected.contains(e.key))
+        .map((PiTransferItem e) => e.key)
+        .toSet();
+    if (movable.isEmpty) {
       return;
     }
     final List<String> nextTarget = widget.targetKeys
-        .where((String k) => !_targetSelected.contains(k))
+        .where((String k) => !movable.contains(k))
         .toList(growable: false);
-    setState(_targetSelected.clear);
+    setState(() => _targetSelected.removeAll(movable));
     widget.onChanged(nextTarget);
   }
 
@@ -131,6 +169,15 @@ class _PiTransferState extends State<PiTransfer> {
           onSearchChanged: (String v) => setState(() => _targetQuery = v),
         );
 
+        final bool canMoveRight = !widget.disabled &&
+            sourceFiltered.any(
+              (PiTransferItem e) => !e.disabled && _sourceSelected.contains(e.key),
+            );
+        final bool canMoveLeft = !widget.disabled &&
+            targetFiltered.any(
+              (PiTransferItem e) => !e.disabled && _targetSelected.contains(e.key),
+            );
+
         final Widget controls = stacked
             ? Row(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -138,9 +185,9 @@ class _PiTransferState extends State<PiTransfer> {
                   PiButton(
                     size: PiButtonSize.sm,
                     leadingIcon: const PiIcon(PiIcons.arrowDown),
-                    disabled: widget.disabled || _sourceSelected.isEmpty,
+                    disabled: !canMoveRight,
                     semanticLabel: 'Move selected to target',
-                    onPressed: _moveRight,
+                    onPressed: () => _moveRight(sourceFiltered),
                   ),
                   if (!widget.oneWay) ...<Widget>[
                     const SizedBox(width: 8),
@@ -148,9 +195,9 @@ class _PiTransferState extends State<PiTransfer> {
                       size: PiButtonSize.sm,
                       variant: PiButtonVariant.outline,
                       leadingIcon: const PiIcon(PiIcons.arrowUp),
-                      disabled: widget.disabled || _targetSelected.isEmpty,
+                      disabled: !canMoveLeft,
                       semanticLabel: 'Move selected to source',
-                      onPressed: _moveLeft,
+                      onPressed: () => _moveLeft(targetFiltered),
                     ),
                   ],
                 ],
@@ -161,9 +208,9 @@ class _PiTransferState extends State<PiTransfer> {
                   PiButton(
                     size: PiButtonSize.sm,
                     leadingIcon: const PiIcon(PiIcons.chevronRight),
-                    disabled: widget.disabled || _sourceSelected.isEmpty,
+                    disabled: !canMoveRight,
                     semanticLabel: 'Move selected to target',
-                    onPressed: _moveRight,
+                    onPressed: () => _moveRight(sourceFiltered),
                   ),
                   if (!widget.oneWay) ...<Widget>[
                     const SizedBox(height: 8),
@@ -171,9 +218,9 @@ class _PiTransferState extends State<PiTransfer> {
                       size: PiButtonSize.sm,
                       variant: PiButtonVariant.outline,
                       leadingIcon: const PiIcon(PiIcons.chevronLeft),
-                      disabled: widget.disabled || _targetSelected.isEmpty,
+                      disabled: !canMoveLeft,
                       semanticLabel: 'Move selected to source',
-                      onPressed: _moveLeft,
+                      onPressed: () => _moveLeft(targetFiltered),
                     ),
                   ],
                 ],
@@ -242,6 +289,7 @@ class _PiTransferState extends State<PiTransfer> {
           color: widget.disabled ? c.border : c.borderStrong,
           width: theme.borders.thin,
         ),
+        boxShadow: theme.isPixel ? theme.shadows.sm : const <BoxShadow>[],
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(theme.radii.md),
@@ -431,14 +479,18 @@ class _PiTransferState extends State<PiTransfer> {
                                     ),
                                   ),
                                   if (isTarget && widget.oneWay && !isDisabled)
-                                    MouseRegion(
-                                      cursor: SystemMouseCursors.click,
-                                      child: GestureDetector(
-                                        onTap: () => _removeOneWay(item.key),
-                                        child: PiIcon(
-                                          PiIcons.trash,
-                                          size: 14,
-                                          color: c.error,
+                                    Semantics(
+                                      button: true,
+                                      label: 'Remove ${item.title}',
+                                      child: MouseRegion(
+                                        cursor: SystemMouseCursors.click,
+                                        child: GestureDetector(
+                                          onTap: () => _removeOneWay(item.key),
+                                          child: PiIcon(
+                                            PiIcons.trash,
+                                            size: 14,
+                                            color: c.error,
+                                          ),
                                         ),
                                       ),
                                     ),

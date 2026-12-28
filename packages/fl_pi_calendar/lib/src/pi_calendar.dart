@@ -38,6 +38,7 @@ class PiCalendar extends StatefulWidget {
 
 class _PiCalendarState extends State<PiCalendar> {
   final FocusNode _gridFocusNode = FocusNode();
+  bool _gridFocused = false;
   late DateTime _viewMonth;
   late DateTime _focusedDate;
   PiCalendarViewMode _viewMode = PiCalendarViewMode.month;
@@ -151,7 +152,12 @@ class _PiCalendarState extends State<PiCalendar> {
       _focusedDate.month,
       _focusedDate.day + deltaDays,
     );
-    if (!_isDisabled(candidate)) {
+    setState(() {
+      _focusedDate = candidate;
+      _viewMonth = DateTime(candidate.year, candidate.month, 1);
+    });
+    if (widget.selectionMode == PiCalendarSelectionMode.single &&
+        !_isDisabled(candidate)) {
       _selectDate(candidate);
     }
     return KeyEventResult.handled;
@@ -344,7 +350,7 @@ class _PiCalendarState extends State<PiCalendar> {
                               style: theme.typography.body.copyWith(
                                 fontWeight:
                                     active ? FontWeight.w700 : FontWeight.w500,
-                                color: active ? c.primary : c.text,
+                                color: active ? c.onSweet : c.text,
                               ),
                             ),
                           ),
@@ -394,6 +400,7 @@ class _PiCalendarState extends State<PiCalendar> {
 
     return Focus(
       focusNode: _gridFocusNode,
+      onFocusChange: (bool f) => setState(() => _gridFocused = f),
       onKeyEvent: _handleGridKey,
       child: MouseRegion(
         onExit: (_) => setState(() => _hoveredDate = null),
@@ -511,12 +518,17 @@ class _PiCalendarState extends State<PiCalendar> {
             borderRadius: BorderRadius.circular(
               inRange ? 0 : theme.radii.md,
             ),
-            border: isToday && !isSelected
+            border: (_gridFocused && piIsSameDay(day, _focusedDate))
                 ? Border.all(
                     color: c.primary,
-                    width: theme.borders.thin,
+                    width: theme.borders.focusRingWidth,
                   )
-                : null,
+                : (isToday && !isSelected
+                    ? Border.all(
+                        color: c.primary,
+                        width: theme.borders.thin,
+                      )
+                    : null),
           ),
           child: Text(
             '${day.day}',

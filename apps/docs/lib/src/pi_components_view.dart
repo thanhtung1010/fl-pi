@@ -81,6 +81,28 @@ class _PiComponentsViewState extends State<PiComponentsView> {
                     variant: PiButtonVariant.danger,
                     onPressed: _incrementClicks,
                   ),
+                  PiButton(
+                    label: 'Dashed',
+                    variant: PiButtonVariant.dashed,
+                    onPressed: _incrementClicks,
+                  ),
+                  PiButton(
+                    label: 'Link',
+                    variant: PiButtonVariant.link,
+                    onPressed: _incrementClicks,
+                  ),
+                  PiButton(
+                    label: 'Outline Danger',
+                    variant: PiButtonVariant.outline,
+                    danger: true,
+                    onPressed: _incrementClicks,
+                  ),
+                  PiButton(
+                    label: 'Primary Ghost',
+                    variant: PiButtonVariant.primary,
+                    ghost: true,
+                    onPressed: _incrementClicks,
+                  ),
                 ],
               ),
               const SizedBox(height: PiSpacing.lg),
@@ -214,7 +236,16 @@ class _PiComponentsViewState extends State<PiComponentsView> {
                   ),
                 ),
               ),
-              const PiDivider(label: 'Shimmer Skeleton'),
+              const PiDivider(label: 'Shimmer Skeleton', variant: PiDividerVariant.dashed),
+              const PiSpace(
+                wrap: true,
+                gap: 3,
+                children: <Widget>[
+                  PiSkeleton.avatar(size: 36),
+                  PiSkeleton.button(width: 96, height: 32),
+                  PiSkeleton.input(width: 180, height: 32),
+                ],
+              ),
               PiSkeleton.paragraph(
                 loading: _skeletonLoading,
                 rows: 3,
@@ -285,28 +316,113 @@ class _PiComponentsViewState extends State<PiComponentsView> {
               const SizedBox(height: PiSpacing.lg),
               const PiDivider(label: 'Semantic Badges'),
               const SizedBox(height: PiSpacing.md),
-              const PiSpace(
+              PiSpace(
                 wrap: true,
                 gap: 2,
                 children: <Widget>[
-                  PiBadge(label: 'Default', variant: PiBadgeVariant.standard),
-                  PiBadge(label: 'Primary', variant: PiBadgeVariant.primary),
-                  PiBadge(
+                  const PiBadge(label: 'Default', variant: PiBadgeVariant.standard),
+                  const PiBadge(label: 'Primary', variant: PiBadgeVariant.primary),
+                  const PiBadge(
                     label: 'Success',
                     variant: PiBadgeVariant.success,
                     showDot: true,
                   ),
-                  PiBadge(
+                  const PiBadge(
                     label: 'Warning',
                     variant: PiBadgeVariant.warning,
                     showDot: true,
                   ),
-                  PiBadge(
+                  const PiBadge(
                     label: 'Danger',
                     variant: PiBadgeVariant.danger,
                     showDot: true,
                   ),
-                  PiBadge(label: 'Outline', variant: PiBadgeVariant.outline),
+                  const PiBadge(label: 'Outline', variant: PiBadgeVariant.outline),
+                  PiBadge(
+                    count: 5,
+                    variant: PiBadgeVariant.danger,
+                    child: PiButton(
+                      label: 'Inbox',
+                      size: PiButtonSize.sm,
+                      variant: PiButtonVariant.outline,
+                      onPressed: _incrementClicks,
+                    ),
+                  ),
+                  PiBadge(
+                    count: 128,
+                    overflowCount: 99,
+                    variant: PiBadgeVariant.primary,
+                    child: PiButton(
+                      label: 'Alerts',
+                      size: PiButtonSize.sm,
+                      variant: PiButtonVariant.outline,
+                      onPressed: _incrementClicks,
+                    ),
+                  ),
+                  PiBadge(
+                    dotOnly: true,
+                    variant: PiBadgeVariant.success,
+                    child: PiButton(
+                      label: 'Live',
+                      size: PiButtonSize.sm,
+                      variant: PiButtonVariant.outline,
+                      onPressed: _incrementClicks,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: PiSpacing.lg),
+              const PiDivider(
+                label: 'Dividers & SpaceCompact',
+                variant: PiDividerVariant.dotted,
+              ),
+              const SizedBox(height: PiSpacing.md),
+              PiSpace(
+                wrap: true,
+                gap: 4,
+                children: <Widget>[
+                  PiSpaceCompact(
+                    children: <Widget>[
+                      PiButton(
+                        label: 'Left',
+                        size: PiButtonSize.sm,
+                        variant: PiButtonVariant.ghost,
+                        onPressed: _incrementClicks,
+                      ),
+                      const PiDivider(
+                        orientation: PiDividerOrientation.vertical,
+                        verticalLength: 24,
+                      ),
+                      PiButton(
+                        label: 'Middle',
+                        size: PiButtonSize.sm,
+                        variant: PiButtonVariant.ghost,
+                        onPressed: _incrementClicks,
+                      ),
+                      const PiDivider(
+                        orientation: PiDividerOrientation.vertical,
+                        verticalLength: 24,
+                      ),
+                      PiButton(
+                        label: 'Right',
+                        size: PiButtonSize.sm,
+                        variant: PiButtonVariant.ghost,
+                        onPressed: _incrementClicks,
+                      ),
+                    ],
+                  ),
+                  const PiSpace(
+                    gap: 2,
+                    split: PiDivider(
+                      orientation: PiDividerOrientation.vertical,
+                      verticalLength: 14,
+                    ),
+                    children: <Widget>[
+                      PiText('Tokens', variant: PiTextVariant.s3),
+                      PiText('Primitives', variant: PiTextVariant.s3),
+                      PiText('Themes', variant: PiTextVariant.s3),
+                    ],
+                  ),
                 ],
               ),
             ],

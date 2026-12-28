@@ -132,7 +132,9 @@ class _PiCollapsePanel extends StatefulWidget {
 class _PiCollapsePanelState extends State<_PiCollapsePanel>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
+  late CurvedAnimation _curvedAnimation;
   bool _hovered = false;
+  bool _focused = false;
 
   @override
   void initState() {
@@ -141,6 +143,11 @@ class _PiCollapsePanelState extends State<_PiCollapsePanel>
       vsync: this,
       duration: PiMotion.normal,
       value: widget.isOpen ? 1.0 : 0.0,
+    );
+    _curvedAnimation = CurvedAnimation(
+      parent: _controller,
+      curve: PiMotion.easeOut,
+      reverseCurve: PiMotion.easeInOut,
     );
     _controller.addStatusListener(_onStatusChanged);
   }
@@ -160,6 +167,8 @@ class _PiCollapsePanelState extends State<_PiCollapsePanel>
       final PiMotionTokens motion = context.piTheme.motion;
       _controller.duration = motion.normal;
       _controller.reverseDuration = motion.normal;
+      _curvedAnimation.curve = motion.easeOut;
+      _curvedAnimation.reverseCurve = motion.easeInOut;
       if (widget.isOpen) {
         _controller.forward();
       } else {
@@ -171,6 +180,7 @@ class _PiCollapsePanelState extends State<_PiCollapsePanel>
   @override
   void dispose() {
     _controller.removeStatusListener(_onStatusChanged);
+    _curvedAnimation.dispose();
     _controller.dispose();
     super.dispose();
   }
@@ -181,25 +191,38 @@ class _PiCollapsePanelState extends State<_PiCollapsePanel>
     final PiColorPalette c = theme.colors;
     final PiMotionTokens motion = theme.motion;
     final PiCollapseItem item = widget.item;
-    final bool isHovered = _hovered && !item.disabled;
+    final bool isHovered = (_hovered || _focused) && !item.disabled;
     final bool showBody = widget.isOpen || !_controller.isDismissed;
-
-    final Animation<double> curved = CurvedAnimation(
-      parent: _controller,
-      curve: motion.easeOut,
-      reverseCurve: motion.easeInOut,
-    );
 
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        MouseRegion(
-          cursor: item.disabled
+        FocusableActionDetector(
+          enabled: !item.disabled,
+          mouseCursor: item.disabled
               ? SystemMouseCursors.forbidden
               : SystemMouseCursors.click,
-          onEnter: (_) => setState(() => _hovered = true),
-          onExit: (_) => setState(() => _hovered = false),
+          onShowHoverHighlight: (bool v) => setState(() => _hovered = v),
+          onShowFocusHighlight: (bool v) => setState(() => _focused = v),
+          actions: <Type, Action<Intent>>{
+            ActivateIntent: CallbackAction<ActivateIntent>(
+              onInvoke: (_) {
+                if (!item.disabled) {
+                  widget.onToggle();
+                }
+                return null;
+              },
+            ),
+            ButtonActivateIntent: CallbackAction<ButtonActivateIntent>(
+              onInvoke: (_) {
+                if (!item.disabled) {
+                  widget.onToggle();
+                }
+                return null;
+              },
+            ),
+          },
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: item.disabled ? null : widget.onToggle,
@@ -210,11 +233,19 @@ class _PiCollapsePanelState extends State<_PiCollapsePanel>
                 horizontal: PiSpacing.lg,
                 vertical: PiSpacing.md,
               ),
-              color: isHovered
-                  ? c.surfaceHover.withValues(alpha: 0.6)
-                  : (widget.ghost
-                      ? c.surface.withValues(alpha: 0)
-                      : c.surface),
+              decoration: BoxDecoration(
+                color: isHovered
+                    ? c.surfaceHover.withValues(alpha: 0.6)
+                    : (widget.ghost
+                        ? c.surface.withValues(alpha: 0)
+                        : c.surface),
+                border: _focused && !item.disabled
+                    ? Border.all(
+                        color: c.primary,
+                        width: theme.borders.focusRingWidth,
+                      )
+                    : null,
+              ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: <Widget>[
@@ -265,10 +296,10 @@ class _PiCollapsePanelState extends State<_PiCollapsePanel>
         if (showBody)
           ClipRect(
             child: SizeTransition(
-              sizeFactor: curved,
+              sizeFactor: _curvedAnimation,
               alignment: AlignmentDirectional.topCenter,
               child: FadeTransition(
-                opacity: curved,
+                opacity: _curvedAnimation,
                 child: Container(
                   width: double.infinity,
                   padding: const EdgeInsets.fromLTRB(40, 8, 16, 16),

@@ -43,6 +43,9 @@ abstract final class PiCalculatorConstants {
   static const String errorSyntax = 'Invalid expression';
   static const String errorOverflow = 'Result out of range';
 
+  /// Regex stripping trailing decimal zeros after formatting precision numbers.
+  static final RegExp trailingZeroDecimalPattern = RegExp(r'\.?0+$');
+
   static const List<List<String>> scientificRows = <List<String>>[
     <String>['sin(', 'cos(', 'tan(', 'sqrt('],
     <String>['ln(', 'log(', '^', 'π'],

@@ -42,7 +42,7 @@ String piAvatarInitials(String? text) {
   if (trimmed.isEmpty) {
     return '';
   }
-  final List<String> parts = trimmed.split(RegExp(r'\s+'));
+  final List<String> parts = trimmed.split(piAvatarWhitespacePattern);
   if (parts.length >= 2) {
     return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
   }

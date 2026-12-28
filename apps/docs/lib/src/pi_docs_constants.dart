@@ -1,18 +1,20 @@
 import 'package:fl_pi/fl_pi.dart';
 
-/// Categorized navigation destinations in the `fl-pi` docs showcase.
+/// Categorized navigation destinations in the `fl-pi` docs showcase covering
+/// Foundations, `fl_pi_base`, all 5 core packages, and all 11 standalone
+/// packages individually.
 enum PiDocsSection {
   foundations(
     'foundations',
-    'Foundations',
-    'Tokens, semantic colors, 4px spacing, typography & vector icons',
+    'Tokens & Foundations',
+    'Semantic colors, 4px spacing, typography ramp, radii, shadows & icons',
     PiIcons.palette,
     isStandalone: false,
   ),
   base(
     'base',
     'Base',
-    'PiButton, PiIcon, PiSpinner, PiSkeleton, PiOverlay, PiCard, PiBadge & PiSpace',
+    'PiButton, PiBadge, PiCard, PiDivider, PiText, PiIcon, PiSpinner, PiOverlay, PiSkeleton & PiSpace',
     PiIcons.box,
     isStandalone: false,
   ),
@@ -26,7 +28,7 @@ enum PiDocsSection {
   dataEntry(
     'data-entry',
     'Data Entry',
-    'PiInput, PiTextarea, PiInputNumber, PiSelect, PiCheckbox, PiRadio, PiSwitch & PiSlider',
+    'PiInput, PiTextarea, PiInputNumber, PiCurrencyInput, PiSelect, PiCheckbox, PiRadio, PiSwitch & PiSlider',
     PiIcons.sliders,
     isStandalone: false,
   ),
@@ -47,50 +49,85 @@ enum PiDocsSection {
   geo(
     'geo',
     'Geo',
-    'Vietnamese administrative divisions, PiAddressPicker, PiCascader & PiGeoPicker',
+    'PiAddressPicker, PiCascader, PiVnAddressConverter & PiGeoPicker',
     PiIcons.globe,
     isStandalone: false,
   ),
-  commandTour(
-    'command-tour',
-    'Command & Tour',
-    'PiCommandPalette (Cmd+K fuzzy search) and PiTour spotlight walkthrough',
-    PiIcons.sparkles,
+  command(
+    'command',
+    'Command',
+    'fl_pi_command — Fuzzy-searchable Cmd+K command palette & shortcuts',
+    PiIcons.search,
     isStandalone: true,
   ),
-  otpRateTransfer(
-    'otp-rate-transfer',
-    'OTP, Rate & Transfer',
-    'PiOtpInput, PiRate half-star rating, and PiTransfer dual-list selector',
+  editor(
+    'editor',
+    'Editor',
+    'fl_pi_editor — Rich text formatting toolbar, safe links & HTML/Block output',
+    PiIcons.fileText,
+    isStandalone: true,
+  ),
+  otpInput(
+    'otp-input',
+    'OTP Input',
+    'fl_pi_otp_input — Multi-box PIN verification with paste distribution',
     PiIcons.lock,
     isStandalone: true,
   ),
-  qrWatermark(
-    'qr-watermark',
-    'QR & Watermark',
-    'Pure-Flutter PiQr encoder/renderer and PiWatermark diagonal overlay',
+  rate(
+    'rate',
+    'Rate',
+    'fl_pi_rate — Half-star rating control with tooltips & keyboard arrows',
+    PiIcons.star,
+    isStandalone: true,
+  ),
+  transfer(
+    'transfer',
+    'Transfer',
+    'fl_pi_transfer — Dual-list searchable item transfer control',
+    PiIcons.arrowRight,
+    isStandalone: true,
+  ),
+  qr(
+    'qr',
+    'QR',
+    'fl_pi_qr — Pure-Flutter ISO/IEC 18004 QR code renderer (Modern & Pixel)',
     PiIcons.layers,
+    isStandalone: true,
+  ),
+  calendar(
+    'calendar',
+    'Calendar',
+    'fl_pi_calendar — Month/year calendar & date-range picker',
+    PiIcons.calendar,
+    isStandalone: true,
+  ),
+  schedule(
+    'schedule',
+    'Schedule',
+    'fl_pi_schedule — Day, Week, Month & Agenda event scheduler',
+    PiIcons.clock,
+    isStandalone: true,
+  ),
+  tour(
+    'tour',
+    'Tour',
+    'fl_pi_tour — Spotlight cutout onboarding walkthrough',
+    PiIcons.sparkles,
+    isStandalone: true,
+  ),
+  watermark(
+    'watermark',
+    'Watermark',
+    'fl_pi_watermark — Click-through diagonal tiled watermark overlay',
+    PiIcons.eye,
     isStandalone: true,
   ),
   calculator(
     'calculator',
     'Calculator',
-    'Standard & scientific PiCalculator with safe recursive-descent parser',
+    'fl_pi_calculator — Standard & scientific expression calculator',
     PiIcons.code,
-    isStandalone: true,
-  ),
-  calendarSchedule(
-    'calendar-schedule',
-    'Calendar & Schedule',
-    'PiCalendar month/year date-range picker and PiSchedule day/week grid',
-    PiIcons.calendar,
-    isStandalone: true,
-  ),
-  editor(
-    'editor',
-    'Rich Text Editor',
-    'PiEditor formatting toolbar, safe link validation, and HTML/Block output',
-    PiIcons.fileText,
     isStandalone: true,
   );
 

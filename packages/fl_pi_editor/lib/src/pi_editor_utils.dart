@@ -180,26 +180,35 @@ String piEditorToHtml(String source) {
 }
 
 String _renderInlineHtml(String raw) {
-  // Preserve explicit underline tags cleanly by tokenizing before escaping.
-  final String withUnderlineToken = raw.replaceAllMapped(
-    piEditorUnderlinePattern,
-    (Match m) => '[[U_OPEN]]${m.group(1)}[[U_CLOSE]]',
-  );
-  String html = escapePiEditorHtml(withUnderlineToken);
-  html = html
-      .replaceAll('[[U_OPEN]]', '<u>')
-      .replaceAll('[[U_CLOSE]]', '</u>');
-  html = html.replaceAllMapped(
+  // Tokenize safe links and underline spans BEFORE HTML-escaping so query
+  // params (`?a=1&b=2`) are not double-escaped and literal token strings cannot
+  // inject raw HTML.
+  final List<String> placeholders = <String>[];
+  String nextToken(String htmlSnippet) {
+    final String token = '\u0000PI_TOKEN_${placeholders.length}\u0000';
+    placeholders.add(htmlSnippet);
+    return token;
+  }
+
+  String working = raw.replaceAllMapped(
     piEditorLinkPattern,
     (Match m) {
-      final String label = m.group(1)!;
+      final String label = escapePiEditorHtml(m.group(1)!);
       final String url = m.group(2)!;
       if (!isSafePiEditorUrl(url)) {
-        return label;
+        return nextToken(label);
       }
-      return '<a href="${escapePiEditorHtml(url)}" rel="noopener noreferrer">$label</a>';
+      return nextToken(
+        '<a href="${escapePiEditorHtml(url)}" rel="noopener noreferrer">$label</a>',
+      );
     },
   );
+  working = working.replaceAllMapped(
+    piEditorUnderlinePattern,
+    (Match m) => nextToken('<u>${escapePiEditorHtml(m.group(1)!)}</u>'),
+  );
+
+  String html = escapePiEditorHtml(working);
   html = html.replaceAllMapped(
     piEditorBoldPattern,
     (Match m) => '<strong>${m.group(1)}</strong>',
@@ -216,6 +225,10 @@ String _renderInlineHtml(String raw) {
     piEditorInlineCodePattern,
     (Match m) => '<code>${m.group(1)}</code>',
   );
+
+  for (int i = 0; i < placeholders.length; i++) {
+    html = html.replaceFirst('\u0000PI_TOKEN_$i\u0000', placeholders[i]);
+  }
   return html;
 }
 

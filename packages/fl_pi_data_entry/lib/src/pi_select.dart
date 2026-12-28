@@ -1,4 +1,5 @@
 import 'package:fl_pi_base/fl_pi_base.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import 'pi_input.dart';
@@ -65,17 +66,66 @@ class PiSelect<T> extends StatefulWidget {
 
 class _PiSelectState<T> extends State<PiSelect<T>> {
   final TextEditingController _searchController = TextEditingController();
+  final FocusNode _triggerFocusNode = FocusNode();
   final FocusNode _searchFocusNode = FocusNode();
   bool _open = false;
   bool _hovered = false;
+  bool _focused = false;
   String _query = '';
   int? _hoveredOptionIndex;
 
   @override
   void dispose() {
     _searchController.dispose();
+    _triggerFocusNode.dispose();
     _searchFocusNode.dispose();
     super.dispose();
+  }
+
+  KeyEventResult _handleTriggerKeyEvent(FocusNode node, KeyEvent event) {
+    if (event is! KeyDownEvent || widget.disabled) {
+      return KeyEventResult.ignored;
+    }
+    final LogicalKeyboardKey key = event.logicalKey;
+    if (key == LogicalKeyboardKey.escape && _open) {
+      _close();
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.enter || key == LogicalKeyboardKey.space) {
+      if (!_open) {
+        _toggle();
+        return KeyEventResult.handled;
+      }
+      final List<PiSelectOption<T>> opts = _filteredOptions;
+      if (_hoveredOptionIndex != null &&
+          _hoveredOptionIndex! >= 0 &&
+          _hoveredOptionIndex! < opts.length) {
+        _handleOptionTap(opts[_hoveredOptionIndex!]);
+        return KeyEventResult.handled;
+      }
+    }
+    if (key == LogicalKeyboardKey.arrowDown ||
+        key == LogicalKeyboardKey.arrowUp) {
+      if (!_open) {
+        _toggle();
+        return KeyEventResult.handled;
+      }
+      final List<PiSelectOption<T>> opts = _filteredOptions;
+      if (opts.isEmpty) {
+        return KeyEventResult.handled;
+      }
+      final int delta = key == LogicalKeyboardKey.arrowDown ? 1 : -1;
+      int next = (_hoveredOptionIndex ?? (delta > 0 ? -1 : opts.length)) + delta;
+      for (int tries = 0; tries < opts.length; tries++) {
+        next = (next + opts.length) % opts.length;
+        if (!opts[next].disabled) {
+          setState(() => _hoveredOptionIndex = next);
+          return KeyEventResult.handled;
+        }
+        next += delta;
+      }
+    }
+    return KeyEventResult.ignored;
   }
 
   void _toggle() {
@@ -183,41 +233,53 @@ class _PiSelectState<T> extends State<PiSelect<T>> {
         ? c.border
         : (hasError
             ? c.error
-            : (_open ? c.primary : (_hovered ? c.borderHover : c.borderStrong)));
+            : (_open || _focused
+                ? c.primary
+                : (_hovered ? c.borderHover : c.borderStrong)));
 
-    final Widget trigger = MouseRegion(
-      cursor: widget.disabled
-          ? SystemMouseCursors.forbidden
-          : SystemMouseCursors.click,
-      onEnter: (_) => setState(() => _hovered = true),
-      onExit: (_) => setState(() => _hovered = false),
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: _toggle,
-        child: AnimatedContainer(
-          duration: theme.motion.fast,
-          curve: theme.motion.easeOut,
-          constraints: BoxConstraints(minHeight: minHeight),
-          padding: const EdgeInsets.symmetric(
-            horizontal: PiSpacing.md,
-            vertical: PiSpacing.xs,
-          ),
-          decoration: BoxDecoration(
-            color: widget.disabled ? c.bgDisabled : c.surface,
-            borderRadius: BorderRadius.circular(theme.radii.md),
-            border: Border.all(
-              color: borderColor,
-              width: theme.borders.thin,
+    final Widget trigger = Focus(
+      focusNode: _triggerFocusNode,
+      canRequestFocus: !widget.disabled,
+      onFocusChange: (bool f) => setState(() => _focused = f),
+      onKeyEvent: _handleTriggerKeyEvent,
+      child: MouseRegion(
+        cursor: widget.disabled
+            ? SystemMouseCursors.forbidden
+            : SystemMouseCursors.click,
+        onEnter: (_) => setState(() => _hovered = true),
+        onExit: (_) => setState(() => _hovered = false),
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () {
+            if (!widget.disabled) {
+              _triggerFocusNode.requestFocus();
+            }
+            _toggle();
+          },
+          child: AnimatedContainer(
+            duration: theme.motion.fast,
+            curve: theme.motion.easeOut,
+            constraints: BoxConstraints(minHeight: minHeight),
+            padding: const EdgeInsets.symmetric(
+              horizontal: PiSpacing.md,
+              vertical: PiSpacing.xs,
             ),
-            boxShadow: _open && !widget.disabled
-                ? <BoxShadow>[
-                    BoxShadow(
-                      color: focusColor.withValues(alpha: 0.22),
-                      spreadRadius: 2,
-                    ),
-                  ]
-                : const <BoxShadow>[],
-          ),
+            decoration: BoxDecoration(
+              color: widget.disabled ? c.bgDisabled : c.surface,
+              borderRadius: BorderRadius.circular(theme.radii.md),
+              border: Border.all(
+                color: borderColor,
+                width: theme.borders.thin,
+              ),
+              boxShadow: (_open || _focused) && !widget.disabled && !theme.isPixel
+                  ? <BoxShadow>[
+                      BoxShadow(
+                        color: focusColor.withValues(alpha: 0.22),
+                        spreadRadius: 2,
+                      ),
+                    ]
+                  : const <BoxShadow>[],
+            ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: <Widget>[
@@ -314,6 +376,7 @@ class _PiSelectState<T> extends State<PiSelect<T>> {
           ),
         ),
       ),
+      ),
     );
 
     return Column(
@@ -366,84 +429,99 @@ class _PiSelectState<T> extends State<PiSelect<T>> {
     final PiColorPalette c = theme.colors;
     final List<PiSelectOption<T>> filtered = _filteredOptions;
 
+    final List<Widget> optionWidgets = <Widget>[];
     String? lastGroup;
-
-    return Container(
-      padding: const EdgeInsets.all(6),
-      decoration: BoxDecoration(
-        color: c.surface,
-        borderRadius: BorderRadius.circular(theme.radii.lg),
-        border: Border.all(
-          color: c.borderStrong,
-          width: theme.borders.thin,
+    for (int i = 0; i < filtered.length; i++) {
+      final PiSelectOption<T> opt = filtered[i];
+      if (opt.group != null &&
+          opt.group!.isNotEmpty &&
+          opt.group != lastGroup) {
+        lastGroup = opt.group;
+        optionWidgets.add(
+          Padding(
+            padding: const EdgeInsets.fromLTRB(10, 8, 10, 4),
+            child: Text(
+              opt.group!.toUpperCase(),
+              style: theme.typography.caption.copyWith(
+                fontSize: 10.5,
+                fontWeight: FontWeight.w700,
+                color: c.textMuted,
+              ),
+            ),
+          ),
+        );
+      }
+      optionWidgets.add(
+        _buildOptionRow(
+          theme: theme,
+          option: opt,
+          index: i,
         ),
-        boxShadow: theme.shadows.lg,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          if (widget.searchable) ...<Widget>[
-            PiInput(
-              controller: _searchController,
-              focusNode: _searchFocusNode,
-              size: PiInputSize.sm,
-              prefixIcon: PiIcons.search,
-              placeholder: widget.searchPlaceholder,
-              allowClear: true,
-              onChanged: (String value) => setState(() => _query = value),
-            ),
-            const SizedBox(height: 6),
+      );
+    }
+
+    return Focus(
+      canRequestFocus: false,
+      skipTraversal: true,
+      onKeyEvent: (FocusNode node, KeyEvent event) {
+        if (event is KeyDownEvent &&
+            event.logicalKey == LogicalKeyboardKey.escape) {
+          _close();
+          return KeyEventResult.handled;
+        }
+        return KeyEventResult.ignored;
+      },
+      child: Container(
+        padding: const EdgeInsets.all(6),
+        decoration: BoxDecoration(
+          color: c.surface,
+          borderRadius: BorderRadius.circular(theme.radii.lg),
+          border: Border.all(
+            color: c.borderStrong,
+            width: theme.borders.thin,
+          ),
+          boxShadow: theme.shadows.lg,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            if (widget.searchable) ...<Widget>[
+              PiInput(
+                controller: _searchController,
+                focusNode: _searchFocusNode,
+                size: PiInputSize.sm,
+                prefixIcon: PiIcons.search,
+                placeholder: widget.searchPlaceholder,
+                allowClear: true,
+                onChanged: (String value) => setState(() => _query = value),
+              ),
+              const SizedBox(height: 6),
+            ],
+            if (filtered.isEmpty)
+              Padding(
+                padding:
+                    const EdgeInsets.symmetric(vertical: 16, horizontal: 10),
+                child: Center(
+                  child: Text(
+                    widget.emptyText,
+                    style: theme.typography.caption.copyWith(color: c.textMuted),
+                  ),
+                ),
+              )
+            else
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 224),
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: optionWidgets,
+                  ),
+                ),
+              ),
           ],
-          if (filtered.isEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 10),
-              child: Center(
-                child: Text(
-                  widget.emptyText,
-                  style: theme.typography.caption.copyWith(color: c.textMuted),
-                ),
-              ),
-            )
-          else
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxHeight: 224),
-              child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: <Widget>[
-                    for (int i = 0; i < filtered.length; i++) ...<Widget>[
-                      if (filtered[i].group != null &&
-                          filtered[i].group != lastGroup) ...<Widget>[
-                        Builder(
-                          builder: (BuildContext ctx) {
-                            lastGroup = filtered[i].group;
-                            return Padding(
-                              padding: const EdgeInsets.fromLTRB(10, 8, 10, 4),
-                              child: Text(
-                                filtered[i].group!.toUpperCase(),
-                                style: theme.typography.caption.copyWith(
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.w700,
-                                  color: c.textMuted,
-                                ),
-                              ),
-                            );
-                          },
-                        ),
-                      ],
-                      _buildOptionRow(
-                        theme: theme,
-                        option: filtered[i],
-                        index: i,
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ),
-        ],
+        ),
       ),
     );
   }

@@ -119,6 +119,23 @@ abstract final class PiToast {
         placement: placement,
       );
 
+  /// Convenience helper for a loading toast.
+  static String loading(
+    BuildContext context,
+    String title, {
+    String? description,
+    PiToastPlacement placement = PiToastPlacement.topRight,
+    Duration duration = PiToastConstants.defaultToastDuration,
+  }) =>
+      show(
+        context,
+        title: title,
+        description: description,
+        type: PiToastType.loading,
+        placement: placement,
+        duration: duration,
+      );
+
   /// Dismisses a single toast by its returned id with a smooth exit animation.
   static void dismiss(String id) {
     final int idx = _entries.indexWhere((_PiToastEntry e) => e.id == id);
@@ -202,7 +219,11 @@ abstract final class PiToast {
   static Widget _buildHost(BuildContext context) {
     final PiTheme theme = _latestTheme;
 
-    Widget buildStack(PiToastPlacement placement, Alignment alignment) {
+    Widget buildStack(
+      PiToastPlacement placement,
+      Alignment alignment,
+      CrossAxisAlignment crossAxis,
+    ) {
       final List<_PiToastEntry> items = _entries
           .where((_PiToastEntry e) => e.placement == placement)
           .toList(growable: false);
@@ -216,7 +237,7 @@ abstract final class PiToast {
             padding: const EdgeInsets.all(PiToastConstants.edgeInset),
             child: Column(
               mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.end,
+              crossAxisAlignment: crossAxis,
               children: <Widget>[
                 for (final _PiToastEntry item in items)
                   _PiToastCard(
@@ -240,10 +261,36 @@ abstract final class PiToast {
         style: theme.typography.body.copyWith(color: theme.colors.text),
         child: Stack(
           children: <Widget>[
-            buildStack(PiToastPlacement.top, Alignment.topCenter),
-            buildStack(PiToastPlacement.topRight, Alignment.topRight),
-            buildStack(PiToastPlacement.bottom, Alignment.bottomCenter),
-            buildStack(PiToastPlacement.bottomRight, Alignment.bottomRight),
+            buildStack(
+              PiToastPlacement.topLeft,
+              Alignment.topLeft,
+              CrossAxisAlignment.start,
+            ),
+            buildStack(
+              PiToastPlacement.top,
+              Alignment.topCenter,
+              CrossAxisAlignment.center,
+            ),
+            buildStack(
+              PiToastPlacement.topRight,
+              Alignment.topRight,
+              CrossAxisAlignment.end,
+            ),
+            buildStack(
+              PiToastPlacement.bottomLeft,
+              Alignment.bottomLeft,
+              CrossAxisAlignment.start,
+            ),
+            buildStack(
+              PiToastPlacement.bottom,
+              Alignment.bottomCenter,
+              CrossAxisAlignment.center,
+            ),
+            buildStack(
+              PiToastPlacement.bottomRight,
+              Alignment.bottomRight,
+              CrossAxisAlignment.end,
+            ),
           ],
         ),
       ),
@@ -276,6 +323,78 @@ abstract final class PiNotification {
       onAction: onAction,
     );
   }
+
+  static String info(
+    BuildContext context, {
+    required String title,
+    required String description,
+    PiToastPlacement placement = PiToastPlacement.topRight,
+    String? actionLabel,
+    VoidCallback? onAction,
+  }) =>
+      show(
+        context,
+        title: title,
+        description: description,
+        type: PiToastType.info,
+        placement: placement,
+        actionLabel: actionLabel,
+        onAction: onAction,
+      );
+
+  static String success(
+    BuildContext context, {
+    required String title,
+    required String description,
+    PiToastPlacement placement = PiToastPlacement.topRight,
+    String? actionLabel,
+    VoidCallback? onAction,
+  }) =>
+      show(
+        context,
+        title: title,
+        description: description,
+        type: PiToastType.success,
+        placement: placement,
+        actionLabel: actionLabel,
+        onAction: onAction,
+      );
+
+  static String warning(
+    BuildContext context, {
+    required String title,
+    required String description,
+    PiToastPlacement placement = PiToastPlacement.topRight,
+    String? actionLabel,
+    VoidCallback? onAction,
+  }) =>
+      show(
+        context,
+        title: title,
+        description: description,
+        type: PiToastType.warning,
+        placement: placement,
+        actionLabel: actionLabel,
+        onAction: onAction,
+      );
+
+  static String danger(
+    BuildContext context, {
+    required String title,
+    required String description,
+    PiToastPlacement placement = PiToastPlacement.topRight,
+    String? actionLabel,
+    VoidCallback? onAction,
+  }) =>
+      show(
+        context,
+        title: title,
+        description: description,
+        type: PiToastType.danger,
+        placement: placement,
+        actionLabel: actionLabel,
+        onAction: onAction,
+      );
 
   static void dismiss(String id) => PiToast.dismiss(id);
 
@@ -338,6 +457,7 @@ class _PiToastCard extends StatefulWidget {
 class _PiToastCardState extends State<_PiToastCard>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
+  late final CurvedAnimation _curved;
   bool _exitStarted = false;
 
   @override
@@ -347,6 +467,11 @@ class _PiToastCardState extends State<_PiToastCard>
       vsync: this,
       duration: PiMotion.normal,
       reverseDuration: PiMotion.fast,
+    );
+    _curved = CurvedAnimation(
+      parent: _controller,
+      curve: PiMotion.easeOut,
+      reverseCurve: PiMotion.easeInOut,
     );
     _controller.addStatusListener(_handleStatus);
     _controller.forward();
@@ -365,6 +490,8 @@ class _PiToastCardState extends State<_PiToastCard>
       _exitStarted = true;
       final PiMotionTokens motion = context.piTheme.motion;
       _controller.reverseDuration = motion.fast;
+      _curved.curve = motion.easeOut;
+      _curved.reverseCurve = motion.easeInOut;
       _controller.reverse();
     }
   }
@@ -372,6 +499,7 @@ class _PiToastCardState extends State<_PiToastCard>
   @override
   void dispose() {
     _controller.removeStatusListener(_handleStatus);
+    _curved.dispose();
     _controller.dispose();
     super.dispose();
   }
@@ -385,41 +513,41 @@ class _PiToastCardState extends State<_PiToastCard>
 
     _controller.duration = motion.normal;
     _controller.reverseDuration = motion.fast;
+    _curved.curve = motion.easeOut;
+    _curved.reverseCurve = motion.easeInOut;
 
     final (Color accent, PiIconData icon) = switch (entry.type) {
       PiToastType.info => (c.info, PiIcons.info),
       PiToastType.success => (c.success, PiIcons.success),
       PiToastType.warning => (c.warning, PiIcons.circleAlert),
       PiToastType.danger => (c.error, PiIcons.error),
+      PiToastType.loading => (c.primary, PiIcons.refresh),
     };
 
     final Offset slideBegin = switch (entry.placement) {
       PiToastPlacement.top => const Offset(0, -0.25),
       PiToastPlacement.bottom => const Offset(0, 0.25),
+      PiToastPlacement.topLeft ||
+      PiToastPlacement.bottomLeft =>
+        const Offset(-0.18, 0),
       PiToastPlacement.topRight ||
       PiToastPlacement.bottomRight =>
         const Offset(0.18, 0),
     };
 
-    final Animation<double> curved = CurvedAnimation(
-      parent: _controller,
-      curve: motion.easeOut,
-      reverseCurve: motion.easeInOut,
-    );
-
     final bool hasDescription =
         entry.description != null && entry.description!.isNotEmpty;
 
     return SizeTransition(
-      sizeFactor: curved,
+      sizeFactor: _curved,
       alignment: AlignmentDirectional.topCenter,
       child: FadeTransition(
-        opacity: curved,
+        opacity: _curved,
         child: SlideTransition(
           position: Tween<Offset>(
             begin: slideBegin,
             end: Offset.zero,
-          ).animate(curved),
+          ).animate(_curved),
           child: Padding(
             padding: const EdgeInsets.only(bottom: PiSpacing.sm),
             child: IgnorePointer(
@@ -457,7 +585,9 @@ class _PiToastCardState extends State<_PiToastCard>
                             padding: EdgeInsets.only(
                               top: hasDescription ? 2 : 0,
                             ),
-                            child: PiIcon(icon, size: 17, color: accent),
+                            child: entry.type == PiToastType.loading
+                                ? PiSpinner(pixelSize: 16, color: accent)
+                                : PiIcon(icon, size: 17, color: accent),
                           ),
                           const SizedBox(width: PiSpacing.sm),
                           Flexible(

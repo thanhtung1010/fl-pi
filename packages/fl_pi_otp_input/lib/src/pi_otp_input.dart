@@ -49,6 +49,7 @@ class _PiOtpInputState extends State<PiOtpInput>
   final List<TextEditingController> _controllers = <TextEditingController>[];
   final List<FocusNode> _focusNodes = <FocusNode>[];
   late final AnimationController _caretController;
+  late final CurvedAnimation _caretAnimation;
   late List<String> _slots;
   int _focusedIndex = -1;
 
@@ -60,6 +61,10 @@ class _PiOtpInputState extends State<PiOtpInput>
     _caretController = AnimationController(
       vsync: this,
       duration: PiOtpInputConstants.caretBlinkDuration,
+    );
+    _caretAnimation = CurvedAnimation(
+      parent: _caretController,
+      curve: PiMotion.easeInOut,
     );
     _initSlots();
     _applyExternalValue(widget.value);
@@ -73,14 +78,19 @@ class _PiOtpInputState extends State<PiOtpInput>
       _initSlots();
       _applyExternalValue(widget.value);
       _syncCaretAnimation();
-    } else if (oldWidget.value != widget.value) {
+    } else if (oldWidget.value != widget.value ||
+        oldWidget.type != widget.type) {
       _applyExternalValue(widget.value);
+      _syncCaretAnimation();
+    } else if (oldWidget.disabled != widget.disabled ||
+        oldWidget.readOnly != widget.readOnly) {
       _syncCaretAnimation();
     }
   }
 
   @override
   void dispose() {
+    _caretAnimation.dispose();
     _caretController.dispose();
     _disposeSlots();
     super.dispose();
@@ -114,6 +124,12 @@ class _PiOtpInputState extends State<PiOtpInput>
         setState(() {
           if (node.hasFocus) {
             _focusedIndex = idx;
+            if (ctrl.text.isNotEmpty) {
+              ctrl.selection = TextSelection(
+                baseOffset: 0,
+                extentOffset: ctrl.text.length,
+              );
+            }
           } else if (_focusedIndex == idx) {
             _focusedIndex = -1;
           }
@@ -167,8 +183,13 @@ class _PiOtpInputState extends State<PiOtpInput>
     if (widget.disabled || widget.readOnly) {
       return;
     }
+    final String prev = _slots[index];
     final String clean = sanitizePiOtpText(raw, widget.type);
     if (clean.isEmpty) {
+      if (prev.isEmpty) {
+        _controllers[index].text = '';
+        return;
+      }
       _slots[index] = '';
       _controllers[index].text = '';
       _emitValue();
@@ -176,9 +197,33 @@ class _PiOtpInputState extends State<PiOtpInput>
     }
 
     if (clean.length == 1) {
+      if (clean == prev && raw != clean) {
+        // Rejected character appended to an existing valid character.
+        _controllers[index].value = TextEditingValue(
+          text: prev,
+          selection: TextSelection(baseOffset: 0, extentOffset: prev.length),
+        );
+        return;
+      }
       _slots[index] = clean;
       _controllers[index].value = TextEditingValue(
         text: clean,
+        selection: const TextSelection.collapsed(offset: 1),
+      );
+      if (index + 1 < _safeLength) {
+        _focusNodes[index + 1].requestFocus();
+      }
+      _emitValue();
+      return;
+    }
+
+    // If user typed 1 new char on top of a filled slot without selection,
+    // overwrite the current slot cleanly instead of spilling into the next.
+    if (clean.length == 2 && prev.isNotEmpty && clean.startsWith(prev)) {
+      final String replacement = clean[1];
+      _slots[index] = replacement;
+      _controllers[index].value = TextEditingValue(
+        text: replacement,
         selection: const TextSelection.collapsed(offset: 1),
       );
       if (index + 1 < _safeLength) {
@@ -219,6 +264,22 @@ class _PiOtpInputState extends State<PiOtpInput>
         _focusNodes[index - 1].requestFocus();
         _emitValue();
       }
+      return KeyEventResult.handled;
+    }
+    if (event.logicalKey == LogicalKeyboardKey.delete && !widget.readOnly) {
+      if (_slots[index].isNotEmpty) {
+        _slots[index] = '';
+        _controllers[index].clear();
+        _emitValue();
+      }
+      return KeyEventResult.handled;
+    }
+    if (event.logicalKey == LogicalKeyboardKey.home) {
+      _focusNodes.first.requestFocus();
+      return KeyEventResult.handled;
+    }
+    if (event.logicalKey == LogicalKeyboardKey.end) {
+      _focusNodes.last.requestFocus();
       return KeyEventResult.handled;
     }
     if (event.logicalKey == LogicalKeyboardKey.arrowLeft && index > 0) {
@@ -333,6 +394,8 @@ class _PiOtpInputState extends State<PiOtpInput>
         isFocused && !isFilled && !widget.readOnly && !widget.disabled;
 
     return Focus(
+      canRequestFocus: false,
+      skipTraversal: true,
       onKeyEvent: (FocusNode node, KeyEvent event) =>
           _handleKeyEvent(index, event),
       child: GestureDetector(
@@ -350,7 +413,7 @@ class _PiOtpInputState extends State<PiOtpInput>
               color: border,
               width: theme.borders.thin,
             ),
-            boxShadow: isFocused
+            boxShadow: isFocused && !theme.isPixel
                 ? <BoxShadow>[
                     BoxShadow(
                       color: statusColor.withValues(alpha: 0.24),
@@ -365,10 +428,7 @@ class _PiOtpInputState extends State<PiOtpInput>
               if (showActiveCaret)
                 IgnorePointer(
                   child: FadeTransition(
-                    opacity: CurvedAnimation(
-                      parent: _caretController,
-                      curve: theme.motion.easeInOut,
-                    ),
+                    opacity: _caretAnimation,
                     child: Container(
                       width: 2,
                       height: fontSize * 1.1,
@@ -389,6 +449,9 @@ class _PiOtpInputState extends State<PiOtpInput>
                   showCursor: isFilled,
                   obscureText: widget.mask,
                   readOnly: widget.disabled || widget.readOnly,
+                  autofillHints: index == 0
+                      ? const <String>[AutofillHints.oneTimeCode]
+                      : null,
                   keyboardType: widget.type == PiOtpInputType.numeric
                       ? TextInputType.number
                       : TextInputType.text,

@@ -35,6 +35,7 @@ class PiDropdown extends StatefulWidget {
     this.placement = PiOverlayPlacement.bottomStart,
     this.menuWidth = 224,
     this.closeOnSelect = true,
+    this.disabled = false,
   });
 
   final List<PiDropdownItem> items;
@@ -43,6 +44,7 @@ class PiDropdown extends StatefulWidget {
   final PiOverlayPlacement placement;
   final double menuWidth;
   final bool closeOnSelect;
+  final bool disabled;
 
   /// Returns whether the nearest enclosing [PiDropdown] is currently open.
   static bool isOpenOf(BuildContext context) {
@@ -110,6 +112,9 @@ class _PiDropdownState extends State<PiDropdown> {
   }
 
   void _toggle() {
+    if (widget.disabled) {
+      return;
+    }
     setState(() {
       _open = !_open;
       _highlightedIndex = _open ? _firstEnabledIndex() : -1;
@@ -251,10 +256,15 @@ class _PiDropdownState extends State<PiDropdown> {
         isOpen: _open,
         child: Focus(
           focusNode: _triggerFocusNode,
+          canRequestFocus: !widget.disabled,
           onKeyEvent: _handleKeyEvent,
           child: Listener(
             behavior: HitTestBehavior.translucent,
-            onPointerUp: (_) => _toggle(),
+            onPointerUp: (PointerUpEvent event) {
+              if (!widget.disabled && event.buttons == 0) {
+                _toggle();
+              }
+            },
             child: widget.child,
           ),
         ),

@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:fl_pi_base/fl_pi_base.dart';
 import 'package:flutter/widgets.dart';
 
@@ -64,18 +67,20 @@ class _PiAvatarState extends State<PiAvatar> {
       PiAvatarTone.info => (c.infoBg, c.infoText, c.infoBorder),
     };
 
-    final bool canUseNetworkImage =
-        !_imageFailed &&
-        isSafePiAvatarSrc(widget.src) &&
-        (widget.src!.trim().startsWith('http://') ||
-            widget.src!.trim().startsWith('https://'));
+    final String? trimmedSrc = widget.src?.trim();
+    final bool isSafeSrc = !_imageFailed && isSafePiAvatarSrc(trimmedSrc);
+    final bool canUseNetworkImage = isSafeSrc &&
+        (trimmedSrc!.startsWith('http://') ||
+            trimmedSrc.startsWith('https://'));
+    final bool canUseDataImage =
+        isSafeSrc && piAvatarSafeDataImagePattern.hasMatch(trimmedSrc!);
 
     final String initials = piAvatarInitials(widget.text);
 
     Widget inner;
     if (canUseNetworkImage) {
       inner = Image.network(
-        widget.src!.trim(),
+        trimmedSrc,
         width: dim,
         height: dim,
         fit: BoxFit.cover,
@@ -98,6 +103,43 @@ class _PiAvatarState extends State<PiAvatar> {
           );
         },
       );
+    } else if (canUseDataImage) {
+      Uint8List? bytes;
+      try {
+        final int commaIdx = trimmedSrc.indexOf(',');
+        if (commaIdx >= 0) {
+          bytes = base64Decode(trimmedSrc.substring(commaIdx + 1));
+        }
+      } catch (_) {
+        bytes = null;
+      }
+      inner = bytes != null
+          ? Image.memory(
+              bytes,
+              width: dim,
+              height: dim,
+              fit: BoxFit.cover,
+              errorBuilder: (
+                BuildContext ctx,
+                Object error,
+                StackTrace? stackTrace,
+              ) {
+                return _buildFallback(
+                  theme: theme,
+                  initials: initials,
+                  iconDim: iconDim,
+                  fg: fg,
+                  dim: dim,
+                );
+              },
+            )
+          : _buildFallback(
+              theme: theme,
+              initials: initials,
+              iconDim: iconDim,
+              fg: fg,
+              dim: dim,
+            );
     } else {
       inner = _buildFallback(
         theme: theme,

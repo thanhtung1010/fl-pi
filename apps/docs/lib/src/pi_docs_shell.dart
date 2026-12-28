@@ -182,15 +182,19 @@ class _PiDocsShellState extends State<PiDocsShell> {
                   PiDocsSection.dataDisplay => const PiDataDisplayView(),
                   PiDocsSection.feedback => const PiFeedbackView(),
                   PiDocsSection.geo => const PiGeoView(),
-                  PiDocsSection.commandTour => PiCommandTourView(
+                  PiDocsSection.command => PiCommandView(
                       onOpenGlobalCommand: () => _openCommandPalette(context),
                     ),
-                  PiDocsSection.otpRateTransfer => const PiOtpRateTransferView(),
-                  PiDocsSection.qrWatermark => const PiQrWatermarkView(),
-                  PiDocsSection.calculator => const PiCalculatorView(),
-                  PiDocsSection.calendarSchedule =>
-                    const PiCalendarScheduleView(),
                   PiDocsSection.editor => const PiEditorView(),
+                  PiDocsSection.otpInput => const PiOtpInputView(),
+                  PiDocsSection.rate => const PiRateView(),
+                  PiDocsSection.transfer => const PiTransferView(),
+                  PiDocsSection.qr => const PiQrView(),
+                  PiDocsSection.calendar => const PiCalendarView(),
+                  PiDocsSection.schedule => const PiScheduleDocsView(),
+                  PiDocsSection.tour => const PiTourView(),
+                  PiDocsSection.watermark => const PiWatermarkView(),
+                  PiDocsSection.calculator => const PiCalculatorView(),
                 },
               ),
             ),
@@ -466,6 +470,7 @@ class _PiDocsShellState extends State<PiDocsShell> {
                   onPressed: () => _openCommandPalette(context),
                 ),
                 _buildSegmentedControl<Brightness>(
+                  context: context,
                   options: const <(Brightness, String, PiIconData?)>[
                     (Brightness.light, 'Light', PiIcons.sun),
                     (Brightness.dark, 'Dark', PiIcons.moon),
@@ -475,6 +480,7 @@ class _PiDocsShellState extends State<PiDocsShell> {
                       setState(() => _brightness = value),
                 ),
                 _buildSegmentedControl<PiPreset>(
+                  context: context,
                   options: const <(PiPreset, String, PiIconData?)>[
                     (PiPreset.modern, 'Modern', null),
                     (PiPreset.pixel, 'Pixel', null),
@@ -484,6 +490,7 @@ class _PiDocsShellState extends State<PiDocsShell> {
                       setState(() => _preset = value),
                 ),
                 _buildSegmentedControl<PiDensity>(
+                  context: context,
                   options: const <(PiDensity, String, PiIconData?)>[
                     (PiDensity.compact, 'Compact', null),
                     (PiDensity.standard, 'Default', null),
@@ -502,17 +509,19 @@ class _PiDocsShellState extends State<PiDocsShell> {
   }
 
   Widget _buildSegmentedControl<T>({
+    required BuildContext context,
     required List<(T, String, PiIconData?)> options,
     required T selected,
     required ValueChanged<T> onSelected,
   }) {
     final PiTheme theme = context.piTheme;
+    final PiColorPalette colors = theme.colors;
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: theme.colors.bgSubtle,
+        color: colors.bgSubtle,
         borderRadius: BorderRadius.circular(theme.radii.md),
         border: Border.all(
-          color: theme.colors.border,
+          color: theme.isPixel ? colors.borderStrong : colors.border,
           width: theme.borders.thin,
         ),
       ),

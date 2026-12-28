@@ -1,9 +1,9 @@
 import 'package:fl_pi/fl_pi.dart';
 import 'package:flutter/widgets.dart';
 
-/// Showcase view for `fl_pi_command` and `fl_pi_tour`.
-class PiCommandTourView extends StatefulWidget {
-  const PiCommandTourView({
+/// Dedicated showcase view for `fl_pi_command`.
+class PiCommandView extends StatefulWidget {
+  const PiCommandView({
     super.key,
     required this.onOpenGlobalCommand,
   });
@@ -11,15 +11,95 @@ class PiCommandTourView extends StatefulWidget {
   final VoidCallback onOpenGlobalCommand;
 
   @override
-  State<PiCommandTourView> createState() => _PiCommandTourViewState();
+  State<PiCommandView> createState() => _PiCommandViewState();
 }
 
-class _PiCommandTourViewState extends State<PiCommandTourView> {
-  final GlobalKey _cmdTargetKey = GlobalKey();
-  final GlobalKey _badgeTargetKey = GlobalKey();
+class _PiCommandViewState extends State<PiCommandView> {
+  String _lastExecuted = 'None yet';
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        const PiText('fl_pi_command', variant: PiTextVariant.h1),
+        const SizedBox(height: PiSpacing.sm),
+        const PiText(
+          'Fuzzy-searchable Cmd+K / Ctrl+K command palette with grouped items, keyboard arrow navigation, and global shortcut registration.',
+          tone: PiTextTone.secondary,
+        ),
+        const SizedBox(height: PiSpacing.xl),
+        PiCard(
+          title: 'PiCommandPalette',
+          extra: PiBadge(
+            label: 'Last: $_lastExecuted',
+            variant: PiBadgeVariant.primary,
+          ),
+          body: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              PiButton(
+                label: 'Open Global Command Palette (⌘K)',
+                leadingIcon: const PiIcon(PiIcons.search),
+                onPressed: widget.onOpenGlobalCommand,
+              ),
+              const SizedBox(height: PiSpacing.lg),
+              const PiDivider(label: 'Embedded Inline Palette'),
+              const SizedBox(height: PiSpacing.md),
+              PiCommandPalette(
+                autofocus: false,
+                onSelect: (PiCommandItem item) {
+                  setState(() => _lastExecuted = item.label);
+                  PiToast.info(context, 'Executed: ${item.label}');
+                },
+                items: const <PiCommandItem>[
+                  PiCommandItem(
+                    id: 'new-token',
+                    label: 'Create Semantic Token',
+                    description: 'Add a new color or spacing metric',
+                    icon: PiIcons.palette,
+                    group: 'Design System',
+                    shortcut: '⌘N',
+                  ),
+                  PiCommandItem(
+                    id: 'run-analyze',
+                    label: 'Run Workspace Analyze',
+                    description: 'Verify strict types and lint rules',
+                    icon: PiIcons.code,
+                    group: 'Tooling',
+                    shortcut: '⌘⇧A',
+                  ),
+                  PiCommandItem(
+                    id: 'locked',
+                    label: 'Publish to pub.dev (Disabled)',
+                    icon: PiIcons.lock,
+                    group: 'Tooling',
+                    disabled: true,
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Dedicated showcase view for `fl_pi_tour`.
+class PiTourView extends StatefulWidget {
+  const PiTourView({super.key});
+
+  @override
+  State<PiTourView> createState() => _PiTourViewState();
+}
+
+class _PiTourViewState extends State<PiTourView> {
+  final GlobalKey _startTargetKey = GlobalKey();
+  final GlobalKey _statusTargetKey = GlobalKey();
   bool _tourOpen = false;
   int _tourStep = 0;
-  String _lastExecuted = 'None yet';
+  int _completions = 0;
 
   @override
   Widget build(BuildContext context) {
@@ -28,103 +108,65 @@ class _PiCommandTourViewState extends State<PiCommandTourView> {
       currentStep: _tourStep,
       onStepChanged: (int idx) => setState(() => _tourStep = idx),
       onClose: () => setState(() => _tourOpen = false),
-      onFinish: () => PiToast.success(context, 'Onboarding tour completed'),
+      onFinish: () {
+        setState(() => _completions++);
+        PiToast.success(context, 'Onboarding tour completed');
+      },
       steps: <PiTourStep>[
         PiTourStep(
-          title: 'Launch Command Palette',
+          title: 'Start Interactive Tour',
           description:
-              'Press Cmd+K / Ctrl+K anywhere or click this trigger to fuzzy-search all 17 fl-pi packages.',
-          targetKey: _cmdTargetKey,
+              'PiTour highlights any target widget via GlobalKey cutout mask with smooth animated transitions.',
+          targetKey: _startTargetKey,
           placement: PiOverlayPlacement.bottomStart,
         ),
         PiTourStep(
-          title: 'Live Execution Status',
+          title: 'Clickable Step Dots & Status',
           description:
-              'Executed command feedback appears here immediately after pressing Enter or clicking a command.',
-          targetKey: _badgeTargetKey,
+              'Click any progress dot, use Left/Right arrows, or press Escape to exit at any time.',
+          targetKey: _statusTargetKey,
           placement: PiOverlayPlacement.bottom,
         ),
         const PiTourStep(
-          title: 'Ready to Explore',
+          title: 'Centered Modal Step',
           description:
-              'When targetKey is omitted, PiTour centers smoothly in the viewport. Press Escape anytime to dismiss.',
+              'When targetKey is omitted, PiTour centers gracefully inside the viewport.',
         ),
       ],
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          const PiText('Command & Tour', variant: PiTextVariant.h1),
+          const PiText('fl_pi_tour', variant: PiTextVariant.h1),
           const SizedBox(height: PiSpacing.sm),
           const PiText(
-            'Fuzzy-searchable Cmd+K command palette (fl_pi_command) and CustomPainter spotlight onboarding tour (fl_pi_tour).',
+            'Spotlight cutout onboarding walkthrough built on CustomPainter with anchored step cards, clickable progress dots, and keyboard navigation.',
             tone: PiTextTone.secondary,
           ),
           const SizedBox(height: PiSpacing.xl),
           PiCard(
-            title: 'PiCommandPalette & PiTour',
+            title: 'PiTour',
             extra: PiBadge(
-              key: _badgeTargetKey,
-              label: 'Last: $_lastExecuted',
+              key: _statusTargetKey,
+              label: 'Completions: $_completions',
               variant: PiBadgeVariant.primary,
             ),
-            body: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            body: PiSpace(
+              wrap: true,
+              gap: 3,
               children: <Widget>[
-                PiSpace(
-                  wrap: true,
-                  gap: 3,
-                  children: <Widget>[
-                    PiButton(
-                      key: _cmdTargetKey,
-                      label: 'Open Command Palette (⌘K)',
-                      leadingIcon: const PiIcon(PiIcons.search),
-                      onPressed: widget.onOpenGlobalCommand,
-                    ),
-                    PiButton(
-                      label: 'Start Spotlight Tour',
-                      variant: PiButtonVariant.secondary,
-                      leadingIcon: const PiIcon(PiIcons.sparkles),
-                      onPressed: () => setState(() {
-                        _tourStep = 0;
-                        _tourOpen = true;
-                      }),
-                    ),
-                  ],
+                PiButton(
+                  key: _startTargetKey,
+                  label: 'Start Spotlight Tour',
+                  leadingIcon: const PiIcon(PiIcons.sparkles),
+                  onPressed: () => setState(() {
+                    _tourStep = 0;
+                    _tourOpen = true;
+                  }),
                 ),
-                const SizedBox(height: PiSpacing.lg),
-                const PiDivider(label: 'Embedded Inline Palette Preview'),
-                const SizedBox(height: PiSpacing.md),
-                PiCommandPalette(
-                  autofocus: false,
-                  onSelect: (PiCommandItem item) {
-                    setState(() => _lastExecuted = item.label);
-                    PiToast.info(context, 'Executed: ${item.label}');
-                  },
-                  items: const <PiCommandItem>[
-                    PiCommandItem(
-                      id: 'new-token',
-                      label: 'Create Semantic Token',
-                      description: 'Add a new color or spacing metric',
-                      icon: PiIcons.palette,
-                      group: 'Design System',
-                      shortcut: '⌘N',
-                    ),
-                    PiCommandItem(
-                      id: 'run-analyze',
-                      label: 'Run Workspace Analyze',
-                      description: 'Verify strict types and lint rules',
-                      icon: PiIcons.code,
-                      group: 'Tooling',
-                      shortcut: '⌘⇧A',
-                    ),
-                    PiCommandItem(
-                      id: 'locked',
-                      label: 'Publish to pub.dev (Disabled)',
-                      icon: PiIcons.lock,
-                      group: 'Tooling',
-                      disabled: true,
-                    ),
-                  ],
+                const PiText(
+                  '3 steps: 2 anchored spotlight cutouts + 1 centered finish step.',
+                  variant: PiTextVariant.caption,
+                  tone: PiTextTone.muted,
                 ),
               ],
             ),
@@ -135,32 +177,28 @@ class _PiCommandTourViewState extends State<PiCommandTourView> {
   }
 }
 
-/// Showcase view for `fl_pi_otp_input`, `fl_pi_rate`, and `fl_pi_transfer`.
-class PiOtpRateTransferView extends StatefulWidget {
-  const PiOtpRateTransferView({super.key});
+/// Dedicated showcase view for `fl_pi_otp_input`.
+class PiOtpInputView extends StatefulWidget {
+  const PiOtpInputView({super.key});
 
   @override
-  State<PiOtpRateTransferView> createState() => _PiOtpRateTransferViewState();
+  State<PiOtpInputView> createState() => _PiOtpInputViewState();
 }
 
-class _PiOtpRateTransferViewState extends State<PiOtpRateTransferView> {
+class _PiOtpInputViewState extends State<PiOtpInputView> {
   String _otp = '';
   bool _otpMask = false;
   bool _otpError = false;
-  double _rating = 3.5;
-  bool _allowHalf = true;
-  bool _oneWayTransfer = false;
-  List<String> _targetKeys = <String>['qr', 'tour'];
 
   @override
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        const PiText('OTP, Rate & Transfer', variant: PiTextVariant.h1),
+        const PiText('fl_pi_otp_input', variant: PiTextVariant.h1),
         const SizedBox(height: PiSpacing.sm),
         const PiText(
-          'Multi-box OTP verification input (fl_pi_otp_input), half-star icon rating (fl_pi_rate), and dual-list item transfer (fl_pi_transfer).',
+          'Multi-box OTP/PIN verification input with auto-advance focus, overwrite-in-place, full-code paste distribution, and masking.',
           tone: PiTextTone.secondary,
         ),
         const SizedBox(height: PiSpacing.xl),
@@ -218,6 +256,34 @@ class _PiOtpRateTransferViewState extends State<PiOtpRateTransferView> {
             ],
           ),
         ),
+      ],
+    );
+  }
+}
+
+/// Dedicated showcase view for `fl_pi_rate`.
+class PiRateView extends StatefulWidget {
+  const PiRateView({super.key});
+
+  @override
+  State<PiRateView> createState() => _PiRateViewState();
+}
+
+class _PiRateViewState extends State<PiRateView> {
+  double _rating = 3.5;
+  bool _allowHalf = true;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        const PiText('fl_pi_rate', variant: PiTextVariant.h1),
+        const SizedBox(height: PiSpacing.sm),
+        const PiText(
+          'Interactive star rating control with half-star precision, hover previews, tooltips, clear-on-reclick, and full keyboard support.',
+          tone: PiTextTone.secondary,
+        ),
         const SizedBox(height: PiSpacing.xl),
         PiCard(
           title: 'PiRate',
@@ -254,6 +320,34 @@ class _PiOtpRateTransferViewState extends State<PiOtpRateTransferView> {
               ),
             ],
           ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Dedicated showcase view for `fl_pi_transfer`.
+class PiTransferView extends StatefulWidget {
+  const PiTransferView({super.key});
+
+  @override
+  State<PiTransferView> createState() => _PiTransferViewState();
+}
+
+class _PiTransferViewState extends State<PiTransferView> {
+  bool _oneWayTransfer = false;
+  List<String> _targetKeys = <String>['qr', 'tour'];
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        const PiText('fl_pi_transfer', variant: PiTextVariant.h1),
+        const SizedBox(height: PiSpacing.sm),
+        const PiText(
+          'Dual-list item transfer selector with independent search filters, indeterminate select-all, one-way removal mode, and responsive stacking.',
+          tone: PiTextTone.secondary,
         ),
         const SizedBox(height: PiSpacing.xl),
         PiCard(
@@ -311,21 +405,19 @@ class _PiOtpRateTransferViewState extends State<PiOtpRateTransferView> {
   }
 }
 
-/// Showcase view for `fl_pi_qr` and `fl_pi_watermark`.
-class PiQrWatermarkView extends StatefulWidget {
-  const PiQrWatermarkView({super.key});
+/// Dedicated showcase view for `fl_pi_qr`.
+class PiQrView extends StatefulWidget {
+  const PiQrView({super.key});
 
   @override
-  State<PiQrWatermarkView> createState() => _PiQrWatermarkViewState();
+  State<PiQrView> createState() => _PiQrViewState();
 }
 
-class _PiQrWatermarkViewState extends State<PiQrWatermarkView> {
+class _PiQrViewState extends State<PiQrView> {
   String _qrValue = 'https://fl-pi.dev/design-system';
   PiQrErrorCorrection _ecc = PiQrErrorCorrection.medium;
   PiQrStatus _qrStatus = PiQrStatus.active;
   bool _showQrBadge = true;
-  double _wmAngle = -22;
-  double _wmOpacity = 0.16;
 
   @override
   Widget build(BuildContext context) {
@@ -334,15 +426,15 @@ class _PiQrWatermarkViewState extends State<PiQrWatermarkView> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        const PiText('QR & Watermark', variant: PiTextVariant.h1),
+        const PiText('fl_pi_qr', variant: PiTextVariant.h1),
         const SizedBox(height: PiSpacing.sm),
         const PiText(
-          'Deterministic ISO/IEC 18004 QR matrix renderer (Modern rounded vs Pixel square modules) and diagonal tiled watermark overlay.',
+          'Deterministic ISO/IEC 18004 QR matrix renderer using CustomPainter (rounded modules in Modern, crisp square modules in Pixel) with ECC levels and status overlays.',
           tone: PiTextTone.secondary,
         ),
         const SizedBox(height: PiSpacing.xl),
         PiCard(
-          title: 'PiQr (Pure-Flutter CustomPainter)',
+          title: 'PiQr',
           extra: PiBadge(
             label: theme.isPixel ? 'Square Modules' : 'Rounded Modules',
             variant: PiBadgeVariant.primary,
@@ -437,6 +529,36 @@ class _PiQrWatermarkViewState extends State<PiQrWatermarkView> {
             ],
           ),
         ),
+      ],
+    );
+  }
+}
+
+/// Dedicated showcase view for `fl_pi_watermark`.
+class PiWatermarkView extends StatefulWidget {
+  const PiWatermarkView({super.key});
+
+  @override
+  State<PiWatermarkView> createState() => _PiWatermarkViewState();
+}
+
+class _PiWatermarkViewState extends State<PiWatermarkView> {
+  double _wmAngle = -22;
+  double _wmOpacity = 0.16;
+
+  @override
+  Widget build(BuildContext context) {
+    final PiTheme theme = context.piTheme;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        const PiText('fl_pi_watermark', variant: PiTextVariant.h1),
+        const SizedBox(height: PiSpacing.sm),
+        const PiText(
+          'Click-through diagonal repeating watermark overlay using CustomPainter with theme-aware ink color, angle, and opacity controls.',
+          tone: PiTextTone.secondary,
+        ),
         const SizedBox(height: PiSpacing.xl),
         PiCard(
           title: 'PiWatermark',
@@ -473,42 +595,48 @@ class _PiQrWatermarkViewState extends State<PiQrWatermarkView> {
                 ],
               ),
               const SizedBox(height: PiSpacing.md),
-              PiWatermark(
-                lines: const <String>['fl-pi Design System', 'CONFIDENTIAL'],
-                angleDegrees: _wmAngle,
-                opacity: _wmOpacity,
-                child: Container(
-                  height: 200,
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    color: theme.colors.bgSubtle,
-                    borderRadius: BorderRadius.circular(theme.radii.md),
-                    border: Border.all(
-                      color: theme.colors.border,
-                      width: theme.borders.thin,
+              ClipRRect(
+                borderRadius: BorderRadius.circular(theme.radii.md),
+                child: PiWatermark(
+                  lines: const <String>['fl-pi Design System', 'CONFIDENTIAL'],
+                  angleDegrees: _wmAngle,
+                  opacity: _wmOpacity,
+                  child: Container(
+                    width: double.infinity,
+                    height: 200,
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: theme.colors.bgSubtle,
+                      borderRadius: BorderRadius.circular(theme.radii.md),
+                      border: Border.all(
+                        color: theme.colors.border,
+                        width: theme.borders.thin,
+                      ),
                     ),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: <Widget>[
-                      const PiText(
-                        'Protected Specification Document',
-                        variant: PiTextVariant.h3,
-                      ),
-                      const SizedBox(height: 8),
-                      const PiText(
-                        'The diagonal multi-line watermark renders via CustomPainter inside IgnorePointer so interactive controls underneath stay clickable.',
-                        tone: PiTextTone.secondary,
-                      ),
-                      const SizedBox(height: 12),
-                      PiButton(
-                        label: 'Verify Click-Through',
-                        size: PiButtonSize.sm,
-                        onPressed: () =>
-                            PiToast.info(context, 'Watermark did not block tap'),
-                      ),
-                    ],
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: <Widget>[
+                        const PiText(
+                          'Protected Specification Document',
+                          variant: PiTextVariant.h3,
+                        ),
+                        const SizedBox(height: 8),
+                        const PiText(
+                          'The diagonal multi-line watermark renders via CustomPainter inside IgnorePointer so interactive controls underneath stay clickable.',
+                          tone: PiTextTone.secondary,
+                        ),
+                        const SizedBox(height: 12),
+                        PiButton(
+                          label: 'Verify Click-Through',
+                          size: PiButtonSize.sm,
+                          onPressed: () => PiToast.info(
+                            context,
+                            'Watermark did not block tap',
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -520,7 +648,7 @@ class _PiQrWatermarkViewState extends State<PiQrWatermarkView> {
   }
 }
 
-/// Showcase view for `fl_pi_calculator`.
+/// Dedicated showcase view for `fl_pi_calculator`.
 class PiCalculatorView extends StatelessWidget {
   const PiCalculatorView({super.key});
 
@@ -529,10 +657,10 @@ class PiCalculatorView extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        const PiText('Calculator', variant: PiTextVariant.h1),
+        const PiText('fl_pi_calculator', variant: PiTextVariant.h1),
         const SizedBox(height: PiSpacing.sm),
         const PiText(
-          'Standard and scientific calculator (fl_pi_calculator) powered by a safe recursive-descent parser with divide-by-zero handling, history strip, and numpad shortcuts.',
+          'Standard and scientific calculator powered by a safe recursive-descent parser with divide-by-zero handling, history strip, and keyboard shortcuts.',
           tone: PiTextTone.secondary,
         ),
         const SizedBox(height: PiSpacing.xl),
@@ -551,15 +679,15 @@ class PiCalculatorView extends StatelessWidget {
   }
 }
 
-/// Showcase view for `fl_pi_calendar` and `fl_pi_schedule`.
-class PiCalendarScheduleView extends StatefulWidget {
-  const PiCalendarScheduleView({super.key});
+/// Dedicated showcase view for `fl_pi_calendar`.
+class PiCalendarView extends StatefulWidget {
+  const PiCalendarView({super.key});
 
   @override
-  State<PiCalendarScheduleView> createState() => _PiCalendarScheduleViewState();
+  State<PiCalendarView> createState() => _PiCalendarViewState();
 }
 
-class _PiCalendarScheduleViewState extends State<PiCalendarScheduleView> {
+class _PiCalendarViewState extends State<PiCalendarView> {
   PiCalendarSelectionMode _calMode = PiCalendarSelectionMode.range;
   bool _disableWeekends = false;
   DateTime _selectedDate = DateTime.now();
@@ -567,42 +695,6 @@ class _PiCalendarScheduleViewState extends State<PiCalendarScheduleView> {
     start: DateTime.now(),
     end: DateTime.now().add(const Duration(days: 4)),
   );
-  String _scheduleFeedback = 'Tap any event or hourly slot';
-
-  List<PiScheduleEvent> _sampleEvents() {
-    final DateTime now = DateTime.now();
-    final DateTime d = DateTime(now.year, now.month, now.day);
-    return <PiScheduleEvent>[
-      PiScheduleEvent(
-        id: '1',
-        title: 'Design System Standup',
-        start: DateTime(d.year, d.month, d.day, 9, 0),
-        end: DateTime(d.year, d.month, d.day, 10, 0),
-        tone: PiScheduleEventTone.primary,
-      ),
-      PiScheduleEvent(
-        id: '2',
-        title: 'Pixel Preset QA (Overlap)',
-        start: DateTime(d.year, d.month, d.day, 9, 30),
-        end: DateTime(d.year, d.month, d.day, 11, 0),
-        tone: PiScheduleEventTone.warning,
-      ),
-      PiScheduleEvent(
-        id: '3',
-        title: 'Release Sync',
-        start: DateTime(d.year, d.month, d.day, 13, 0),
-        end: DateTime(d.year, d.month, d.day, 14, 30),
-        tone: PiScheduleEventTone.success,
-      ),
-      PiScheduleEvent(
-        id: '4',
-        title: 'Geo Reform Review',
-        start: DateTime(d.year, d.month, d.day + 1, 10, 0),
-        end: DateTime(d.year, d.month, d.day + 1, 12, 0),
-        tone: PiScheduleEventTone.info,
-      ),
-    ];
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -613,10 +705,10 @@ class _PiCalendarScheduleViewState extends State<PiCalendarScheduleView> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        const PiText('Calendar & Schedule', variant: PiTextVariant.h1),
+        const PiText('fl_pi_calendar', variant: PiTextVariant.h1),
         const SizedBox(height: PiSpacing.sm),
         const PiText(
-          'Month/year calendar & date-range picker (fl_pi_calendar) and overlapping day/week schedule grid (fl_pi_schedule).',
+          'Month/year calendar and date-range picker with disabled dates, Today shortcut, DST-safe grids, and keyboard navigation.',
           tone: PiTextTone.secondary,
         ),
         const SizedBox(height: PiSpacing.xl),
@@ -672,6 +764,83 @@ class _PiCalendarScheduleViewState extends State<PiCalendarScheduleView> {
             ],
           ),
         ),
+      ],
+    );
+  }
+}
+
+/// Dedicated showcase view for `fl_pi_schedule`.
+class PiScheduleDocsView extends StatefulWidget {
+  const PiScheduleDocsView({super.key});
+
+  @override
+  State<PiScheduleDocsView> createState() => _PiScheduleDocsViewState();
+}
+
+class _PiScheduleDocsViewState extends State<PiScheduleDocsView> {
+  String _scheduleFeedback = 'Tap any event or hourly slot';
+
+  List<PiScheduleEvent> _sampleEvents() {
+    final DateTime now = DateTime.now();
+    final DateTime d = DateTime(now.year, now.month, now.day);
+    return <PiScheduleEvent>[
+      PiScheduleEvent(
+        id: '0',
+        title: 'Design System Sprint',
+        start: DateTime(d.year, d.month, d.day),
+        end: DateTime(d.year, d.month, d.day, 23, 59),
+        allDay: true,
+        category: 'Milestone',
+        tone: PiScheduleEventTone.info,
+      ),
+      PiScheduleEvent(
+        id: '1',
+        title: 'Design System Standup',
+        start: DateTime(d.year, d.month, d.day, 9, 0),
+        end: DateTime(d.year, d.month, d.day, 10, 0),
+        description: 'Daily cross-platform parity sync',
+        category: 'Sync',
+        tone: PiScheduleEventTone.primary,
+      ),
+      PiScheduleEvent(
+        id: '2',
+        title: 'Pixel Preset QA (Overlap)',
+        start: DateTime(d.year, d.month, d.day, 9, 30),
+        end: DateTime(d.year, d.month, d.day, 11, 0),
+        description: 'Verify 2px borders & dark contrast',
+        category: 'QA',
+        tone: PiScheduleEventTone.warning,
+      ),
+      PiScheduleEvent(
+        id: '3',
+        title: 'Release Sync',
+        start: DateTime(d.year, d.month, d.day, 13, 0),
+        end: DateTime(d.year, d.month, d.day, 14, 30),
+        category: 'Release',
+        tone: PiScheduleEventTone.success,
+      ),
+      PiScheduleEvent(
+        id: '4',
+        title: 'Geo Reform Review',
+        start: DateTime(d.year, d.month, d.day + 1, 10, 0),
+        end: DateTime(d.year, d.month, d.day + 1, 12, 0),
+        category: 'Geo',
+        tone: PiScheduleEventTone.info,
+      ),
+    ];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        const PiText('fl_pi_schedule', variant: PiTextVariant.h1),
+        const SizedBox(height: PiSpacing.sm),
+        const PiText(
+          'Multi-view event scheduler supporting Day, Week, Month, and Agenda layouts with all-day strips, overlapping column packing, and live current-time line.',
+          tone: PiTextTone.secondary,
+        ),
         const SizedBox(height: PiSpacing.xl),
         PiCard(
           title: 'PiSchedule',
@@ -682,8 +851,9 @@ class _PiCalendarScheduleViewState extends State<PiCalendarScheduleView> {
           body: PiSchedule(
             events: _sampleEvents(),
             onEventTap: (PiScheduleEvent ev) => setState(
-              () => _scheduleFeedback =
-                  'Event: ${ev.title} (${piFormatScheduleRange(ev.start, ev.end)})',
+              () => _scheduleFeedback = ev.allDay
+                  ? 'All-day: ${ev.title}'
+                  : 'Event: ${ev.title} (${piFormatScheduleRange(ev.start, ev.end)})',
             ),
             onSlotTap: (DateTime slot) => setState(
               () => _scheduleFeedback =
@@ -696,7 +866,7 @@ class _PiCalendarScheduleViewState extends State<PiCalendarScheduleView> {
   }
 }
 
-/// Showcase view for `fl_pi_editor`.
+/// Dedicated showcase view for `fl_pi_editor`.
 class PiEditorView extends StatelessWidget {
   const PiEditorView({super.key});
 
@@ -705,10 +875,10 @@ class PiEditorView extends StatelessWidget {
     return const Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        PiText('Rich Text Editor', variant: PiTextVariant.h1),
+        PiText('fl_pi_editor', variant: PiTextVariant.h1),
         SizedBox(height: PiSpacing.sm),
         PiText(
-          'Formatting toolbar (bold, italic, underline, strike, headings, lists, blockquote, code block, safe http/https link validator) with live HTML & Block output.',
+          'Rich text editor with formatting toolbar (bold, italic, underline, strike, headings, lists, blockquote, code block, safe http/https link validator) and live HTML/Block output.',
           tone: PiTextTone.secondary,
         ),
         SizedBox(height: PiSpacing.xl),

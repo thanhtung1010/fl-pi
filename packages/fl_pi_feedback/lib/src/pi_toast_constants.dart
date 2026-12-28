@@ -4,13 +4,16 @@ enum PiToastType {
   success,
   warning,
   danger,
+  loading,
 }
 
 /// Viewport corner/edge placement for toast and notification stacks.
 enum PiToastPlacement {
   top,
+  topLeft,
   topRight,
   bottom,
+  bottomLeft,
   bottomRight,
 }
 

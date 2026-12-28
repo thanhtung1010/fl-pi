@@ -143,25 +143,28 @@ class PiTimeline extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 2,
-                    crossAxisAlignment: WrapCrossAlignment.center,
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.baseline,
+                    textBaseline: TextBaseline.alphabetic,
                     children: <Widget>[
-                      Text(
-                        item.title,
-                        style: theme.typography.body.copyWith(
-                          fontWeight: FontWeight.w600,
-                          color: colors.text,
+                      Expanded(
+                        child: Text(
+                          item.title,
+                          style: theme.typography.body.copyWith(
+                            fontWeight: FontWeight.w600,
+                            color: colors.text,
+                          ),
                         ),
                       ),
-                      if (item.timestamp != null)
+                      if (item.timestamp != null) ...<Widget>[
+                        const SizedBox(width: 8),
                         Text(
                           item.timestamp!,
                           style: theme.typography.caption.copyWith(
                             color: colors.textMuted,
                           ),
                         ),
+                      ],
                     ],
                   ),
                   if (item.description != null &&

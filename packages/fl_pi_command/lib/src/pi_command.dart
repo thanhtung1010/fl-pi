@@ -14,6 +14,7 @@ class PiCommandPalette extends StatefulWidget {
     super.key,
     required this.items,
     this.onSelect,
+    this.onSearchChanged,
     this.onDismiss,
     this.placeholder = PiCommandConstants.defaultPlaceholder,
     this.emptyText = PiCommandConstants.defaultEmptyText,
@@ -23,6 +24,7 @@ class PiCommandPalette extends StatefulWidget {
 
   final List<PiCommandItem> items;
   final ValueChanged<PiCommandItem>? onSelect;
+  final ValueChanged<String>? onSearchChanged;
   final VoidCallback? onDismiss;
   final String placeholder;
   final String emptyText;
@@ -59,11 +61,36 @@ class _PiCommandPaletteState extends State<PiCommandPalette> {
   }
 
   @override
+  void didUpdateWidget(PiCommandPalette oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.items != widget.items) {
+      final List<PiCommandItem> filtered =
+          piFilterCommandItems(widget.items, _query);
+      if (_activeIndex >= filtered.length ||
+          (_activeIndex >= 0 && filtered[_activeIndex].disabled)) {
+        _activeIndex = _firstEnabledIndex(filtered);
+      }
+    }
+  }
+
+  @override
   void dispose() {
     _searchController.dispose();
     _searchFocusNode.dispose();
     _scrollController.dispose();
     super.dispose();
+  }
+
+  void _scrollActiveIntoView(int index) {
+    if (!_scrollController.hasClients || index < 0) {
+      return;
+    }
+    const double estimatedRowHeight = 46;
+    final double targetOffset = (index * estimatedRowHeight).clamp(
+      0.0,
+      _scrollController.position.maxScrollExtent,
+    );
+    _scrollController.jumpTo(targetOffset);
   }
 
   int _firstEnabledIndex(List<PiCommandItem> list) {
@@ -88,6 +115,7 @@ class _PiCommandPaletteState extends State<PiCommandPalette> {
       final int idx = raw < 0 ? raw + len : raw;
       if (!filtered[idx].disabled) {
         setState(() => _activeIndex = idx);
+        _scrollActiveIntoView(idx);
         return;
       }
     }
@@ -103,6 +131,7 @@ class _PiCommandPaletteState extends State<PiCommandPalette> {
     for (final int idx in indices) {
       if (!filtered[idx].disabled) {
         setState(() => _activeIndex = idx);
+        _scrollActiveIntoView(idx);
         return;
       }
     }
@@ -120,7 +149,7 @@ class _PiCommandPaletteState extends State<PiCommandPalette> {
     List<PiCommandItem> filtered,
     KeyEvent event,
   ) {
-    if (event is! KeyDownEvent) {
+    if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
       return KeyEventResult.ignored;
     }
     if (event.logicalKey == LogicalKeyboardKey.escape) {
@@ -169,9 +198,10 @@ class _PiCommandPaletteState extends State<PiCommandPalette> {
         <String, List<({PiCommandItem item, int flatIndex})>>{};
     for (int i = 0; i < filtered.length; i++) {
       final PiCommandItem item = filtered[i];
-      final String groupName = (item.group != null && item.group!.isNotEmpty)
-          ? item.group!
-          : PiCommandConstants.defaultGroupKey;
+      final String groupName =
+          (item.group != null && item.group!.trim().isNotEmpty)
+              ? item.group!.trim()
+              : '';
       grouped
           .putIfAbsent(
             groupName,
@@ -224,6 +254,7 @@ class _PiCommandPaletteState extends State<PiCommandPalette> {
                               _query = value;
                               _activeIndex = _firstEnabledIndex(next);
                             });
+                            widget.onSearchChanged?.call(value);
                           },
                         ),
                       ),
@@ -269,23 +300,24 @@ class _PiCommandPaletteState extends State<PiCommandPalette> {
                                   String,
                                   List<({PiCommandItem item, int flatIndex})>>
                                   entry in grouped.entries) ...<Widget>[
-                                Padding(
-                                  padding: const EdgeInsets.fromLTRB(
-                                    10,
-                                    8,
-                                    10,
-                                    4,
-                                  ),
-                                  child: Text(
-                                    entry.key.toUpperCase(),
-                                    style: theme.typography.caption.copyWith(
-                                      fontSize: 10.5,
-                                      fontWeight: FontWeight.w700,
-                                      letterSpacing: 0.5,
-                                      color: c.textMuted,
+                                if (entry.key.isNotEmpty)
+                                  Padding(
+                                    padding: const EdgeInsets.fromLTRB(
+                                      10,
+                                      8,
+                                      10,
+                                      4,
+                                    ),
+                                    child: Text(
+                                      entry.key.toUpperCase(),
+                                      style: theme.typography.caption.copyWith(
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.w700,
+                                        letterSpacing: 0.5,
+                                        color: c.textMuted,
+                                      ),
                                     ),
                                   ),
-                                ),
                                 for (final ({
                                   PiCommandItem item,
                                   int flatIndex
@@ -466,6 +498,8 @@ class _PiCommandPaletteState extends State<PiCommandPalette> {
 Future<PiCommandItem?> showPiCommandPalette({
   required BuildContext context,
   required List<PiCommandItem> items,
+  ValueChanged<PiCommandItem>? onSelect,
+  ValueChanged<String>? onSearchChanged,
   String placeholder = PiCommandConstants.defaultPlaceholder,
   String emptyText = PiCommandConstants.defaultEmptyText,
   String initialQuery = '',
@@ -505,8 +539,10 @@ Future<PiCommandItem?> showPiCommandPalette({
                     placeholder: placeholder,
                     emptyText: emptyText,
                     initialQuery: initialQuery,
+                    onSearchChanged: onSearchChanged,
                     onDismiss: () => Navigator.of(routeContext).maybePop(),
                     onSelect: (PiCommandItem item) {
+                      onSelect?.call(item);
                       if (closeOnSelect) {
                         Navigator.of(routeContext).pop(item);
                       }
@@ -524,10 +560,8 @@ Future<PiCommandItem?> showPiCommandPalette({
         Animation<double> secondaryAnimation,
         Widget child,
       ) {
-        final Animation<double> curved = CurvedAnimation(
-          parent: animation,
-          curve: motion.easeOut,
-          reverseCurve: motion.easeInOut,
+        final Animation<double> curved = animation.drive(
+          CurveTween(curve: motion.easeOut),
         );
         return FadeTransition(
           opacity: curved,

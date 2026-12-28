@@ -22,6 +22,9 @@ class _PiDataEntryViewState extends State<PiDataEntryView> {
   bool _switchLoading = false;
   double _singleSlider = 64;
   (double, double) _rangeSlider = (20, 75);
+  double? _vndAmount = 1250000;
+  double? _usdAmount = 499.95;
+  double? _eurAmount = 1280.50;
 
   @override
   Widget build(BuildContext context) {
@@ -89,6 +92,63 @@ class _PiDataEntryViewState extends State<PiDataEntryView> {
                 showCount: true,
                 maxLength: 240,
                 hintText: 'Expands automatically as you add lines.',
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: PiSpacing.xl),
+        PiCard(
+          title: 'PiCurrencyInput & PiCurrencyFormatter',
+          extra: PiBadge(
+            label: const PiCurrencyFormatter(
+              currency: 'VND',
+              notation: PiCurrencyNotation.compact,
+            ).format(_vndAmount),
+            variant: PiBadgeVariant.primary,
+          ),
+          body: Wrap(
+            spacing: 16,
+            runSpacing: 16,
+            children: <Widget>[
+              SizedBox(
+                width: 260,
+                child: PiCurrencyInput(
+                  label: 'VND (Format on Input)',
+                  currency: 'VND',
+                  value: _vndAmount,
+                  allowNegative: false,
+                  allowClear: true,
+                  hintText:
+                      'Parsed: ${_vndAmount?.toStringAsFixed(0) ?? 'null'}',
+                  onChanged: (double? v) => setState(() => _vndAmount = v),
+                ),
+              ),
+              SizedBox(
+                width: 260,
+                child: PiCurrencyInput(
+                  label: 'USD (Format on Blur)',
+                  currency: 'USD',
+                  formatOn: PiCurrencyFormatOn.blur,
+                  value: _usdAmount,
+                  min: 0,
+                  max: 100000,
+                  allowClear: true,
+                  hintText:
+                      'Compact: ${const PiCurrencyFormatter(currency: 'USD', notation: PiCurrencyNotation.compact).format(_usdAmount)}',
+                  onChanged: (double? v) => setState(() => _usdAmount = v),
+                ),
+              ),
+              SizedBox(
+                width: 260,
+                child: PiCurrencyInput(
+                  label: 'EUR (de-DE Separators)',
+                  currency: 'EUR',
+                  value: _eurAmount,
+                  allowClear: true,
+                  hintText:
+                      'Formatted: ${const PiCurrencyFormatter(currency: 'EUR', display: PiCurrencyDisplay.code).format(_eurAmount)}',
+                  onChanged: (double? v) => setState(() => _eurAmount = v),
+                ),
               ),
             ],
           ),

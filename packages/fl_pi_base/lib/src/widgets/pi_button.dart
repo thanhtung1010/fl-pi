@@ -11,6 +11,8 @@ enum PiButtonVariant {
   outline,
   ghost,
   danger,
+  dashed,
+  link,
 }
 
 /// Control sizes for [PiButton], scaled by active [PiDensity].
@@ -41,6 +43,8 @@ class PiButton extends StatefulWidget {
     this.variant = PiButtonVariant.primary,
     this.size = PiButtonSize.md,
     this.shape = PiButtonShape.standard,
+    this.danger = false,
+    this.ghost = false,
     this.loading = false,
     this.disabled = false,
     this.expanded = false,
@@ -60,6 +64,8 @@ class PiButton extends StatefulWidget {
   final PiButtonVariant variant;
   final PiButtonSize size;
   final PiButtonShape shape;
+  final bool danger;
+  final bool ghost;
   final bool loading;
   final bool disabled;
   final bool expanded;
@@ -167,19 +173,23 @@ class _PiButtonState extends State<PiButton> {
         theme.isPixel ? 0 : theme.radii.full,
     };
 
+    final bool isDanger = widget.danger || widget.variant == PiButtonVariant.danger;
+    final bool isGhost = widget.ghost || widget.variant == PiButtonVariant.ghost;
+    final bool isLink = widget.variant == PiButtonVariant.link;
+    final bool isDashed = widget.variant == PiButtonVariant.dashed;
+
     final List<BoxShadow> boxShadows;
     if (theme.isPixel) {
-      boxShadows = !isDisabled &&
-              !_isPressed &&
-              widget.variant != PiButtonVariant.ghost
+      boxShadows = !isDisabled && !isGhost && !isLink && !_isPressed
           ? theme.shadows.sm
           : const <BoxShadow>[];
     } else {
       boxShadows = !isDisabled &&
               _isHovered &&
               !_isPressed &&
-              (widget.variant == PiButtonVariant.primary ||
-                  widget.variant == PiButtonVariant.danger)
+              !isGhost &&
+              !isLink &&
+              (widget.variant == PiButtonVariant.primary || isDanger)
           ? theme.shadows.sm
           : const <BoxShadow>[];
     }
@@ -216,6 +226,10 @@ class _PiButtonState extends State<PiButton> {
                 height: 1.2,
                 fontWeight: FontWeight.w600,
                 color: visuals.foreground,
+                decoration: isLink && (_isHovered || _isFocused) && !isDisabled
+                    ? TextDecoration.underline
+                    : TextDecoration.none,
+                decorationColor: visuals.foreground,
               ),
               textHeightBehavior: piNormalizedTextHeightBehavior,
               maxLines: 1,
@@ -254,10 +268,12 @@ class _PiButtonState extends State<PiButton> {
       decoration: BoxDecoration(
         color: visuals.background,
         borderRadius: borderRadius,
-        border: Border.all(
-          color: visuals.border,
-          width: theme.borders.thin,
-        ),
+        border: isDashed
+            ? null
+            : Border.all(
+                color: visuals.border,
+                width: theme.borders.thin,
+              ),
         boxShadow: boxShadows,
       ),
       child: Opacity(
@@ -265,6 +281,17 @@ class _PiButtonState extends State<PiButton> {
         child: content,
       ),
     );
+
+    if (isDashed) {
+      buttonBody = CustomPaint(
+        foregroundPainter: _PiDashedBorderPainter(
+          color: visuals.border,
+          strokeWidth: theme.borders.thin,
+          radius: resolvedRadius,
+        ),
+        child: buttonBody,
+      );
+    }
 
     if (theme.isPixel) {
       buttonBody = TweenAnimationBuilder<Offset>(
@@ -379,9 +406,15 @@ class _PiButtonState extends State<PiButton> {
   }) {
     final PiColorPalette c = theme.colors;
     final Color transparent = c.surface.withValues(alpha: 0);
+    final bool isDanger = widget.danger || widget.variant == PiButtonVariant.danger;
+    final bool isGhostModifier = widget.ghost;
+
+    Color contrastOn(Color bg) =>
+        bg.computeLuminance() > 0.35 ? c.bg : c.primaryFg;
 
     if (isDisabled) {
-      if (widget.variant == PiButtonVariant.ghost) {
+      if (widget.variant == PiButtonVariant.ghost ||
+          widget.variant == PiButtonVariant.link) {
         return _PiButtonVisuals(
           background: transparent,
           border: transparent,
@@ -389,9 +422,65 @@ class _PiButtonState extends State<PiButton> {
         );
       }
       return _PiButtonVisuals(
-        background: c.bgDisabled,
+        background: isGhostModifier ? transparent : c.bgDisabled,
         border: c.border,
         foreground: c.textDisabled,
+      );
+    }
+
+    if (widget.variant == PiButtonVariant.link) {
+      final Color fg = isDanger
+          ? (isPressed ? c.errorActive : (isHovered ? c.errorHover : c.error))
+          : (isPressed
+              ? c.primaryActive
+              : (isHovered ? c.primaryHover : c.primary));
+      return _PiButtonVisuals(
+        background: transparent,
+        border: transparent,
+        foreground: fg,
+      );
+    }
+
+    if (isDanger) {
+      if (widget.variant == PiButtonVariant.ghost) {
+        return _PiButtonVisuals(
+          background: isPressed
+              ? c.errorBg
+              : (isHovered ? c.errorBg.withValues(alpha: 0.7) : transparent),
+          border: transparent,
+          foreground: isPressed ? c.errorActive : c.error,
+        );
+      }
+      if (widget.variant == PiButtonVariant.outline ||
+          widget.variant == PiButtonVariant.dashed ||
+          isGhostModifier) {
+        return _PiButtonVisuals(
+          background: isPressed
+              ? c.errorBg
+              : (isHovered
+                  ? c.errorBg.withValues(alpha: 0.65)
+                  : (isGhostModifier ? transparent : c.surface)),
+          border: isPressed ? c.errorActive : c.error,
+          foreground: isPressed ? c.errorActive : c.error,
+        );
+      }
+      final Color bg = isPressed
+          ? c.errorActive
+          : (isHovered ? c.errorHover : c.error);
+      return _PiButtonVisuals(
+        background: bg,
+        border: bg,
+        foreground: contrastOn(bg),
+      );
+    }
+
+    if (isGhostModifier && widget.variant == PiButtonVariant.primary) {
+      return _PiButtonVisuals(
+        background: isPressed
+            ? c.primarySubtle
+            : (isHovered ? c.primarySubtle.withValues(alpha: 0.6) : transparent),
+        border: isPressed ? c.primaryActive : c.primary,
+        foreground: isPressed ? c.primaryActive : c.primary,
       );
     }
 
@@ -414,10 +503,12 @@ class _PiButtonState extends State<PiButton> {
               : (isHovered ? c.borderHover : c.sweetBorder),
           foreground: c.onSweet,
         ),
-      PiButtonVariant.outline => _PiButtonVisuals(
+      PiButtonVariant.outline || PiButtonVariant.dashed => _PiButtonVisuals(
           background: isPressed
               ? c.bgPressed
-              : (isHovered ? c.surfaceHover : c.surface),
+              : (isHovered
+                  ? c.surfaceHover
+                  : (isGhostModifier ? transparent : c.surface)),
           border: isHovered || isPressed ? c.borderHover : c.borderStrong,
           foreground: isHovered || isPressed ? c.highlight : c.text,
         ),
@@ -429,15 +520,61 @@ class _PiButtonState extends State<PiButton> {
           foreground: isHovered || isPressed ? c.highlight : c.text,
         ),
       PiButtonVariant.danger => _PiButtonVisuals(
-          background: isPressed
-              ? c.errorActive
-              : (isHovered ? c.errorHover : c.error),
-          border: isPressed
-              ? c.errorActive
-              : (isHovered ? c.errorHover : c.error),
-          foreground: c.primaryFg,
+          background: c.error,
+          border: c.error,
+          foreground: contrastOn(c.error),
+        ),
+      PiButtonVariant.link => _PiButtonVisuals(
+          background: transparent,
+          border: transparent,
+          foreground: c.primary,
         ),
     };
+  }
+}
+
+class _PiDashedBorderPainter extends CustomPainter {
+  const _PiDashedBorderPainter({
+    required this.color,
+    required this.strokeWidth,
+    required this.radius,
+  });
+
+  final Color color;
+  final double strokeWidth;
+  final double radius;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final Paint paint = Paint()
+      ..color = color
+      ..strokeWidth = strokeWidth
+      ..style = PaintingStyle.stroke;
+
+    final Rect rect = Offset.zero & size;
+    final RRect rrect = RRect.fromRectAndRadius(
+      rect.deflate(strokeWidth / 2),
+      Radius.circular(radius),
+    );
+    final Path path = Path()..addRRect(rrect);
+
+    const double dashLength = 5;
+    const double gapLength = 3;
+    for (final metric in path.computeMetrics()) {
+      double distance = 0;
+      while (distance < metric.length) {
+        final double next = (distance + dashLength).clamp(0, metric.length);
+        canvas.drawPath(metric.extractPath(distance, next), paint);
+        distance += dashLength + gapLength;
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_PiDashedBorderPainter oldDelegate) {
+    return oldDelegate.color != color ||
+        oldDelegate.strokeWidth != strokeWidth ||
+        oldDelegate.radius != radius;
   }
 }
 

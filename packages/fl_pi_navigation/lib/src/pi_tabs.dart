@@ -46,6 +46,7 @@ class PiTabs extends StatefulWidget {
     required this.onChanged,
     this.variant = PiTabsVariant.underline,
     this.size = PiTabsSize.md,
+    this.orientation = Axis.horizontal,
     this.contentPadding,
   });
 
@@ -54,6 +55,7 @@ class PiTabs extends StatefulWidget {
   final ValueChanged<String> onChanged;
   final PiTabsVariant variant;
   final PiTabsSize size;
+  final Axis orientation;
   final EdgeInsetsGeometry? contentPadding;
 
   @override
@@ -206,11 +208,15 @@ class _PiTabsState extends State<PiTabs> {
     if (event is! KeyDownEvent) {
       return KeyEventResult.ignored;
     }
-    if (event.logicalKey == LogicalKeyboardKey.arrowRight) {
+    if (event.logicalKey == LogicalKeyboardKey.arrowRight ||
+        (widget.orientation == Axis.vertical &&
+            event.logicalKey == LogicalKeyboardKey.arrowDown)) {
       _moveSelection(index, 1);
       return KeyEventResult.handled;
     }
-    if (event.logicalKey == LogicalKeyboardKey.arrowLeft) {
+    if (event.logicalKey == LogicalKeyboardKey.arrowLeft ||
+        (widget.orientation == Axis.vertical &&
+            event.logicalKey == LogicalKeyboardKey.arrowUp)) {
       _moveSelection(index, -1);
       return KeyEventResult.handled;
     }
@@ -370,6 +376,69 @@ class _PiTabsState extends State<PiTabs> {
             ),
             child: tabRow,
           );
+
+    if (widget.orientation == Axis.vertical) {
+      final Widget verticalRail = Container(
+        decoration: isPill
+            ? BoxDecoration(
+                color: c.bgSubtle,
+                borderRadius: BorderRadius.circular(theme.radii.md),
+                border: Border.all(
+                  color: c.border,
+                  width: theme.borders.thin,
+                ),
+              )
+            : BoxDecoration(
+                border: Border(
+                  right: BorderSide(
+                    color: c.border,
+                    width: theme.borders.thin,
+                  ),
+                ),
+              ),
+        padding: isPill ? const EdgeInsets.all(pillInset) : EdgeInsets.zero,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            for (int i = 0; i < widget.items.length; i++)
+              _buildTab(
+                context: context,
+                theme: theme,
+                item: widget.items[i],
+                index: i,
+                tabHeight: tabHeight,
+                hPad: hPad,
+                fontSize: fontSize,
+                hasMeasuredIndicator: false,
+              ),
+          ],
+        ),
+      );
+
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          IntrinsicWidth(child: verticalRail),
+          if (activeTab?.content != null)
+            Expanded(
+              child: Padding(
+                padding: widget.contentPadding ??
+                    EdgeInsets.only(left: theme.spacing(4)),
+                child: AnimatedSwitcher(
+                  duration: motion.normal,
+                  switchInCurve: motion.easeOut,
+                  switchOutCurve: motion.easeInOut,
+                  child: KeyedSubtree(
+                    key: ValueKey<String>(activeTab!.id),
+                    child: activeTab.content!,
+                  ),
+                ),
+              ),
+            ),
+        ],
+      );
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -531,15 +600,25 @@ class _PiTabsState extends State<PiTabs> {
                   ),
                 ),
                 if (!isPill && isActive && !hasMeasuredIndicator)
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    child: Container(
-                      height: 2,
-                      color: c.primary,
-                    ),
-                  ),
+                  widget.orientation == Axis.vertical
+                      ? Positioned(
+                          top: 0,
+                          bottom: 0,
+                          right: 0,
+                          child: Container(
+                            width: 2,
+                            color: c.primary,
+                          ),
+                        )
+                      : Positioned(
+                          left: 0,
+                          right: 0,
+                          bottom: 0,
+                          child: Container(
+                            height: 2,
+                            color: c.primary,
+                          ),
+                        ),
               ],
             ),
           ),

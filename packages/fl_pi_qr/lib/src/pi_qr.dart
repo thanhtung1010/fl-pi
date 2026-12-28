@@ -24,6 +24,10 @@ class PiQr extends StatelessWidget {
     this.bordered = true,
     this.status = PiQrStatus.active,
     this.onRefresh,
+    this.expiredText = 'QR code expired',
+    this.refreshText = 'Refresh',
+    this.scannedText = 'Scanned',
+    this.loadingText = 'Generating',
     this.semanticLabel = 'QR code',
   });
 
@@ -37,6 +41,10 @@ class PiQr extends StatelessWidget {
   final bool bordered;
   final PiQrStatus status;
   final VoidCallback? onRefresh;
+  final String expiredText;
+  final String refreshText;
+  final String scannedText;
+  final String loadingText;
   final String semanticLabel;
 
   @override
@@ -67,6 +75,8 @@ class PiQr extends StatelessWidget {
           Positioned.fill(
             child: CustomPaint(
               painter: _PiQrPainter(
+                value: value,
+                errorCorrection: effectiveEcc,
                 matrix: matrix,
                 quietZone: math.max(0, quietZone),
                 foreground: fg,
@@ -133,7 +143,8 @@ class PiQr extends StatelessWidget {
   Widget _buildStatusOverlay(PiTheme theme) {
     final PiColorPalette c = theme.colors;
     return switch (status) {
-      PiQrStatus.loading => const PiSpinner(size: PiSpinnerSize.md, tip: 'Generating'),
+      PiQrStatus.loading =>
+        PiSpinner(size: PiSpinnerSize.md, tip: loadingText),
       PiQrStatus.scanned => Column(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
@@ -155,7 +166,7 @@ class PiQr extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             Text(
-              'Scanned',
+              scannedText,
               style: theme.typography.caption.copyWith(
                 fontWeight: FontWeight.w600,
                 color: c.text,
@@ -167,7 +178,7 @@ class PiQr extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
             Text(
-              'QR code expired',
+              expiredText,
               style: theme.typography.caption.copyWith(
                 fontWeight: FontWeight.w600,
                 color: c.text,
@@ -175,10 +186,11 @@ class PiQr extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             PiButton(
-              label: 'Refresh',
+              label: refreshText,
               size: PiButtonSize.sm,
               leadingIcon: const PiIcon(PiIcons.refresh),
-              onPressed: onRefresh ?? () {},
+              disabled: onRefresh == null,
+              onPressed: onRefresh,
             ),
           ],
         ),
@@ -189,6 +201,8 @@ class PiQr extends StatelessWidget {
 
 class _PiQrPainter extends CustomPainter {
   const _PiQrPainter({
+    required this.value,
+    required this.errorCorrection,
     required this.matrix,
     required this.quietZone,
     required this.foreground,
@@ -196,6 +210,8 @@ class _PiQrPainter extends CustomPainter {
     required this.roundedModules,
   });
 
+  final String value;
+  final PiQrErrorCorrection errorCorrection;
   final PiQrMatrix matrix;
   final int quietZone;
   final Color foreground;
@@ -256,7 +272,9 @@ class _PiQrPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_PiQrPainter oldDelegate) {
-    return oldDelegate.matrix.version != matrix.version ||
+    return oldDelegate.value != value ||
+        oldDelegate.errorCorrection != errorCorrection ||
+        oldDelegate.matrix.version != matrix.version ||
         oldDelegate.matrix.size != matrix.size ||
         oldDelegate.quietZone != quietZone ||
         oldDelegate.foreground != foreground ||

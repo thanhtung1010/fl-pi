@@ -3,11 +3,23 @@ import 'package:flutter/widgets.dart';
 import '../theme/pi_theme.dart';
 import '../theme/pi_theme_constants.dart';
 
-/// Semantic typography variants for [PiText].
+/// Semantic typography variants for [PiText] covering the `@ng-pi` 4px-grid
+/// heading, subtitle (`s1..s3`), body (`b1..b3`), caption (`c1..c2`), and code
+/// scale.
 enum PiTextVariant {
   h1,
   h2,
   h3,
+  h4,
+  h5,
+  s1,
+  s2,
+  s3,
+  b1,
+  b2,
+  b3,
+  c1,
+  c2,
   body,
   caption,
   code,
@@ -100,8 +112,48 @@ class PiText extends StatelessWidget {
       PiTextVariant.h1 => theme.typography.h1,
       PiTextVariant.h2 => theme.typography.h2,
       PiTextVariant.h3 => theme.typography.h3,
-      PiTextVariant.body => theme.typography.body,
-      PiTextVariant.caption => theme.typography.caption,
+      PiTextVariant.h4 => theme.typography.h3.copyWith(
+          fontSize: 18,
+          height: 24 / 18,
+          fontWeight: FontWeight.w600,
+        ),
+      PiTextVariant.h5 => theme.typography.body.copyWith(
+          fontSize: 16,
+          height: 24 / 16,
+          fontWeight: FontWeight.w600,
+        ),
+      PiTextVariant.s1 => theme.typography.body.copyWith(
+          fontSize: 16,
+          height: 24 / 16,
+          fontWeight: FontWeight.w600,
+        ),
+      PiTextVariant.s2 => theme.typography.body.copyWith(
+          fontSize: 14,
+          height: 20 / 14,
+          fontWeight: FontWeight.w600,
+        ),
+      PiTextVariant.s3 => theme.typography.caption.copyWith(
+          fontSize: 12,
+          height: 16 / 12,
+          fontWeight: FontWeight.w600,
+        ),
+      PiTextVariant.b1 => theme.typography.body.copyWith(
+          fontSize: 16,
+          height: 24 / 16,
+          fontWeight: FontWeight.w400,
+        ),
+      PiTextVariant.b2 || PiTextVariant.body => theme.typography.body,
+      PiTextVariant.b3 => theme.typography.caption.copyWith(
+          fontSize: 12,
+          height: 16 / 12,
+          fontWeight: FontWeight.w400,
+        ),
+      PiTextVariant.c1 || PiTextVariant.caption => theme.typography.caption,
+      PiTextVariant.c2 => theme.typography.caption.copyWith(
+          fontSize: 10,
+          height: 14 / 10,
+          fontWeight: FontWeight.w400,
+        ),
       PiTextVariant.code => theme.typography.code,
     };
   }

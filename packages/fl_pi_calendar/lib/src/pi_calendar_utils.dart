@@ -30,10 +30,9 @@ List<DateTime> piBuildMonthGrid(
 }) {
   final DateTime firstOfMonth = DateTime(year, month, 1);
   final int leading = (firstOfMonth.weekday - firstDayOfWeek + 7) % 7;
-  final DateTime startDate = firstOfMonth.subtract(Duration(days: leading));
   return List<DateTime>.generate(
     PiCalendarConstants.totalGridCells,
-    (int i) => DateTime(startDate.year, startDate.month, startDate.day + i),
+    (int i) => DateTime(year, month, 1 - leading + i),
     growable: false,
   );
 }

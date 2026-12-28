@@ -20,6 +20,7 @@ class PiEditor extends StatefulWidget {
     this.disabled = false,
     this.readOnly = false,
     this.showOutputTabs = true,
+    this.errorText,
   });
 
   final String initialValue;
@@ -31,6 +32,7 @@ class PiEditor extends StatefulWidget {
   final bool disabled;
   final bool readOnly;
   final bool showOutputTabs;
+  final String? errorText;
 
   @override
   State<PiEditor> createState() => _PiEditorState();
@@ -136,23 +138,34 @@ class _PiEditorState extends State<PiEditor> {
     final String html = piEditorToHtml(_controller.text);
     final List<PiEditorBlock> blocks = piEditorParseBlocks(_controller.text);
 
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: widget.disabled ? c.bgDisabled : c.surface,
-        borderRadius: BorderRadius.circular(theme.radii.md),
-        border: Border.all(
-          color: _focused ? c.primary : c.borderStrong,
-          width: theme.borders.thin,
-        ),
-        boxShadow: _focused
-            ? <BoxShadow>[
-                BoxShadow(
-                  color: c.primary.withValues(alpha: 0.2),
-                  spreadRadius: 2,
-                ),
-              ]
-            : const <BoxShadow>[],
-      ),
+    final bool hasError =
+        widget.errorText != null && widget.errorText!.isNotEmpty;
+    final Color borderColor = hasError
+        ? c.error
+        : (_focused ? c.primary : c.borderStrong);
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        DecoratedBox(
+          decoration: BoxDecoration(
+            color: widget.disabled ? c.bgDisabled : c.surface,
+            borderRadius: BorderRadius.circular(theme.radii.md),
+            border: Border.all(
+              color: borderColor,
+              width: theme.borders.thin,
+            ),
+            boxShadow: _focused && !theme.isPixel
+                ? <BoxShadow>[
+                    BoxShadow(
+                      color: (hasError ? c.error : c.primary)
+                          .withValues(alpha: 0.2),
+                      spreadRadius: 2,
+                    ),
+                  ]
+                : const <BoxShadow>[],
+          ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(theme.radii.md),
         child: Column(
@@ -192,6 +205,7 @@ class _PiEditorState extends State<PiEditor> {
                         padding: EdgeInsets.symmetric(horizontal: 4),
                         child: PiDivider(
                           orientation: PiDividerOrientation.vertical,
+                          verticalLength: 20,
                         ),
                       ),
                       _toolBtn('H1', 'Heading 1', canEdit, () => _applyBlock('# ')),
@@ -367,6 +381,15 @@ class _PiEditorState extends State<PiEditor> {
           ],
         ),
       ),
+    ),
+        if (hasError) ...<Widget>[
+          SizedBox(height: theme.spacing(1)),
+          Text(
+            widget.errorText!,
+            style: theme.typography.caption.copyWith(color: c.errorText),
+          ),
+        ],
+      ],
     );
   }
 
