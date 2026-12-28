@@ -168,21 +168,22 @@ class _PiScheduleState extends State<PiSchedule> {
     final double nowTop =
         ((nowMin - _safeStartHour * 60) / 60.0) * widget.hourHeight;
 
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: c.surface,
-        borderRadius: BorderRadius.circular(theme.radii.xl),
-        border: Border.all(
-          color: theme.isPixel ? c.borderStrong : c.border,
-          width: theme.borders.thin,
+    return RepaintBoundary(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: c.surface,
+          borderRadius: BorderRadius.circular(theme.radii.xl),
+          border: Border.all(
+            color: theme.isPixel ? c.borderStrong : c.border,
+            width: theme.borders.thin,
+          ),
+          boxShadow: theme.isPixel ? theme.shadows.sm : const <BoxShadow>[],
         ),
-        boxShadow: theme.isPixel ? theme.shadows.sm : const <BoxShadow>[],
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(theme.radii.xl),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisSize: MainAxisSize.min,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(theme.radii.xl),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
           children: <Widget>[
             // Toolbar
             Container(
@@ -379,6 +380,7 @@ class _PiScheduleState extends State<PiSchedule> {
           ],
         ),
       ),
+    ),
     );
   }
 

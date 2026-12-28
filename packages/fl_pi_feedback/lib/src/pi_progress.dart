@@ -287,22 +287,24 @@ class _PiProgressState extends State<PiProgress>
             );
           }
 
-          return AnimatedBuilder(
-            animation: _controller,
-            builder: (BuildContext context, Widget? child) {
-              return CustomPaint(
-                painter: _PiCircularProgressPainter(
-                  percent: animatedPercent,
-                  indeterminate: widget.indeterminate,
-                  animationValue: _controller.value,
-                  trackColor: colors.bgMuted,
-                  fillColor: fillColor,
-                  strokeWidth: strokeWidth,
-                  isPixel: theme.isPixel,
-                ),
-                child: widget.showInfo ? Center(child: centerInfo) : null,
-              );
-            },
+          return RepaintBoundary(
+            child: AnimatedBuilder(
+              animation: _controller,
+              builder: (BuildContext context, Widget? child) {
+                return CustomPaint(
+                  painter: _PiCircularProgressPainter(
+                    percent: animatedPercent,
+                    indeterminate: widget.indeterminate,
+                    animationValue: _controller.value,
+                    trackColor: colors.bgMuted,
+                    fillColor: fillColor,
+                    strokeWidth: strokeWidth,
+                    isPixel: theme.isPixel,
+                  ),
+                  child: widget.showInfo ? Center(child: centerInfo) : null,
+                );
+              },
+            ),
           );
         },
       ),
@@ -369,7 +371,7 @@ class _PiCircularProgressPainter extends CustomPainter {
   bool shouldRepaint(_PiCircularProgressPainter oldDelegate) {
     return oldDelegate.percent != percent ||
         oldDelegate.indeterminate != indeterminate ||
-        oldDelegate.animationValue != animationValue ||
+        (indeterminate && oldDelegate.animationValue != animationValue) ||
         oldDelegate.trackColor != trackColor ||
         oldDelegate.fillColor != fillColor ||
         oldDelegate.strokeWidth != strokeWidth ||

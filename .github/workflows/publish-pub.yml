@@ -1,0 +1,72 @@
+name: Publish Package to pub.dev
+
+on:
+  push:
+    tags:
+      - 'fl_pi*-v*'
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  publish:
+    name: Validate & Publish ${{ github.ref_name }}
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Parse package name and version from tag
+        id: tag
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          if [[ ! "$TAG" =~ ^(fl_pi[a-z0-9_]*)-v([0-9]+\.[0-9]+\.[0-9]+([+-][0-9A-Za-z.-]+)?)$ ]]; then
+            echo "::error::Tag '$TAG' does not match required format '<package_name>-v<semver>'."
+            exit 1
+          fi
+          PACKAGE_NAME="${BASH_REMATCH[1]}"
+          TAG_VERSION="${BASH_REMATCH[2]}"
+          PACKAGE_DIR="packages/${PACKAGE_NAME}"
+          if [ ! -f "${PACKAGE_DIR}/pubspec.yaml" ]; then
+            echo "::error::Package directory '${PACKAGE_DIR}' does not exist."
+            exit 1
+          fi
+          echo "package_name=${PACKAGE_NAME}" >> "$GITHUB_OUTPUT"
+          echo "tag_version=${TAG_VERSION}" >> "$GITHUB_OUTPUT"
+          echo "package_dir=${PACKAGE_DIR}" >> "$GITHUB_OUTPUT"
+
+      - name: Verify pubspec.yaml version matches git tag
+        run: |
+          PUBSPEC_VERSION="$(grep -E '^version:' "${{ steps.tag.outputs.package_dir }}/pubspec.yaml" | head -n 1 | awk '{print $2}' | tr -d '\r')"
+          if [ "${PUBSPEC_VERSION}" != "${{ steps.tag.outputs.tag_version }}" ]; then
+            echo "::error::Version mismatch: pubspec.yaml has '${PUBSPEC_VERSION}' but tag specifies '${{ steps.tag.outputs.tag_version }}'."
+            exit 1
+          fi
+          echo "Verified ${{ steps.tag.outputs.package_name }} version ${PUBSPEC_VERSION}"
+
+      - name: Setup Flutter (stable)
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Setup Dart SDK for pub.dev OIDC publishing
+        uses: dart-lang/setup-dart@v1
+        with:
+          sdk: stable
+
+      - name: Install workspace dependencies
+        run: flutter pub get
+
+      - name: Analyze target package
+        run: dart analyze "${{ steps.tag.outputs.package_dir }}"
+
+      - name: Test target package
+        working-directory: ${{ steps.tag.outputs.package_dir }}
+        run: flutter test
+
+      - name: Publish to pub.dev via OIDC
+        working-directory: ${{ steps.tag.outputs.package_dir }}
+        run: dart pub publish --force

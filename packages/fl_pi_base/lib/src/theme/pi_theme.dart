@@ -133,6 +133,38 @@ class PiTheme extends ThemeExtension<PiTheme> {
       motion: PiMotionTokens.lerp(motion, other.motion, t),
     );
   }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) {
+      return true;
+    }
+    return other is PiTheme &&
+        other.brightness == brightness &&
+        other.preset == preset &&
+        other.density == density &&
+        other.colors == colors &&
+        other.radii == radii &&
+        other.borders == borders &&
+        other.shadows == shadows &&
+        other.densityMetrics == densityMetrics &&
+        other.typography == typography &&
+        other.motion == motion;
+  }
+
+  @override
+  int get hashCode => Object.hash(
+        brightness,
+        preset,
+        density,
+        colors,
+        radii,
+        borders,
+        shadows,
+        densityMetrics,
+        typography,
+        motion,
+      );
 }
 
 /// Provides a [PiTheme] down the widget tree without requiring Material.

@@ -1,159 +1,679 @@
 import 'package:fl_pi/fl_pi.dart';
 
-/// Categorized navigation destinations in the `fl-pi` docs showcase covering
-/// Foundations, `fl_pi_base`, all 5 core packages, and all 11 standalone
-/// packages individually.
-enum PiDocsSection {
-  foundations(
-    'foundations',
-    'Tokens & Foundations',
-    'Semantic colors, 4px spacing, typography ramp, radii, shadows & icons',
-    PiIcons.palette,
-    isStandalone: false,
+/// Top-level documentation sections mirroring `@ng-pi` (`Docs` vs `Components`).
+enum PiDocsTab {
+  docs('Docs', PiIcons.fileText),
+  components('Components', PiIcons.layers);
+
+  const PiDocsTab(this.label, this.icon);
+
+  final String label;
+  final PiIconData icon;
+}
+
+/// Sidebar navigation category headers for both `Docs` and `Components` tabs.
+enum PiDocsCategory {
+  introduction('INTRODUCTION', PiDocsTab.docs),
+  customization('CUSTOMIZATION', PiDocsTab.docs),
+  releases('RELEASES', PiDocsTab.docs),
+  general('GENERAL', PiDocsTab.components),
+  layout('LAYOUT', PiDocsTab.components),
+  navigation('NAVIGATION', PiDocsTab.components),
+  dataEntry('DATA ENTRY', PiDocsTab.components),
+  dataDisplay('DATA DISPLAY', PiDocsTab.components),
+  feedback('FEEDBACK', PiDocsTab.components),
+  geo('GEO', PiDocsTab.components),
+  standalone('STANDALONE', PiDocsTab.components);
+
+  const PiDocsCategory(this.label, this.tab);
+
+  final String label;
+  final PiDocsTab tab;
+}
+
+/// Every dedicated route in `apps/docs`: 5 Docs guides + 53 individual
+/// component pages mirroring `@ng-pi`'s information architecture.
+enum PiDocsPage {
+  // ── Docs Tab ───────────────────────────────────────────────────────────────
+  overview(
+    id: 'docs-overview',
+    title: 'Overview',
+    subtitle:
+        'Platform-independent Flutter Design System with Modern & Pixel presets, strict 4px density grid, and 17 modular packages.',
+    icon: PiIcons.home,
+    category: PiDocsCategory.introduction,
+    packageName: 'fl_pi',
   ),
-  base(
-    'base',
-    'Base',
-    'PiButton, PiBadge, PiCard, PiDivider, PiText, PiIcon, PiSpinner, PiOverlay, PiSkeleton & PiSpace',
-    PiIcons.box,
-    isStandalone: false,
+  gettingStarted(
+    id: 'docs-getting-started',
+    title: 'Getting Started',
+    subtitle:
+        'Install fl_pi via pubspec.yaml, wire up PiThemeScope, and start building consistent cross-platform UIs in minutes.',
+    icon: PiIcons.sparkles,
+    category: PiDocsCategory.introduction,
+    packageName: 'fl_pi',
   ),
-  navigation(
-    'navigation',
-    'Navigation',
-    'PiTabs, PiBreadcrumb, PiDropdown, PiMenu, PiPageHeader, PiFloatButton & PiAnchor',
-    PiIcons.compass,
-    isStandalone: false,
+  themeDensity(
+    id: 'docs-theme',
+    title: 'Theme & Density',
+    subtitle:
+        'Interactive token playground for Light/Dark palettes, Modern/Pixel presets, 4px spacing scale, radii, shadows, and density metrics.',
+    icon: PiIcons.palette,
+    category: PiDocsCategory.customization,
+    packageName: 'fl_pi_base',
   ),
-  dataEntry(
-    'data-entry',
-    'Data Entry',
-    'PiInput, PiTextarea, PiInputNumber, PiCurrencyInput, PiSelect, PiCheckbox, PiRadio, PiSwitch & PiSlider',
-    PiIcons.sliders,
-    isStandalone: false,
+  i18n(
+    id: 'docs-i18n',
+    title: 'Localization (i18n)',
+    subtitle:
+        'Zero-lock-in localization patterns with live EN/VI currency formatting and Vietnamese administrative division labels.',
+    icon: PiIcons.globe,
+    category: PiDocsCategory.customization,
+    packageName: 'fl_pi_geo',
   ),
-  dataDisplay(
-    'data-display',
-    'Data Display',
-    'PiAvatar, PiTag, PiTooltip, PiPopover, PiCollapse, PiTimeline, PiEmpty & PiTable',
-    PiIcons.table,
-    isStandalone: false,
+  changelog(
+    id: 'docs-changelog',
+    title: 'Changelog',
+    subtitle: 'Release history, design-system parity milestones, and CI/CD updates.',
+    icon: PiIcons.clock,
+    category: PiDocsCategory.releases,
+    packageName: 'fl_pi',
+    badge: 'v0.1.0',
   ),
-  feedback(
-    'feedback',
-    'Feedback',
-    'PiAlert, PiToast, PiNotification, PiDialog, PiDrawer, PiProgress & PiPopconfirm',
-    PiIcons.bell,
-    isStandalone: false,
+
+  // ── General (4) ────────────────────────────────────────────────────────────
+  button(
+    id: 'button',
+    title: 'Button',
+    subtitle:
+        'Tactile action button with 7 semantic variants, 3 density-scaled sizes, icon slots, shapes, and loading states.',
+    icon: PiIcons.box,
+    category: PiDocsCategory.general,
+    packageName: 'fl_pi_base',
+    keywords: 'PiButton primary secondary outline ghost danger dashed link',
   ),
-  geo(
-    'geo',
-    'Geo',
-    'PiAddressPicker, PiCascader, PiVnAddressConverter & PiGeoPicker',
-    PiIcons.globe,
-    isStandalone: false,
+  iconWidget(
+    id: 'icon',
+    title: 'Icon',
+    subtitle:
+        'Pure-Flutter CustomPainter Lucide vector icon registry with cached SVG path geometry and RepaintBoundary isolation.',
+    icon: PiIcons.sparkles,
+    category: PiDocsCategory.general,
+    packageName: 'fl_pi_base',
+    keywords: 'PiIcon PiIcons svg vector lucide glyph',
   ),
+  typography(
+    id: 'typography',
+    title: 'Typography',
+    subtitle:
+        'Semantic 4px-grid type ramp (h1–h5, s1–s3, b1–b3, c1–c2, code) with automatic Modern sans and Pixel monospace switching.',
+    icon: PiIcons.fileText,
+    category: PiDocsCategory.general,
+    packageName: 'fl_pi_base',
+    keywords: 'PiText heading subtitle body caption code font',
+  ),
+  floatButton(
+    id: 'float-button',
+    title: 'Float Button',
+    subtitle:
+        'Floating action button and expandable speed-dial group with badge counts, tooltips, and semantic tones.',
+    icon: PiIcons.plus,
+    category: PiDocsCategory.general,
+    packageName: 'fl_pi_navigation',
+    keywords: 'PiFloatButton PiFloatButtonGroup fab action',
+  ),
+
+  // ── Layout (5) ─────────────────────────────────────────────────────────────
+  divider(
+    id: 'divider',
+    title: 'Divider',
+    subtitle:
+        'Horizontal and vertical separators supporting solid, dashed, and dotted strokes with aligned labels.',
+    icon: PiIcons.minus,
+    category: PiDocsCategory.layout,
+    packageName: 'fl_pi_base',
+    keywords: 'PiDivider separator horizontal vertical dashed dotted',
+  ),
+  flex(
+    id: 'flex',
+    title: 'Flex',
+    subtitle:
+        '4px-grid flex container with density-aware gaps, wrapping, padding, and directional alignment.',
+    icon: PiIcons.layers,
+    category: PiDocsCategory.layout,
+    packageName: 'fl_pi_base',
+    keywords: 'PiFlex row column layout alignment wrap',
+  ),
+  grid(
+    id: 'grid',
+    title: 'Grid',
+    subtitle:
+        'Responsive multi-column grid adapting automatically across mobile, tablet, and desktop breakpoints on the 4px grid.',
+    icon: PiIcons.table,
+    category: PiDocsCategory.layout,
+    packageName: 'fl_pi_base',
+    keywords: 'PiGrid columns responsive breakpoint layout',
+  ),
+  space(
+    id: 'space',
+    title: 'Space',
+    subtitle:
+        'Consistent density-scaled spacing helper with optional split dividers and joined PiSpaceCompact groups.',
+    icon: PiIcons.sliders,
+    category: PiDocsCategory.layout,
+    packageName: 'fl_pi_base',
+    keywords: 'PiSpace PiSpaceCompact gap split group',
+  ),
+  card(
+    id: 'card',
+    title: 'Card',
+    subtitle:
+        'Structured surface container with cover, header, extra, body, and footer slots plus hover elevation feedback.',
+    icon: PiIcons.box,
+    category: PiDocsCategory.layout,
+    packageName: 'fl_pi_base',
+    keywords: 'PiCard surface container panel header footer',
+  ),
+
+  // ── Navigation (6) ─────────────────────────────────────────────────────────
+  tabs(
+    id: 'tabs',
+    title: 'Tabs',
+    subtitle:
+        'Horizontal and vertical tab panels in underline or pill variants with roving keyboard arrow navigation.',
+    icon: PiIcons.layers,
+    category: PiDocsCategory.navigation,
+    packageName: 'fl_pi_navigation',
+    keywords: 'PiTabs PiTabItem underline pill vertical horizontal',
+  ),
+  breadcrumb(
+    id: 'breadcrumb',
+    title: 'Breadcrumb',
+    subtitle:
+        'Hierarchical navigation trail with icons, interactive parent links, and automatic middle-item collapsing.',
+    icon: PiIcons.chevronRight,
+    category: PiDocsCategory.navigation,
+    packageName: 'fl_pi_navigation',
+    keywords: 'PiBreadcrumb PiBreadcrumbItem path trail',
+  ),
+  dropdown(
+    id: 'dropdown',
+    title: 'Dropdown',
+    subtitle:
+        'Anchored action menu with keyboard shortcuts, icons, dividers, disabled items, and danger actions.',
+    icon: PiIcons.chevronDown,
+    category: PiDocsCategory.navigation,
+    packageName: 'fl_pi_navigation',
+    keywords: 'PiDropdown PiDropdownItem menu popover actions',
+  ),
+  menu(
+    id: 'menu',
+    title: 'Menu',
+    subtitle:
+        'Collapsible sidebar tree navigation with crisp active indicator bars, nested expandable groups, badges, and rail mode.',
+    icon: PiIcons.menu,
+    category: PiDocsCategory.navigation,
+    packageName: 'fl_pi_navigation',
+    keywords: 'PiMenu PiMenuItem sidebar navigation tree rail',
+  ),
+  pageHeader(
+    id: 'page-header',
+    title: 'Page Header',
+    subtitle:
+        'Structured page header with back button, title, subtitle, status tags, action slot, and footer metadata.',
+    icon: PiIcons.compass,
+    category: PiDocsCategory.navigation,
+    packageName: 'fl_pi_navigation',
+    keywords: 'PiPageHeader header back actions title',
+  ),
+  anchor(
+    id: 'anchor',
+    title: 'Anchor',
+    subtitle:
+        'In-page section navigation rail supporting line, pill, and dot indicators with nested subsections.',
+    icon: PiIcons.externalLink,
+    category: PiDocsCategory.navigation,
+    packageName: 'fl_pi_navigation',
+    keywords: 'PiAnchor PiAnchorItem toc outline scrollspy',
+  ),
+
+  // ── Data Entry (9) ─────────────────────────────────────────────────────────
+  input(
+    id: 'input',
+    title: 'Input',
+    subtitle:
+        'Pure-Flutter text input built on EditableText with variants, clear button, password toggle, counter, and validation rings.',
+    icon: PiIcons.edit,
+    category: PiDocsCategory.dataEntry,
+    packageName: 'fl_pi_data_entry',
+    keywords: 'PiInput textfield form password clear validation',
+  ),
+  textarea(
+    id: 'textarea',
+    title: 'Textarea',
+    subtitle:
+        'Multi-line text input with auto-resizing height, live character counters, and validation feedback.',
+    icon: PiIcons.fileText,
+    category: PiDocsCategory.dataEntry,
+    packageName: 'fl_pi_data_entry',
+    keywords: 'PiTextarea multiline form notes description',
+  ),
+  inputNumber(
+    id: 'input-number',
+    title: 'Input Number',
+    subtitle:
+        'Precision numeric stepper with stacked or split +/- controls, min/max clamping, step increments, and affixes.',
+    icon: PiIcons.plus,
+    category: PiDocsCategory.dataEntry,
+    packageName: 'fl_pi_data_entry',
+    keywords: 'PiInputNumber stepper numeric quantity',
+  ),
+  currencyInput(
+    id: 'currency-input',
+    title: 'Currency Input',
+    subtitle:
+        'Locale-aware currency input and formatter supporting VND, USD, EUR, JPY, KRW with format-on-input or format-on-blur.',
+    icon: PiIcons.tag,
+    category: PiDocsCategory.dataEntry,
+    packageName: 'fl_pi_data_entry',
+    keywords: 'PiCurrencyInput PiCurrencyFormatter money vnd usd eur',
+  ),
+  select(
+    id: 'select',
+    title: 'Select',
+    subtitle:
+        'Searchable single and multi-select dropdown with option groups, removable tag chips, and clear action.',
+    icon: PiIcons.chevronsUpDown,
+    category: PiDocsCategory.dataEntry,
+    packageName: 'fl_pi_data_entry',
+    keywords: 'PiSelect PiSelectOption combobox dropdown multiselect',
+  ),
+  checkbox(
+    id: 'checkbox',
+    title: 'Checkbox',
+    subtitle:
+        'Boolean and tri-state indeterminate checkboxes with accessible PiCheckboxGroup collections.',
+    icon: PiIcons.check,
+    category: PiDocsCategory.dataEntry,
+    packageName: 'fl_pi_data_entry',
+    keywords: 'PiCheckbox PiCheckboxGroup indeterminate check',
+  ),
+  radio(
+    id: 'radio',
+    title: 'Radio',
+    subtitle:
+        'Single-choice radio buttons with optional descriptions and segmented button-group styling.',
+    icon: PiIcons.circleAlert,
+    category: PiDocsCategory.dataEntry,
+    packageName: 'fl_pi_data_entry',
+    keywords: 'PiRadio PiRadioGroup segmented option',
+  ),
+  switchControl(
+    id: 'switch',
+    title: 'Switch',
+    subtitle:
+        'Animated binary toggle switch with checked/unchecked labels, sizes, and inline loading spinner state.',
+    icon: PiIcons.sliders,
+    category: PiDocsCategory.dataEntry,
+    packageName: 'fl_pi_data_entry',
+    keywords: 'PiSwitch toggle boolean on off',
+  ),
+  slider(
+    id: 'slider',
+    title: 'Slider',
+    subtitle:
+        'Single-value and dual-thumb range slider with step snapping, mark labels, and keyboard adjustment.',
+    icon: PiIcons.sliders,
+    category: PiDocsCategory.dataEntry,
+    packageName: 'fl_pi_data_entry',
+    keywords: 'PiSlider PiSliderMark range thumb track',
+  ),
+
+  // ── Data Display (9) ───────────────────────────────────────────────────────
+  avatar(
+    id: 'avatar',
+    title: 'Avatar',
+    subtitle:
+        'User profile avatar supporting initials, icons, images with URL safety checks, status dots, and overlapping PiAvatarGroup.',
+    icon: PiIcons.user,
+    category: PiDocsCategory.dataDisplay,
+    packageName: 'fl_pi_data_display',
+    keywords: 'PiAvatar PiAvatarGroup profile initials status',
+  ),
+  badgeWidget(
+    id: 'badge',
+    title: 'Badge',
+    subtitle:
+        'Semantic status pills, numeric overflow counters (99+), and attached corner notification dots.',
+    icon: PiIcons.tag,
+    category: PiDocsCategory.dataDisplay,
+    packageName: 'fl_pi_base',
+    keywords: 'PiBadge pill counter dot status notification',
+  ),
+  tag(
+    id: 'tag',
+    title: 'Tag',
+    subtitle:
+        'Categorization chips with semantic tones, leading icons, closable dismiss buttons, and checkable filter states.',
+    icon: PiIcons.tag,
+    category: PiDocsCategory.dataDisplay,
+    packageName: 'fl_pi_data_display',
+    keywords: 'PiTag chip closable checkable filter',
+  ),
+  tooltip(
+    id: 'tooltip',
+    title: 'Tooltip',
+    subtitle:
+        'Anchored hover and focus tooltip with directional pointer arrow and automatic viewport clamping.',
+    icon: PiIcons.info,
+    category: PiDocsCategory.dataDisplay,
+    packageName: 'fl_pi_data_display',
+    keywords: 'PiTooltip hint hover overlay arrow',
+  ),
+  popover(
+    id: 'popover',
+    title: 'Popover',
+    subtitle:
+        'Click-triggered floating surface card with title, rich body content, optional footer, and Escape dismissal.',
+    icon: PiIcons.layers,
+    category: PiDocsCategory.dataDisplay,
+    packageName: 'fl_pi_data_display',
+    keywords: 'PiPopover overlay portal card popup',
+  ),
+  collapse(
+    id: 'collapse',
+    title: 'Collapse',
+    subtitle:
+        'Smooth animated accordion and multi-expand disclosure panels with icons, extra labels, and disabled rows.',
+    icon: PiIcons.chevronDown,
+    category: PiDocsCategory.dataDisplay,
+    packageName: 'fl_pi_data_display',
+    keywords: 'PiCollapse PiCollapseItem accordion disclosure panel',
+  ),
+  timeline(
+    id: 'timeline',
+    title: 'Timeline',
+    subtitle:
+        'Chronological event feed with semantic tone nodes, custom icons, timestamps, and step statuses.',
+    icon: PiIcons.clock,
+    category: PiDocsCategory.dataDisplay,
+    packageName: 'fl_pi_data_display',
+    keywords: 'PiTimeline PiTimelineItem history activity feed',
+  ),
+  table(
+    id: 'table',
+    title: 'Table',
+    subtitle:
+        'Typed data table with sortable columns, numeric alignment, pagination, striped/bordered modes, loading, and empty states.',
+    icon: PiIcons.table,
+    category: PiDocsCategory.dataDisplay,
+    packageName: 'fl_pi_data_display',
+    keywords: 'PiTable PiTableColumn datatable sort paginate',
+  ),
+  empty(
+    id: 'empty',
+    title: 'Empty',
+    subtitle:
+        'Zero-data placeholder state with icon, explanatory copy, and primary recovery action slot.',
+    icon: PiIcons.inbox,
+    category: PiDocsCategory.dataDisplay,
+    packageName: 'fl_pi_data_display',
+    keywords: 'PiEmpty placeholder nodata blank state',
+  ),
+
+  // ── Feedback (7) ───────────────────────────────────────────────────────────
+  alert(
+    id: 'alert',
+    title: 'Alert',
+    subtitle:
+        'Inline feedback banners in info, success, warning, and danger tones with optional close action.',
+    icon: PiIcons.info,
+    category: PiDocsCategory.feedback,
+    packageName: 'fl_pi_feedback',
+    keywords: 'PiAlert banner info success warning danger',
+  ),
+  toast(
+    id: 'toast',
+    title: 'Toast',
+    subtitle:
+        'Imperative PiToast and rich PiNotification queue with pause-on-hover, auto-dismiss timers, and stack caps.',
+    icon: PiIcons.bell,
+    category: PiDocsCategory.feedback,
+    packageName: 'fl_pi_feedback',
+    keywords: 'PiToast PiNotification snackbar message queue',
+  ),
+  dialog(
+    id: 'dialog',
+    title: 'Dialog',
+    subtitle:
+        'Accessible modal dialogs and showPiConfirmDialog helpers with Escape key dismissal and danger modes.',
+    icon: PiIcons.layers,
+    category: PiDocsCategory.feedback,
+    packageName: 'fl_pi_feedback',
+    keywords: 'PiModal showPiDialog showPiConfirmDialog modal popup',
+  ),
+  drawer(
+    id: 'drawer',
+    title: 'Drawer',
+    subtitle:
+        'Multi-edge slide-in panels supporting left, right, top, and bottom placements with backdrop scrim.',
+    icon: PiIcons.menu,
+    category: PiDocsCategory.feedback,
+    packageName: 'fl_pi_feedback',
+    keywords: 'PiDrawer showPiDrawer sheet panel slide',
+  ),
+  progress(
+    id: 'progress',
+    title: 'Progress',
+    subtitle:
+        'Linear and circular progress indicators with determinate animation, indeterminate sweep, and semantic tones.',
+    icon: PiIcons.refresh,
+    category: PiDocsCategory.feedback,
+    packageName: 'fl_pi_feedback',
+    keywords: 'PiProgress PiSpinner loading bar ring',
+  ),
+  popconfirm(
+    id: 'popconfirm',
+    title: 'Popconfirm',
+    subtitle:
+        'Lightweight anchored confirmation popover for inline destructive or reversible actions.',
+    icon: PiIcons.circleAlert,
+    category: PiDocsCategory.feedback,
+    packageName: 'fl_pi_feedback',
+    keywords: 'PiPopconfirm confirm popover delete prompt',
+  ),
+  skeleton(
+    id: 'skeleton',
+    title: 'Skeleton',
+    subtitle:
+        'Repaint-isolated animated shimmer placeholders for avatars, buttons, inputs, and multi-line paragraphs plus PiSpinner.',
+    icon: PiIcons.box,
+    category: PiDocsCategory.feedback,
+    packageName: 'fl_pi_base',
+    keywords: 'PiSkeleton PiSpinner shimmer loading placeholder',
+  ),
+
+  // ── Geo (2) ────────────────────────────────────────────────────────────────
+  addressPicker(
+    id: 'address-picker',
+    title: 'Address Picker (VN)',
+    subtitle:
+        'Vietnam post-2025 2-tier administrative division picker, legacy 3-tier → 2-tier converter, and PiCascader.',
+    icon: PiIcons.mapPin,
+    category: PiDocsCategory.geo,
+    packageName: 'fl_pi_geo',
+    keywords: 'PiAddressPicker PiVnAddressConverter PiCascader vietnam ward',
+  ),
+  geoPicker(
+    id: 'geo-picker',
+    title: 'Geo Picker',
+    subtitle:
+        'Interactive Vietnam latitude/longitude coordinate selector with crosshair grid and quick city presets.',
+    icon: PiIcons.globe,
+    category: PiDocsCategory.geo,
+    packageName: 'fl_pi_geo',
+    keywords: 'PiGeoPicker coordinate map latitude longitude',
+  ),
+
+  // ── Standalone (11) ────────────────────────────────────────────────────────
   command(
-    'command',
-    'Command',
-    'fl_pi_command — Fuzzy-searchable Cmd+K command palette & shortcuts',
-    PiIcons.search,
-    isStandalone: true,
+    id: 'command',
+    title: 'Command',
+    subtitle:
+        'Fuzzy-searchable Cmd+K / Ctrl+K command palette with grouped actions, keyboard arrows, and global shortcut wrapper.',
+    icon: PiIcons.search,
+    category: PiDocsCategory.standalone,
+    packageName: 'fl_pi_command',
+    badge: '⌘K',
+    keywords: 'PiCommandPalette PiCommandShortcut showPiCommandPalette search',
   ),
   editor(
-    'editor',
-    'Editor',
-    'fl_pi_editor — Rich text formatting toolbar, safe links & HTML/Block output',
-    PiIcons.fileText,
-    isStandalone: true,
+    id: 'editor',
+    title: 'Editor',
+    subtitle:
+        'Rich text formatting editor with toolbar, safe http/https link validation, and live HTML/block output.',
+    icon: PiIcons.fileText,
+    category: PiDocsCategory.standalone,
+    packageName: 'fl_pi_editor',
+    badge: 'Rich',
+    keywords: 'PiEditor wysiwyg markdown html toolbar',
   ),
   otpInput(
-    'otp-input',
-    'OTP Input',
-    'fl_pi_otp_input — Multi-box PIN verification with paste distribution',
-    PiIcons.lock,
-    isStandalone: true,
+    id: 'otp-input',
+    title: 'OTP Input',
+    subtitle:
+        'Multi-box PIN/OTP input with auto-advance focus, full-code paste distribution, separator, and masking.',
+    icon: PiIcons.lock,
+    category: PiDocsCategory.standalone,
+    packageName: 'fl_pi_otp_input',
+    badge: 'OTP',
+    keywords: 'PiOtpInput pin verification code paste',
   ),
   rate(
-    'rate',
-    'Rate',
-    'fl_pi_rate — Half-star rating control with tooltips & keyboard arrows',
-    PiIcons.star,
-    isStandalone: true,
+    id: 'rate',
+    title: 'Rate',
+    subtitle:
+        'Interactive star rating widget with half-star precision, hover previews, custom tooltips, and keyboard arrows.',
+    icon: PiIcons.star,
+    category: PiDocsCategory.standalone,
+    packageName: 'fl_pi_rate',
+    badge: 'Star',
+    keywords: 'PiRate rating stars review half',
   ),
   transfer(
-    'transfer',
-    'Transfer',
-    'fl_pi_transfer — Dual-list searchable item transfer control',
-    PiIcons.arrowRight,
-    isStandalone: true,
+    id: 'transfer',
+    title: 'Transfer',
+    subtitle:
+        'Dual-list searchable transfer control with select-all checkboxes, one-way mode, and responsive layout.',
+    icon: PiIcons.arrowRight,
+    category: PiDocsCategory.standalone,
+    packageName: 'fl_pi_transfer',
+    badge: 'Dual',
+    keywords: 'PiTransfer dual list move shuttle',
   ),
-  qr(
-    'qr',
-    'QR',
-    'fl_pi_qr — Pure-Flutter ISO/IEC 18004 QR code renderer (Modern & Pixel)',
-    PiIcons.layers,
-    isStandalone: true,
+  qrCode(
+    id: 'qr-code',
+    title: 'QR Code',
+    subtitle:
+        'Pure-Flutter ISO/IEC 18004 QR code renderer with cached matrix encoding, Modern rounded & Pixel square modules, and overlays.',
+    icon: PiIcons.layers,
+    category: PiDocsCategory.standalone,
+    packageName: 'fl_pi_qr',
+    badge: 'QR',
+    keywords: 'PiQr qrcode barcode scanner ecc',
   ),
   calendar(
-    'calendar',
-    'Calendar',
-    'fl_pi_calendar — Month/year calendar & date-range picker',
-    PiIcons.calendar,
-    isStandalone: true,
+    id: 'calendar',
+    title: 'Calendar',
+    subtitle:
+        'DST-safe month/year calendar supporting single date and date-range selection with disabled dates and Today shortcut.',
+    icon: PiIcons.calendar,
+    category: PiDocsCategory.standalone,
+    packageName: 'fl_pi_calendar',
+    badge: 'Date',
+    keywords: 'PiCalendar PiDateRange month datepicker range',
   ),
   schedule(
-    'schedule',
-    'Schedule',
-    'fl_pi_schedule — Day, Week, Month & Agenda event scheduler',
-    PiIcons.clock,
-    isStandalone: true,
+    id: 'schedule',
+    title: 'Schedule',
+    subtitle:
+        'Multi-view event scheduler (Day, Week, Month, Agenda) with all-day strips, overlapping column packing, and live time line.',
+    icon: PiIcons.clock,
+    category: PiDocsCategory.standalone,
+    packageName: 'fl_pi_schedule',
+    badge: 'Grid',
+    keywords: 'PiSchedule PiScheduleEvent timetable agenda week',
   ),
   tour(
-    'tour',
-    'Tour',
-    'fl_pi_tour — Spotlight cutout onboarding walkthrough',
-    PiIcons.sparkles,
-    isStandalone: true,
+    id: 'tour',
+    title: 'Tour',
+    subtitle:
+        'Spotlight cutout onboarding walkthrough with smooth RectTween transitions, clickable progress dots, and Escape exit.',
+    icon: PiIcons.sparkles,
+    category: PiDocsCategory.standalone,
+    packageName: 'fl_pi_tour',
+    badge: 'Guide',
+    keywords: 'PiTour PiTourStep onboarding spotlight walkthrough',
   ),
   watermark(
-    'watermark',
-    'Watermark',
-    'fl_pi_watermark — Click-through diagonal tiled watermark overlay',
-    PiIcons.eye,
-    isStandalone: true,
+    id: 'watermark',
+    title: 'Watermark',
+    subtitle:
+        'Click-through diagonal repeating CustomPainter watermark overlay with theme-aware ink color and RepaintBoundary isolation.',
+    icon: PiIcons.eye,
+    category: PiDocsCategory.standalone,
+    packageName: 'fl_pi_watermark',
+    badge: 'Canvas',
+    keywords: 'PiWatermark overlay confidential diagonal',
   ),
   calculator(
-    'calculator',
-    'Calculator',
-    'fl_pi_calculator — Standard & scientific expression calculator',
-    PiIcons.code,
-    isStandalone: true,
+    id: 'calculator',
+    title: 'Calculator',
+    subtitle:
+        'Standard and scientific expression calculator powered by a safe recursive-descent parser with history strip.',
+    icon: PiIcons.code,
+    category: PiDocsCategory.standalone,
+    packageName: 'fl_pi_calculator',
+    badge: 'Math',
+    keywords: 'PiCalculator scientific math expression',
   );
 
-  const PiDocsSection(
-    this.id,
-    this.title,
-    this.subtitle,
-    this.icon, {
-    required this.isStandalone,
+  const PiDocsPage({
+    required this.id,
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+    required this.category,
+    required this.packageName,
+    this.badge,
+    this.keywords = '',
   });
 
   final String id;
   final String title;
   final String subtitle;
   final PiIconData icon;
-  final bool isStandalone;
+  final PiDocsCategory category;
+  final String packageName;
+  final String? badge;
+  final String keywords;
+
+  PiDocsTab get tab => category.tab;
 }
 
 /// Breakpoint & layout dimension constants for the responsive docs shell.
 abstract final class PiDocsLayoutConstants {
-  static const double desktopBreakpoint = 900;
-  static const double sidebarWidth = 268;
-  static const double maxContentWidth = 1080;
+  static const double desktopBreakpoint = 960;
+  static const double sidebarWidth = 264;
+  static const double headerHeight = 56;
+  static const double maxContentWidth = 1040;
+  static const double indicatorWidth = 3;
+  static const double indicatorIconGap = 9;
+  static const String appTitle = 'fl-pi — Flutter Design System';
+  static const String appVersion = 'v0.1.0';
 }
 
-/// Spacing bar entries displayed on the Foundations page.
+/// Spacing bar entries displayed on the Theme & Density page.
 const List<({String token, double value})> piDocsSpacingEntries =
     <({String token, double value})>[
   (token: 'xs (1x)', value: PiSpacing.xs),
@@ -162,4 +682,115 @@ const List<({String token, double value})> piDocsSpacingEntries =
   (token: 'lg (4x)', value: PiSpacing.lg),
   (token: 'xl (6x)', value: PiSpacing.xl),
   (token: 'xxl (8x)', value: PiSpacing.xxl),
+];
+
+/// Package catalog matrix shown in Getting Started.
+const List<({String name, String role, String deps})> piDocsPackageMatrix =
+    <({String name, String role, String deps})>[
+  (name: 'fl_pi', role: 'Umbrella re-export of all 17 packages', deps: 'all'),
+  (
+    name: 'fl_pi_base',
+    role: 'Theme engine, tokens, Button, Icon, Text, Card, Layout, Skeleton',
+    deps: 'none',
+  ),
+  (
+    name: 'fl_pi_navigation',
+    role: 'Tabs, Breadcrumb, Dropdown, Menu, PageHeader, Anchor, FloatButton',
+    deps: 'fl_pi_base',
+  ),
+  (
+    name: 'fl_pi_data_entry',
+    role: 'Input, Textarea, InputNumber, Currency, Select, Checkbox, Radio, Switch, Slider',
+    deps: 'fl_pi_base',
+  ),
+  (
+    name: 'fl_pi_data_display',
+    role: 'Avatar, Tag, Tooltip, Popover, Collapse, Timeline, Table, Empty',
+    deps: 'fl_pi_base, fl_pi_data_entry',
+  ),
+  (
+    name: 'fl_pi_feedback',
+    role: 'Alert, Toast, Notification, Dialog, Drawer, Progress, Popconfirm',
+    deps: 'fl_pi_base',
+  ),
+  (
+    name: 'fl_pi_geo',
+    role: 'Vietnam 2-tier AddressPicker, Legacy Converter, Cascader, GeoPicker',
+    deps: 'fl_pi_base, fl_pi_data_entry',
+  ),
+  (
+    name: 'fl_pi_* (11 standalone)',
+    role: 'command, editor, otp_input, rate, transfer, qr, calendar, schedule, tour, watermark, calculator',
+    deps: 'fl_pi_base (+ minimal peers)',
+  ),
+];
+
+/// Changelog release notes displayed on the Changelog page.
+const List<
+    ({
+      String version,
+      String date,
+      bool latest,
+      String summary,
+      List<({String type, String text})> entries,
+    })> piDocsChangelogReleases = <({
+  String version,
+  String date,
+  bool latest,
+  String summary,
+  List<({String type, String text})> entries,
+})>[
+  (
+    version: 'v0.1.0',
+    date: '2026-12-28',
+    latest: true,
+    summary:
+        'Full @ng-pi parity documentation architecture, 53 dedicated component pages with interactive Dart code demos, web rendering optimizations, and CI/CD automation.',
+    entries: <({String type, String text})>[
+      (
+        type: 'feat',
+        text:
+            'Restructured apps/docs into Docs & Components tabs with 5 guide pages, 53 individual component pages, and expandable PiDemoBox Dart code examples.',
+      ),
+      (
+        type: 'feat',
+        text:
+            'Added responsive PiGrid layout primitive in fl_pi_base and custom π brand favicons across web manifest assets.',
+      ),
+      (
+        type: 'perf',
+        text:
+            'Cached parsed SVG Path geometry in PiIcon, memoized QR matrix encoding in PiQr, added PiTheme value equality, and isolated CustomPainters with RepaintBoundary.',
+      ),
+      (
+        type: 'fix',
+        text:
+            'Added clean 9px spacing between active vertical indicator bars and icons in PiMenu and docs sidebar; prevented caption clipping on PiInput and PiCurrencyInput.',
+      ),
+      (
+        type: 'ci',
+        text:
+            'Added GitHub Actions workflows for Cloudflare deployment (fl-pi.tfe.id.vn) and OIDC-authenticated pub.dev publishing.',
+      ),
+    ],
+  ),
+  (
+    version: 'v0.0.1',
+    date: '2026-12-15',
+    latest: false,
+    summary:
+        'Initial Dart Pub Workspace monorepo bootstrap with 17 platform-independent Flutter packages built directly on package:flutter/widgets.dart.',
+    entries: <({String type, String text})>[
+      (
+        type: 'feat',
+        text:
+            'Shipped fl_pi_base theme engine supporting Light/Dark modes, Modern & Pixel presets, and Compact/Default/Comfortable 4px density scaling.',
+      ),
+      (
+        type: 'feat',
+        text:
+            'Implemented core packages (navigation, data_entry, data_display, feedback, geo) and 11 standalone packages mirroring @ng-pi.',
+      ),
+    ],
+  ),
 ];

@@ -188,71 +188,73 @@ class _PiSkeletonState extends State<PiSkeleton>
 
     final PiTheme theme = context.piTheme;
 
-    return AnimatedBuilder(
-      animation: _controller,
-      builder: (BuildContext context, Widget? child) {
-        final double progress = _controller.value;
+    return RepaintBoundary(
+      child: AnimatedBuilder(
+        animation: _controller,
+        builder: (BuildContext context, Widget? child) {
+          final double progress = _controller.value;
 
-        if (!widget._isParagraph) {
-          return _buildShimmerBox(
-            theme: theme,
-            progress: progress,
-            width: widget.width,
-            height: widget.height,
-            shape: widget.shape,
-            radius: widget.borderRadius,
-          );
-        }
+          if (!widget._isParagraph) {
+            return _buildShimmerBox(
+              theme: theme,
+              progress: progress,
+              width: widget.width,
+              height: widget.height,
+              shape: widget.shape,
+              radius: widget.borderRadius,
+            );
+          }
 
-        return Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            if (widget.showAvatar) ...<Widget>[
-              _buildShimmerBox(
-                theme: theme,
-                progress: progress,
-                width: widget.avatarSize,
-                height: widget.avatarSize,
-                shape: PiSkeletonShape.circle,
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              if (widget.showAvatar) ...<Widget>[
+                _buildShimmerBox(
+                  theme: theme,
+                  progress: progress,
+                  width: widget.avatarSize,
+                  height: widget.avatarSize,
+                  shape: PiSkeletonShape.circle,
+                ),
+                SizedBox(width: theme.spacing(4)),
+              ],
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    if (widget.showTitle) ...<Widget>[
+                      FractionallySizedBox(
+                        widthFactor: PiSkeletonConstants.titleWidthFactor,
+                        child: _buildShimmerBox(
+                          theme: theme,
+                          progress: progress,
+                          height: PiSkeletonConstants.titleHeight,
+                        ),
+                      ),
+                      SizedBox(height: theme.spacing(3.5)),
+                    ],
+                    for (int i = 0; i < widget.rows; i++) ...<Widget>[
+                      FractionallySizedBox(
+                        widthFactor: widget.rows > 1 && i == widget.rows - 1
+                            ? PiSkeletonConstants.lastLineWidthFactor
+                            : 1.0,
+                        child: _buildShimmerBox(
+                          theme: theme,
+                          progress: progress,
+                          height: PiSkeletonConstants.lineHeight,
+                        ),
+                      ),
+                      if (i < widget.rows - 1)
+                        const SizedBox(height: PiSkeletonConstants.lineGap),
+                    ],
+                  ],
+                ),
               ),
-              SizedBox(width: theme.spacing(4)),
             ],
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  if (widget.showTitle) ...<Widget>[
-                    FractionallySizedBox(
-                      widthFactor: PiSkeletonConstants.titleWidthFactor,
-                      child: _buildShimmerBox(
-                        theme: theme,
-                        progress: progress,
-                        height: PiSkeletonConstants.titleHeight,
-                      ),
-                    ),
-                    SizedBox(height: theme.spacing(3.5)),
-                  ],
-                  for (int i = 0; i < widget.rows; i++) ...<Widget>[
-                    FractionallySizedBox(
-                      widthFactor: widget.rows > 1 && i == widget.rows - 1
-                          ? PiSkeletonConstants.lastLineWidthFactor
-                          : 1.0,
-                      child: _buildShimmerBox(
-                        theme: theme,
-                        progress: progress,
-                        height: PiSkeletonConstants.lineHeight,
-                      ),
-                    ),
-                    if (i < widget.rows - 1)
-                      const SizedBox(height: PiSkeletonConstants.lineGap),
-                  ],
-                ],
-              ),
-            ),
-          ],
-        );
-      },
+          );
+        },
+      ),
     );
   }
 }

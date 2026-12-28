@@ -237,15 +237,19 @@ class _PiTextareaState extends State<PiTextarea> {
         if ((widget.errorText != null && widget.errorText!.isNotEmpty) ||
             (widget.hintText != null && widget.hintText!.isNotEmpty)) ...<Widget>[
           SizedBox(height: theme.spacing(1)),
-          Text(
-            widget.errorText != null && widget.errorText!.isNotEmpty
-                ? widget.errorText!
-                : widget.hintText!,
-            textHeightBehavior: piNormalizedTextHeightBehavior,
-            style: theme.typography.caption.copyWith(
-              color: effectiveStatus == PiInputStatus.error
-                  ? c.errorText
-                  : c.textMuted,
+          Padding(
+            padding: const EdgeInsets.only(bottom: 2),
+            child: Text(
+              widget.errorText != null && widget.errorText!.isNotEmpty
+                  ? widget.errorText!
+                  : widget.hintText!,
+              softWrap: true,
+              style: theme.typography.caption.copyWith(
+                height: 1.4,
+                color: effectiveStatus == PiInputStatus.error
+                    ? c.errorText
+                    : c.textMuted,
+              ),
             ),
           ),
         ],

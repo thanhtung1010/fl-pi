@@ -11,7 +11,7 @@ import 'pi_qr_utils.dart';
 /// Renders rounded modules in [PiPreset.modern] and crisp square modules in
 /// [PiPreset.pixel], supports L/M/Q/H error correction, quiet zone, center
 /// logo/badge slot (auto-upgrading ECC to High), and status overlays.
-class PiQr extends StatelessWidget {
+class PiQr extends StatefulWidget {
   const PiQr({
     super.key,
     required this.value,
@@ -48,92 +48,119 @@ class PiQr extends StatelessWidget {
   final String semanticLabel;
 
   @override
+  State<PiQr> createState() => _PiQrState();
+}
+
+class _PiQrState extends State<PiQr> {
+  late PiQrErrorCorrection _cachedEcc;
+  late String _cachedValue;
+  late PiQrMatrix _matrix;
+
+  PiQrErrorCorrection get _effectiveEcc => widget.centerBadge != null
+      ? PiQrErrorCorrection.high
+      : widget.errorCorrection;
+
+  @override
+  void initState() {
+    super.initState();
+    _cachedValue = widget.value;
+    _cachedEcc = _effectiveEcc;
+    _matrix = encodePiQrMatrix(_cachedValue, errorCorrection: _cachedEcc);
+  }
+
+  @override
+  void didUpdateWidget(PiQr oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final PiQrErrorCorrection nextEcc = _effectiveEcc;
+    if (widget.value != _cachedValue || nextEcc != _cachedEcc) {
+      _cachedValue = widget.value;
+      _cachedEcc = nextEcc;
+      _matrix = encodePiQrMatrix(_cachedValue, errorCorrection: _cachedEcc);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final PiTheme theme = context.piTheme;
     final PiColorPalette c = theme.colors;
-    final double safeSize = math.max(PiQrConstants.minSize.toDouble(), size);
-    final Color fg = foregroundColor ?? c.text;
-    final Color bg = backgroundColor ?? c.surface;
-    final PiQrErrorCorrection effectiveEcc = centerBadge != null
-        ? PiQrErrorCorrection.high
-        : errorCorrection;
-
-    final PiQrMatrix matrix = encodePiQrMatrix(
-      value,
-      errorCorrection: effectiveEcc,
-    );
+    final double safeSize =
+        math.max(PiQrConstants.minSize.toDouble(), widget.size);
+    final Color fg = widget.foregroundColor ?? c.text;
+    final Color bg = widget.backgroundColor ?? c.surface;
 
     final double badgeBoxSize =
         (safeSize * 0.24).clamp(28.0, safeSize * 0.32);
 
-    final Widget qrCanvas = SizedBox(
-      width: safeSize,
-      height: safeSize,
-      child: Stack(
-        alignment: Alignment.center,
-        children: <Widget>[
-          Positioned.fill(
-            child: CustomPaint(
-              painter: _PiQrPainter(
-                value: value,
-                errorCorrection: effectiveEcc,
-                matrix: matrix,
-                quietZone: math.max(0, quietZone),
-                foreground: fg,
-                background: bg,
-                roundedModules: !theme.isPixel,
-              ),
-            ),
-          ),
-          if (centerBadge != null)
-            Container(
-              width: badgeBoxSize,
-              height: badgeBoxSize,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: bg,
-                borderRadius: BorderRadius.circular(theme.radii.md),
-                border: Border.all(
-                  color: c.border,
-                  width: theme.borders.thin,
-                ),
-                boxShadow: theme.shadows.sm,
-              ),
-              child: centerBadge,
-            ),
-          if (status != PiQrStatus.active)
+    final Widget qrCanvas = RepaintBoundary(
+      child: SizedBox(
+        width: safeSize,
+        height: safeSize,
+        child: Stack(
+          alignment: Alignment.center,
+          children: <Widget>[
             Positioned.fill(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: c.surface.withValues(alpha: 0.88),
-                  borderRadius: BorderRadius.circular(theme.radii.sm),
-                ),
-                child: Center(
-                  child: _buildStatusOverlay(theme),
+              child: CustomPaint(
+                painter: _PiQrPainter(
+                  value: widget.value,
+                  errorCorrection: _cachedEcc,
+                  matrix: _matrix,
+                  quietZone: math.max(0, widget.quietZone),
+                  foreground: fg,
+                  background: bg,
+                  roundedModules: !theme.isPixel,
                 ),
               ),
             ),
-        ],
+            if (widget.centerBadge != null)
+              Container(
+                width: badgeBoxSize,
+                height: badgeBoxSize,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: bg,
+                  borderRadius: BorderRadius.circular(theme.radii.md),
+                  border: Border.all(
+                    color: c.border,
+                    width: theme.borders.thin,
+                  ),
+                  boxShadow: theme.shadows.sm,
+                ),
+                child: widget.centerBadge,
+              ),
+            if (widget.status != PiQrStatus.active)
+              Positioned.fill(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: c.surface.withValues(alpha: 0.88),
+                    borderRadius: BorderRadius.circular(theme.radii.sm),
+                  ),
+                  child: Center(
+                    child: _buildStatusOverlay(theme),
+                  ),
+                ),
+              ),
+          ],
+        ),
       ),
     );
 
     return Semantics(
       image: true,
-      label: semanticLabel,
+      label: widget.semanticLabel,
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: bg,
           borderRadius: BorderRadius.circular(theme.radii.lg),
-          border: bordered
+          border: widget.bordered
               ? Border.all(
                   color: theme.isPixel ? c.borderStrong : c.border,
                   width: theme.borders.thin,
                 )
               : null,
-          boxShadow: bordered ? theme.shadows.sm : const <BoxShadow>[],
+          boxShadow: widget.bordered ? theme.shadows.sm : const <BoxShadow>[],
         ),
         child: Padding(
-          padding: EdgeInsets.all(bordered ? 12 : 0),
+          padding: EdgeInsets.all(widget.bordered ? 12 : 0),
           child: qrCanvas,
         ),
       ),
@@ -142,9 +169,9 @@ class PiQr extends StatelessWidget {
 
   Widget _buildStatusOverlay(PiTheme theme) {
     final PiColorPalette c = theme.colors;
-    return switch (status) {
+    return switch (widget.status) {
       PiQrStatus.loading =>
-        PiSpinner(size: PiSpinnerSize.md, tip: loadingText),
+        PiSpinner(size: PiSpinnerSize.md, tip: widget.loadingText),
       PiQrStatus.scanned => Column(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
@@ -166,7 +193,7 @@ class PiQr extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             Text(
-              scannedText,
+              widget.scannedText,
               style: theme.typography.caption.copyWith(
                 fontWeight: FontWeight.w600,
                 color: c.text,
@@ -178,7 +205,7 @@ class PiQr extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
             Text(
-              expiredText,
+              widget.expiredText,
               style: theme.typography.caption.copyWith(
                 fontWeight: FontWeight.w600,
                 color: c.text,
@@ -186,11 +213,11 @@ class PiQr extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             PiButton(
-              label: refreshText,
+              label: widget.refreshText,
               size: PiButtonSize.sm,
               leadingIcon: const PiIcon(PiIcons.refresh),
-              disabled: onRefresh == null,
-              onPressed: onRefresh,
+              disabled: widget.onRefresh == null,
+              onPressed: widget.onRefresh,
             ),
           ],
         ),

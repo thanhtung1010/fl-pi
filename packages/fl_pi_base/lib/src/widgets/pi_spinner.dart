@@ -89,21 +89,23 @@ class _PiSpinnerState extends State<PiSpinner>
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          SizedBox(
-            width: resolvedSize,
-            height: resolvedSize,
-            child: AnimatedBuilder(
-              animation: _controller,
-              builder: (BuildContext context, Widget? child) {
-                return CustomPaint(
-                  painter: _PiSpinnerArcPainter(
-                    progress: _controller.value,
-                    color: resolvedColor,
-                    strokeWidth: widget.strokeWidth,
-                    isPixel: theme.isPixel,
-                  ),
-                );
-              },
+          RepaintBoundary(
+            child: SizedBox(
+              width: resolvedSize,
+              height: resolvedSize,
+              child: AnimatedBuilder(
+                animation: _controller,
+                builder: (BuildContext context, Widget? child) {
+                  return CustomPaint(
+                    painter: _PiSpinnerArcPainter(
+                      progress: _controller.value,
+                      color: resolvedColor,
+                      strokeWidth: widget.strokeWidth,
+                      isPixel: theme.isPixel,
+                    ),
+                  );
+                },
+              ),
             ),
           ),
           if (widget.tip != null && widget.tip!.isNotEmpty) ...<Widget>[

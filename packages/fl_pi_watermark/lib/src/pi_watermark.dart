@@ -76,15 +76,17 @@ class PiWatermark extends StatelessWidget {
           Positioned.fill(
             child: IgnorePointer(
               child: ExcludeSemantics(
-                child: CustomPaint(
-                  painter: _PiWatermarkPainter(
-                    text: nonEmpty.join('\n'),
-                    textStyle: textStyle,
-                    angleRadians: safeAngle * (math.pi / 180.0),
-                    gapX: safeGapX,
-                    gapY: safeGapY,
-                    textDirection: Directionality.maybeOf(context) ??
-                        TextDirection.ltr,
+                child: RepaintBoundary(
+                  child: CustomPaint(
+                    painter: _PiWatermarkPainter(
+                      text: nonEmpty.join('\n'),
+                      textStyle: textStyle,
+                      angleRadians: safeAngle * (math.pi / 180.0),
+                      gapX: safeGapX,
+                      gapY: safeGapY,
+                      textDirection: Directionality.maybeOf(context) ??
+                          TextDirection.ltr,
+                    ),
                   ),
                 ),
               ),

@@ -179,3 +179,116 @@ class PiSpaceCompact extends StatelessWidget {
     );
   }
 }
+
+/// Responsive CSS-Grid-style layout primitive on the 4px spacing scale.
+///
+/// Automatically adjusts column counts across mobile, tablet (`>= 600px`), and
+/// desktop (`>= 960px`) widths without depending on Material widgets.
+class PiGrid extends StatelessWidget {
+  const PiGrid({
+    super.key,
+    required this.children,
+    this.columns = 1,
+    this.smColumns,
+    this.mdColumns,
+    this.lgColumns,
+    this.gap = 3,
+    this.runGap,
+    this.spacing,
+    this.runSpacing,
+    this.crossAxisAlignment = CrossAxisAlignment.start,
+  });
+
+  final List<Widget> children;
+
+  /// Base column count for narrow widths (`< 600px`).
+  final int columns;
+
+  /// Optional column count at `>= 600px`.
+  final int? smColumns;
+
+  /// Optional column count at `>= 840px`.
+  final int? mdColumns;
+
+  /// Optional column count at `>= 1080px`.
+  final int? lgColumns;
+
+  /// Horizontal gap multiplier applied to `theme.spacing(gap)`.
+  final double gap;
+
+  /// Optional vertical row gap multiplier (defaults to [gap]).
+  final double? runGap;
+
+  /// Explicit horizontal gap in pixels overriding [gap].
+  final double? spacing;
+
+  /// Explicit vertical row gap in pixels overriding [runGap].
+  final double? runSpacing;
+  final CrossAxisAlignment crossAxisAlignment;
+
+  int _resolveColumns(double width) {
+    int count = columns;
+    if (width >= 600 && smColumns != null) {
+      count = smColumns!;
+    }
+    if (width >= 840 && mdColumns != null) {
+      count = mdColumns!;
+    }
+    if (width >= 1080 && lgColumns != null) {
+      count = lgColumns!;
+    }
+    return count < 1 ? 1 : count;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (children.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    final PiTheme theme = context.piTheme;
+    final double hGap = spacing ?? theme.spacing(gap);
+    final double vGap = runSpacing ?? theme.spacing(runGap ?? gap);
+
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        final int cols = _resolveColumns(constraints.maxWidth);
+        if (cols == 1) {
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              for (int i = 0; i < children.length; i++) ...<Widget>[
+                children[i],
+                if (i < children.length - 1) SizedBox(height: vGap),
+              ],
+            ],
+          );
+        }
+
+        final int rowCount = (children.length + cols - 1) ~/ cols;
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            for (int r = 0; r < rowCount; r++) ...<Widget>[
+              Row(
+                crossAxisAlignment: crossAxisAlignment,
+                children: <Widget>[
+                  for (int c = 0; c < cols; c++) ...<Widget>[
+                    Expanded(
+                      child: (r * cols + c) < children.length
+                          ? children[r * cols + c]
+                          : const SizedBox.shrink(),
+                    ),
+                    if (c < cols - 1) SizedBox(width: hGap),
+                  ],
+                ],
+              ),
+              if (r < rowCount - 1) SizedBox(height: vGap),
+            ],
+          ],
+        );
+      },
+    );
+  }
+}

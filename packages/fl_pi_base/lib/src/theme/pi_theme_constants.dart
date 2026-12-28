@@ -505,60 +505,7 @@ class PiTypography {
   final TextStyle code;
 
   static PiTypography forPreset(PiPreset preset) {
-    final bool isPixel = preset == PiPreset.pixel;
-    final String baseFamily =
-        isPixel ? PiFontFamilies.mono : PiFontFamilies.sans;
-    final List<String> baseFallback =
-        isPixel ? PiFontFamilies.monoFallback : PiFontFamilies.sansFallback;
-
-    return PiTypography(
-      h1: TextStyle(
-        fontFamily: baseFamily,
-        fontFamilyFallback: baseFallback,
-        fontSize: 36,
-        height: 44 / 36,
-        fontWeight: FontWeight.w700,
-        letterSpacing: -0.72,
-      ),
-      h2: TextStyle(
-        fontFamily: baseFamily,
-        fontFamilyFallback: baseFallback,
-        fontSize: 28,
-        height: 36 / 28,
-        fontWeight: FontWeight.w700,
-        letterSpacing: -0.42,
-      ),
-      h3: TextStyle(
-        fontFamily: baseFamily,
-        fontFamilyFallback: baseFallback,
-        fontSize: 20,
-        height: 28 / 20,
-        fontWeight: FontWeight.w600,
-        letterSpacing: -0.2,
-      ),
-      body: TextStyle(
-        fontFamily: baseFamily,
-        fontFamilyFallback: baseFallback,
-        fontSize: 14,
-        height: 20 / 14,
-        fontWeight: FontWeight.w400,
-      ),
-      caption: TextStyle(
-        fontFamily: baseFamily,
-        fontFamilyFallback: baseFallback,
-        fontSize: 12,
-        height: 16 / 12,
-        fontWeight: FontWeight.w500,
-        letterSpacing: 0.12,
-      ),
-      code: const TextStyle(
-        fontFamily: PiFontFamilies.mono,
-        fontFamilyFallback: PiFontFamilies.monoFallback,
-        fontSize: 12,
-        height: 16 / 12,
-        fontWeight: FontWeight.w500,
-      ),
-    );
+    return preset == PiPreset.pixel ? piPixelTypography : piModernTypography;
   }
 
   static PiTypography lerp(PiTypography a, PiTypography b, double t) {
@@ -572,6 +519,106 @@ class PiTypography {
     );
   }
 }
+
+/// Const Modern typography ramp on the 4px grid.
+const PiTypography piModernTypography = PiTypography(
+  h1: TextStyle(
+    fontFamily: PiFontFamilies.sans,
+    fontFamilyFallback: PiFontFamilies.sansFallback,
+    fontSize: 36,
+    height: 44 / 36,
+    fontWeight: FontWeight.w700,
+    letterSpacing: -0.72,
+  ),
+  h2: TextStyle(
+    fontFamily: PiFontFamilies.sans,
+    fontFamilyFallback: PiFontFamilies.sansFallback,
+    fontSize: 28,
+    height: 36 / 28,
+    fontWeight: FontWeight.w700,
+    letterSpacing: -0.42,
+  ),
+  h3: TextStyle(
+    fontFamily: PiFontFamilies.sans,
+    fontFamilyFallback: PiFontFamilies.sansFallback,
+    fontSize: 20,
+    height: 28 / 20,
+    fontWeight: FontWeight.w600,
+    letterSpacing: -0.2,
+  ),
+  body: TextStyle(
+    fontFamily: PiFontFamilies.sans,
+    fontFamilyFallback: PiFontFamilies.sansFallback,
+    fontSize: 14,
+    height: 20 / 14,
+    fontWeight: FontWeight.w400,
+  ),
+  caption: TextStyle(
+    fontFamily: PiFontFamilies.sans,
+    fontFamilyFallback: PiFontFamilies.sansFallback,
+    fontSize: 12,
+    height: 16 / 12,
+    fontWeight: FontWeight.w500,
+    letterSpacing: 0.12,
+  ),
+  code: TextStyle(
+    fontFamily: PiFontFamilies.mono,
+    fontFamilyFallback: PiFontFamilies.monoFallback,
+    fontSize: 12,
+    height: 16 / 12,
+    fontWeight: FontWeight.w500,
+  ),
+);
+
+/// Const Pixel monospace typography ramp on the 4px grid.
+const PiTypography piPixelTypography = PiTypography(
+  h1: TextStyle(
+    fontFamily: PiFontFamilies.mono,
+    fontFamilyFallback: PiFontFamilies.monoFallback,
+    fontSize: 36,
+    height: 44 / 36,
+    fontWeight: FontWeight.w700,
+    letterSpacing: -0.72,
+  ),
+  h2: TextStyle(
+    fontFamily: PiFontFamilies.mono,
+    fontFamilyFallback: PiFontFamilies.monoFallback,
+    fontSize: 28,
+    height: 36 / 28,
+    fontWeight: FontWeight.w700,
+    letterSpacing: -0.42,
+  ),
+  h3: TextStyle(
+    fontFamily: PiFontFamilies.mono,
+    fontFamilyFallback: PiFontFamilies.monoFallback,
+    fontSize: 20,
+    height: 28 / 20,
+    fontWeight: FontWeight.w600,
+    letterSpacing: -0.2,
+  ),
+  body: TextStyle(
+    fontFamily: PiFontFamilies.mono,
+    fontFamilyFallback: PiFontFamilies.monoFallback,
+    fontSize: 14,
+    height: 20 / 14,
+    fontWeight: FontWeight.w400,
+  ),
+  caption: TextStyle(
+    fontFamily: PiFontFamilies.mono,
+    fontFamilyFallback: PiFontFamilies.monoFallback,
+    fontSize: 12,
+    height: 16 / 12,
+    fontWeight: FontWeight.w500,
+    letterSpacing: 0.12,
+  ),
+  code: TextStyle(
+    fontFamily: PiFontFamilies.mono,
+    fontFamilyFallback: PiFontFamilies.monoFallback,
+    fontSize: 12,
+    height: 16 / 12,
+    fontWeight: FontWeight.w500,
+  ),
+);
 
 /// Complete semantic color palette matching `@ng-pi` `theme.css`.
 @immutable

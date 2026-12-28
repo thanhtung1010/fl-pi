@@ -329,37 +329,41 @@ class _PiTourState extends State<PiTour> with SingleTickerProviderStateMixin {
                         child: GestureDetector(
                           behavior: HitTestBehavior.opaque,
                           onTap: widget.maskClosable ? widget.onClose : null,
-                          child: spotlight == null
-                              ? CustomPaint(
-                                  painter: _PiTourSpotlightPainter(
-                                    scrimColor: c.scrim,
-                                    ringColor: c.primary,
-                                    spotlightRect: null,
-                                    radius: theme.isPixel ? 0 : theme.radii.md,
-                                    isPixel: theme.isPixel,
+                          child: RepaintBoundary(
+                            child: spotlight == null
+                                ? CustomPaint(
+                                    painter: _PiTourSpotlightPainter(
+                                      scrimColor: c.scrim,
+                                      ringColor: c.primary,
+                                      spotlightRect: null,
+                                      radius:
+                                          theme.isPixel ? 0 : theme.radii.md,
+                                      isPixel: theme.isPixel,
+                                    ),
+                                  )
+                                : TweenAnimationBuilder<Rect?>(
+                                    tween: RectTween(end: spotlight),
+                                    duration: motion.normal,
+                                    curve: motion.easeOut,
+                                    builder: (
+                                      BuildContext ctx,
+                                      Rect? animatedRect,
+                                      Widget? _,
+                                    ) {
+                                      return CustomPaint(
+                                        painter: _PiTourSpotlightPainter(
+                                          scrimColor: c.scrim,
+                                          ringColor: c.primary,
+                                          spotlightRect: animatedRect,
+                                          radius: theme.isPixel
+                                              ? 0
+                                              : theme.radii.md,
+                                          isPixel: theme.isPixel,
+                                        ),
+                                      );
+                                    },
                                   ),
-                                )
-                              : TweenAnimationBuilder<Rect?>(
-                                  tween: RectTween(end: spotlight),
-                                  duration: motion.normal,
-                                  curve: motion.easeOut,
-                                  builder: (
-                                    BuildContext ctx,
-                                    Rect? animatedRect,
-                                    Widget? _,
-                                  ) {
-                                    return CustomPaint(
-                                      painter: _PiTourSpotlightPainter(
-                                        scrimColor: c.scrim,
-                                        ringColor: c.primary,
-                                        spotlightRect: animatedRect,
-                                        radius:
-                                            theme.isPixel ? 0 : theme.radii.md,
-                                        isPixel: theme.isPixel,
-                                      ),
-                                    );
-                                  },
-                                ),
+                          ),
                         ),
                       ),
                     AnimatedPositioned(

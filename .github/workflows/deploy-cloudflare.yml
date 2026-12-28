@@ -1,0 +1,54 @@
+name: Deploy Docs to Cloudflare
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-cloudflare-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-deploy:
+    name: Analyze, Test, Build & Deploy fl-pi Docs
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter (stable)
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install workspace dependencies
+        run: flutter pub get
+
+      - name: Run static analysis across workspace
+        run: dart analyze
+
+      - name: Run Flutter tests across workspace packages and docs
+        run: |
+          for dir in packages/* apps/*; do
+            if [ -d "$dir/test" ]; then
+              echo "::group::Testing $dir"
+              (cd "$dir" && flutter test)
+              echo "::endgroup::"
+            fi
+          done
+
+      - name: Build release Flutter Web bundle
+        working-directory: apps/docs
+        run: flutter build web --release
+
+      - name: Deploy to Cloudflare (fl-pi.tfe.id.vn)
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: apps/docs
+          command: deploy

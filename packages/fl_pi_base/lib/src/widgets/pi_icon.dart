@@ -35,14 +35,16 @@ class PiIcon extends StatelessWidget {
     final Color resolvedColor = color ?? iconTheme.color ?? theme.colors.text;
     final double resolvedStroke = strokeWidth ?? icon.defaultStrokeWidth;
 
-    Widget painted = SizedBox(
-      width: resolvedSize,
-      height: resolvedSize,
-      child: CustomPaint(
-        painter: _PiIconPainter(
-          icon: icon,
-          color: resolvedColor,
-          strokeWidth: resolvedStroke,
+    Widget painted = RepaintBoundary(
+      child: SizedBox(
+        width: resolvedSize,
+        height: resolvedSize,
+        child: CustomPaint(
+          painter: _PiIconPainter(
+            icon: icon,
+            color: resolvedColor,
+            strokeWidth: resolvedStroke,
+          ),
         ),
       ),
     );
@@ -73,9 +75,15 @@ class _PiIconPainter extends CustomPainter {
     required this.strokeWidth,
   });
 
+  static final Map<String, Path> _pathCache = <String, Path>{};
+
   final PiIconData icon;
   final Color color;
   final double strokeWidth;
+
+  static Path _cachedPath(String pathData) {
+    return _pathCache.putIfAbsent(pathData, () => parsePiSvgPath(pathData));
+  }
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -99,7 +107,7 @@ class _PiIconPainter extends CustomPainter {
       ..isAntiAlias = true;
 
     for (final String pathData in icon.paths) {
-      canvas.drawPath(parsePiSvgPath(pathData), strokePaint);
+      canvas.drawPath(_cachedPath(pathData), strokePaint);
     }
 
     for (final PiIconCircle circle in icon.circles) {

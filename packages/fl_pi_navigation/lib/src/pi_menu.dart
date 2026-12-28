@@ -172,7 +172,7 @@ class _PiMenuState extends State<PiMenu> {
               height: height,
               margin: const EdgeInsets.symmetric(vertical: 2),
               padding: EdgeInsets.only(
-                left: widget.collapsed ? 0 : (depth == 0 ? 12 : 28),
+                left: widget.collapsed ? 0 : (depth == 0 ? 6 : 22),
                 right: widget.collapsed ? 0 : 12,
               ),
               decoration: BoxDecoration(
@@ -195,83 +195,86 @@ class _PiMenuState extends State<PiMenu> {
                         ),
                       ),
                     ),
-                  Row(
-                    mainAxisAlignment: widget.collapsed
-                        ? MainAxisAlignment.center
-                        : MainAxisAlignment.start,
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: <Widget>[
-                      if (item.icon != null)
-                        Padding(
-                          padding: EdgeInsets.only(
-                            left: widget.collapsed ? 0 : PiSpacing.xs,
-                            right: widget.collapsed ? 0 : PiSpacing.sm,
-                          ),
-                          child: PiIcon(item.icon!, size: 16, color: fg),
-                        )
-                      else if (!widget.collapsed && depth > 0)
-                        const SizedBox(width: PiSpacing.xs),
-                      if (!widget.collapsed) ...<Widget>[
-                        Expanded(
-                          child: Text(
-                            item.label,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            textHeightBehavior: piNormalizedTextHeightBehavior,
-                            style: theme.typography.body.copyWith(
-                              fontSize: depth == 0 ? 13 : 12.5,
-                              fontWeight: isSelected
-                                  ? FontWeight.w600
-                                  : FontWeight.w500,
-                              color: fg,
+                  Padding(
+                    padding: EdgeInsets.only(
+                      left: widget.collapsed ? 0 : 12,
+                    ),
+                    child: Row(
+                      mainAxisAlignment: widget.collapsed
+                          ? MainAxisAlignment.center
+                          : MainAxisAlignment.start,
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: <Widget>[
+                        if (item.icon != null)
+                          Padding(
+                            padding: EdgeInsets.only(
+                              right: widget.collapsed ? 0 : PiSpacing.sm,
                             ),
+                            child: PiIcon(item.icon!, size: 16, color: fg),
                           ),
-                        ),
-                        if (item.badge != null) ...<Widget>[
-                          const SizedBox(width: PiSpacing.sm),
-                          DecoratedBox(
-                            decoration: BoxDecoration(
-                              color: isSelected ? c.primary : c.bgMuted,
-                              borderRadius: BorderRadius.circular(
-                                theme.isPixel ? 0 : theme.radii.full,
+                        if (!widget.collapsed) ...<Widget>[
+                          Expanded(
+                            child: Text(
+                              item.label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              textHeightBehavior:
+                                  piNormalizedTextHeightBehavior,
+                              style: theme.typography.body.copyWith(
+                                fontSize: depth == 0 ? 13 : 12.5,
+                                fontWeight: isSelected
+                                    ? FontWeight.w600
+                                    : FontWeight.w500,
+                                color: fg,
                               ),
                             ),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                                vertical: 2,
+                          ),
+                          if (item.badge != null) ...<Widget>[
+                            const SizedBox(width: PiSpacing.sm),
+                            DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: isSelected ? c.primary : c.bgMuted,
+                                borderRadius: BorderRadius.circular(
+                                  theme.isPixel ? 0 : theme.radii.full,
+                                ),
                               ),
-                              child: Text(
-                                item.badge!,
-                                textHeightBehavior:
-                                    piNormalizedTextHeightBehavior,
-                                style: theme.typography.caption.copyWith(
-                                  fontSize: 10.5,
-                                  height: 1.0,
-                                  fontWeight: FontWeight.w600,
-                                  color: isSelected
-                                      ? c.primaryFg
-                                      : c.textSecondary,
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 2,
+                                ),
+                                child: Text(
+                                  item.badge!,
+                                  textHeightBehavior:
+                                      piNormalizedTextHeightBehavior,
+                                  style: theme.typography.caption.copyWith(
+                                    fontSize: 10.5,
+                                    height: 1.0,
+                                    fontWeight: FontWeight.w600,
+                                    color: isSelected
+                                        ? c.primaryFg
+                                        : c.textSecondary,
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
-                        ],
-                        if (item.hasChildren) ...<Widget>[
-                          const SizedBox(width: PiSpacing.xs),
-                          AnimatedRotation(
-                            duration: theme.motion.normal,
-                            curve: theme.motion.easeOut,
-                            turns: isExpanded ? 0.5 : 0.0,
-                            child: PiIcon(
-                              PiIcons.chevronDown,
-                              size: 14,
-                              color: c.textMuted,
+                          ],
+                          if (item.hasChildren) ...<Widget>[
+                            const SizedBox(width: PiSpacing.xs),
+                            AnimatedRotation(
+                              duration: theme.motion.normal,
+                              curve: theme.motion.easeOut,
+                              turns: isExpanded ? 0.5 : 0.0,
+                              child: PiIcon(
+                                PiIcons.chevronDown,
+                                size: 14,
+                                color: c.textMuted,
+                              ),
                             ),
-                          ),
+                          ],
                         ],
                       ],
-                    ],
+                    ),
                   ),
                 ],
               ),
