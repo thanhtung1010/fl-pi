@@ -115,4 +115,42 @@ void main() {
     await tester.pump();
     expect(find.text('Alpha'), findsOneWidget);
   });
+
+  testWidgets('PiSegmented switches selection and respects disabled options', (
+    WidgetTester tester,
+  ) async {
+    String selected = 'modern';
+
+    await tester.pumpWidget(
+      _wrap(
+        StatefulBuilder(
+          builder: (BuildContext context, StateSetter setState) {
+            return PiSegmented<String>(
+              block: true,
+              size: PiSegmentedSize.sm,
+              value: selected,
+              onChanged: (String next) => setState(() => selected = next),
+              options: const <PiSegmentedOption<String>>[
+                PiSegmentedOption<String>(value: 'modern', label: 'Modern'),
+                PiSegmentedOption<String>(value: 'pixel', label: 'Pixel'),
+                PiSegmentedOption<String>(
+                  value: 'retro',
+                  label: 'Retro',
+                  disabled: true,
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Retro'));
+    await tester.pump();
+    expect(selected, 'modern');
+
+    await tester.tap(find.text('Pixel'));
+    await tester.pump();
+    expect(selected, 'pixel');
+  });
 }

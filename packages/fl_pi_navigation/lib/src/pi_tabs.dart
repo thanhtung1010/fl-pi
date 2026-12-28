@@ -48,6 +48,7 @@ class PiTabs extends StatefulWidget {
     this.size = PiTabsSize.md,
     this.orientation = Axis.horizontal,
     this.contentPadding,
+    this.showTrackBorder = true,
   });
 
   final List<PiTabItem> items;
@@ -57,6 +58,7 @@ class PiTabs extends StatefulWidget {
   final PiTabsSize size;
   final Axis orientation;
   final EdgeInsetsGeometry? contentPadding;
+  final bool showTrackBorder;
 
   @override
   State<PiTabs> createState() => _PiTabsState();
@@ -365,17 +367,19 @@ class _PiTabsState extends State<PiTabs> {
               child: tabRow,
             ),
           )
-        : DecoratedBox(
-            decoration: BoxDecoration(
-              border: Border(
-                bottom: BorderSide(
-                  color: c.border,
-                  width: theme.borders.thin,
+        : widget.showTrackBorder
+            ? DecoratedBox(
+                decoration: BoxDecoration(
+                  border: Border(
+                    bottom: BorderSide(
+                      color: c.border,
+                      width: theme.borders.thin,
+                    ),
+                  ),
                 ),
-              ),
-            ),
-            child: tabRow,
-          );
+                child: tabRow,
+              )
+            : tabRow;
 
     if (widget.orientation == Axis.vertical) {
       final Widget verticalRail = Container(
@@ -438,6 +442,12 @@ class _PiTabsState extends State<PiTabs> {
             ),
         ],
       );
+    }
+
+    final bool hasAnyContent =
+        widget.items.any((PiTabItem e) => e.content != null);
+    if (!hasAnyContent && !widget.showTrackBorder) {
+      return header;
     }
 
     return Column(

@@ -12,6 +12,8 @@ class PiPopover extends StatefulWidget {
     this.footer,
     this.placement = PiOverlayPlacement.bottom,
     this.width = 280,
+    this.open,
+    this.onOpenChanged,
   });
 
   final Widget child;
@@ -21,26 +23,40 @@ class PiPopover extends StatefulWidget {
   final Widget? footer;
   final PiOverlayPlacement placement;
   final double width;
+  final bool? open;
+  final ValueChanged<bool>? onOpenChanged;
 
   @override
   State<PiPopover> createState() => _PiPopoverState();
 }
 
 class _PiPopoverState extends State<PiPopover> {
-  bool _open = false;
+  bool _internalOpen = false;
 
-  void _toggle() => setState(() => _open = !_open);
+  bool get _isControlled => widget.open != null;
+  bool get _isOpen => widget.open ?? _internalOpen;
 
-  void _close() {
-    if (_open) {
-      setState(() => _open = false);
+  void _setOpen(bool next) {
+    if (_isControlled) {
+      if (widget.open != next) {
+        widget.onOpenChanged?.call(next);
+      }
+      return;
+    }
+    if (_internalOpen != next) {
+      setState(() => _internalOpen = next);
+      widget.onOpenChanged?.call(next);
     }
   }
+
+  void _toggle() => _setOpen(!_isOpen);
+
+  void _close() => _setOpen(false);
 
   @override
   Widget build(BuildContext context) {
     return PiOverlay(
-      open: _open,
+      open: _isOpen,
       onDismiss: _close,
       placement: widget.placement,
       offset: 8,
@@ -96,11 +112,15 @@ class _PiPopoverState extends State<PiPopover> {
                       MouseRegion(
                         cursor: SystemMouseCursors.click,
                         child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
                           onTap: _close,
-                          child: PiIcon(
-                            PiIcons.close,
-                            size: 14,
-                            color: c.textMuted,
+                          child: Padding(
+                            padding: const EdgeInsets.all(2),
+                            child: PiIcon(
+                              PiIcons.close,
+                              size: 14,
+                              color: c.textMuted,
+                            ),
                           ),
                         ),
                       ),
@@ -140,11 +160,13 @@ class _PiPopoverState extends State<PiPopover> {
           ),
         );
       },
-      child: Listener(
-        behavior: HitTestBehavior.translucent,
-        onPointerUp: (_) => _toggle(),
-        child: widget.child,
-      ),
+      child: _isControlled
+          ? widget.child
+          : Listener(
+              behavior: HitTestBehavior.translucent,
+              onPointerUp: (_) => _toggle(),
+              child: widget.child,
+            ),
     );
   }
 }

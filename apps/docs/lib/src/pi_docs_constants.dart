@@ -1,9 +1,9 @@
 import 'package:fl_pi/fl_pi.dart';
 
-/// Top-level documentation sections mirroring `@ng-pi` (`Docs` vs `Components`).
+/// Top-level documentation sections mirroring `@ng-pi` (`Docs` vs `Widgets`).
 enum PiDocsTab {
   docs('Docs', PiIcons.fileText),
-  components('Components', PiIcons.layers);
+  widgets('Widgets', PiIcons.layers);
 
   const PiDocsTab(this.label, this.icon);
 
@@ -11,28 +11,29 @@ enum PiDocsTab {
   final PiIconData icon;
 }
 
-/// Sidebar navigation category headers for both `Docs` and `Components` tabs.
+/// Sidebar navigation category headers for both `Docs` and `Widgets` tabs.
 enum PiDocsCategory {
-  introduction('INTRODUCTION', PiDocsTab.docs),
-  customization('CUSTOMIZATION', PiDocsTab.docs),
-  releases('RELEASES', PiDocsTab.docs),
-  general('GENERAL', PiDocsTab.components),
-  layout('LAYOUT', PiDocsTab.components),
-  navigation('NAVIGATION', PiDocsTab.components),
-  dataEntry('DATA ENTRY', PiDocsTab.components),
-  dataDisplay('DATA DISPLAY', PiDocsTab.components),
-  feedback('FEEDBACK', PiDocsTab.components),
-  geo('GEO', PiDocsTab.components),
-  standalone('STANDALONE', PiDocsTab.components);
+  introduction('Introduction', PiDocsTab.docs, PiIcons.home),
+  customization('Customization', PiDocsTab.docs, PiIcons.palette),
+  releases('Releases', PiDocsTab.docs, PiIcons.clock),
+  general('General', PiDocsTab.widgets, PiIcons.box),
+  layout('Layout', PiDocsTab.widgets, PiIcons.layers),
+  navigation('Navigation', PiDocsTab.widgets, PiIcons.compass),
+  dataEntry('Data Entry', PiDocsTab.widgets, PiIcons.edit),
+  dataDisplay('Data Display', PiDocsTab.widgets, PiIcons.table),
+  feedback('Feedback', PiDocsTab.widgets, PiIcons.bell),
+  geo('Geo', PiDocsTab.widgets, PiIcons.globe),
+  standalone('Standalone', PiDocsTab.widgets, PiIcons.sparkles);
 
-  const PiDocsCategory(this.label, this.tab);
+  const PiDocsCategory(this.label, this.tab, this.icon);
 
   final String label;
   final PiDocsTab tab;
+  final PiIconData icon;
 }
 
 /// Every dedicated route in `apps/docs`: 5 Docs guides + 53 individual
-/// component pages mirroring `@ng-pi`'s information architecture.
+/// widget pages mirroring `@ng-pi`'s information architecture.
 enum PiDocsPage {
   // ── Docs Tab ───────────────────────────────────────────────────────────────
   overview(
@@ -664,13 +665,16 @@ enum PiDocsPage {
 /// Breakpoint & layout dimension constants for the responsive docs shell.
 abstract final class PiDocsLayoutConstants {
   static const double desktopBreakpoint = 960;
+  static const double wideHeaderBreakpoint = 1080;
   static const double sidebarWidth = 264;
+  static const double collapsedSidebarWidth = 68;
   static const double headerHeight = 56;
   static const double maxContentWidth = 1040;
   static const double indicatorWidth = 3;
   static const double indicatorIconGap = 9;
   static const String appTitle = 'fl-pi — Flutter Design System';
   static const String appVersion = 'v0.1.0';
+  static const String searchPlaceholder = 'Search docs & widgets...';
 }
 
 /// Spacing bar entries displayed on the Theme & Density page.
@@ -745,12 +749,12 @@ const List<
     date: '2026-12-28',
     latest: true,
     summary:
-        'Full @ng-pi parity documentation architecture, 53 dedicated component pages with interactive Dart code demos, web rendering optimizations, and CI/CD automation.',
+        'Full @ng-pi parity documentation architecture, 53 dedicated widget pages with interactive Dart code demos, web rendering optimizations, and CI/CD automation.',
     entries: <({String type, String text})>[
       (
         type: 'feat',
         text:
-            'Restructured apps/docs into Docs & Components tabs with 5 guide pages, 53 individual component pages, and expandable PiDemoBox Dart code examples.',
+            'Restructured apps/docs into Docs & Widgets tabs with 5 guide pages, 53 individual widget pages, and expandable PiDemoBox Dart code examples.',
       ),
       (
         type: 'feat',

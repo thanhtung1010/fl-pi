@@ -48,19 +48,20 @@ class _PiDocsRouteState {
   const _PiDocsRouteState({
     required this.activePage,
     required this.lastDocsPage,
-    required this.lastComponentPage,
+    required this.lastWidgetPage,
   });
 
   final PiDocsPage activePage;
   final PiDocsPage lastDocsPage;
-  final PiDocsPage lastComponentPage;
+  final PiDocsPage lastWidgetPage;
 
   PiDocsTab get activeTab => activePage.tab;
 }
 
-/// Responsive `@ng-pi`-parity docs shell with top-level `Docs` & `Components`
-/// tabs, collapsible categorized sidebar, scoped ValueNotifier state for smooth
-/// Flutter Web rendering, and global `Cmd+K` command palette across all 58 pages.
+/// Responsive `@ng-pi`-parity docs shell with left `☰` sidebar collapse toggle,
+/// right-aligned `Search (⌘K)` + `Docs | Widgets` tabs + `⚙` Settings popover,
+/// `PiMenu` categorized sidebar, and global `Cmd+K` command palette across all
+/// 58 pages.
 class PiDocsShell extends StatefulWidget {
   const PiDocsShell({super.key});
 
@@ -83,18 +84,35 @@ class _PiDocsShellState extends State<PiDocsShell> {
     const _PiDocsRouteState(
       activePage: PiDocsPage.overview,
       lastDocsPage: PiDocsPage.overview,
-      lastComponentPage: PiDocsPage.button,
+      lastWidgetPage: PiDocsPage.button,
     ),
   );
   final ValueNotifier<bool> _mobileDrawerNotifier = ValueNotifier<bool>(false);
+  final ValueNotifier<bool> _desktopCollapsedNotifier =
+      ValueNotifier<bool>(false);
+  final ValueNotifier<bool> _settingsOpenNotifier = ValueNotifier<bool>(false);
+  final ValueNotifier<Set<String>> _expandedCategoriesNotifier =
+      ValueNotifier<Set<String>>(
+    PiDocsCategory.values
+        .where((PiDocsCategory c) => c.tab == PiDocsTab.widgets)
+        .map((PiDocsCategory c) => c.name)
+        .toSet(),
+  );
   final ScrollController _contentScrollController = ScrollController();
   bool _commandPaletteOpen = false;
+
+  late final Map<String, PiDocsPage> _pagesById = <String, PiDocsPage>{
+    for (final PiDocsPage page in PiDocsPage.values) page.id: page,
+  };
 
   @override
   void dispose() {
     _themeNotifier.dispose();
     _routeNotifier.dispose();
     _mobileDrawerNotifier.dispose();
+    _desktopCollapsedNotifier.dispose();
+    _settingsOpenNotifier.dispose();
+    _expandedCategoriesNotifier.dispose();
     _contentScrollController.dispose();
     super.dispose();
   }
@@ -139,15 +157,26 @@ class _PiDocsShellState extends State<PiDocsShell> {
     final _PiDocsRouteState current = _routeNotifier.value;
     _routeNotifier.value = _PiDocsRouteState(
       activePage: page,
-      lastDocsPage:
-          page.tab == PiDocsTab.docs ? page : current.lastDocsPage,
-      lastComponentPage: page.tab == PiDocsTab.components
-          ? page
-          : current.lastComponentPage,
+      lastDocsPage: page.tab == PiDocsTab.docs ? page : current.lastDocsPage,
+      lastWidgetPage:
+          page.tab == PiDocsTab.widgets ? page : current.lastWidgetPage,
     );
+    if (page.tab == PiDocsTab.widgets &&
+        !_expandedCategoriesNotifier.value.contains(page.category.name)) {
+      _expandedCategoriesNotifier.value = Set<String>.from(
+        _expandedCategoriesNotifier.value,
+      )..add(page.category.name);
+    }
     _mobileDrawerNotifier.value = false;
     if (_contentScrollController.hasClients) {
       _contentScrollController.jumpTo(0);
+    }
+  }
+
+  void _selectPageById(String id) {
+    final PiDocsPage? page = _pagesById[id];
+    if (page != null) {
+      _selectPage(page);
     }
   }
 
@@ -156,10 +185,26 @@ class _PiDocsShellState extends State<PiDocsShell> {
     if (current.activeTab == tab) {
       return;
     }
-    final PiDocsPage target = tab == PiDocsTab.docs
-        ? current.lastDocsPage
-        : current.lastComponentPage;
+    final PiDocsPage target =
+        tab == PiDocsTab.docs ? current.lastDocsPage : current.lastWidgetPage;
     _selectPage(target);
+  }
+
+  void _toggleNavigation({required bool isDesktop}) {
+    if (isDesktop) {
+      _desktopCollapsedNotifier.value = !_desktopCollapsedNotifier.value;
+    } else {
+      _mobileDrawerNotifier.value = !_mobileDrawerNotifier.value;
+    }
+  }
+
+  void _handleCollapsedParentTap(PiMenuItem item) {
+    _desktopCollapsedNotifier.value = false;
+    if (!_expandedCategoriesNotifier.value.contains(item.id)) {
+      _expandedCategoriesNotifier.value = Set<String>.from(
+        _expandedCategoriesNotifier.value,
+      )..add(item.id);
+    }
   }
 
   List<PiCommandItem> _buildCommands() {
@@ -182,7 +227,7 @@ class _PiDocsShellState extends State<PiDocsShell> {
             ? 'Switch to Light Mode'
             : 'Switch to Dark Mode',
         icon: t.brightness == Brightness.dark ? PiIcons.sun : PiIcons.moon,
-        group: 'THEME ACTIONS',
+        group: 'Theme Actions',
         shortcut: '⌘L',
         onSelect: () => _setBrightness(
           t.brightness == Brightness.dark ? Brightness.light : Brightness.dark,
@@ -194,7 +239,7 @@ class _PiDocsShellState extends State<PiDocsShell> {
             ? 'Switch to Pixel Preset'
             : 'Switch to Modern Preset',
         icon: PiIcons.sparkles,
-        group: 'THEME ACTIONS',
+        group: 'Theme Actions',
         shortcut: '⌘P',
         onSelect: () => _setPreset(
           t.preset == PiPreset.modern ? PiPreset.pixel : PiPreset.modern,
@@ -207,6 +252,7 @@ class _PiDocsShellState extends State<PiDocsShell> {
     if (_commandPaletteOpen) {
       return;
     }
+    _settingsOpenNotifier.value = false;
     final BuildContext? ctx = triggerContext ?? _navigatorKey.currentContext;
     if (ctx == null) {
       return;
@@ -216,6 +262,7 @@ class _PiDocsShellState extends State<PiDocsShell> {
       showPiCommandPalette(
         context: ctx,
         items: _buildCommands(),
+        placeholder: PiDocsLayoutConstants.searchPlaceholder,
       ).whenComplete(() {
         _commandPaletteOpen = false;
       }),
@@ -270,13 +317,14 @@ class _PiDocsShellState extends State<PiDocsShell> {
             builder: (BuildContext context, BoxConstraints constraints) {
               final bool isDesktop = constraints.maxWidth >=
                   PiDocsLayoutConstants.desktopBreakpoint;
-              final bool isWideHeader = constraints.maxWidth >= 1060;
-              final bool showHeaderPreset = constraints.maxWidth >= 560;
+              final bool isWideHeader = constraints.maxWidth >=
+                  PiDocsLayoutConstants.wideHeaderBreakpoint;
+              final bool showVersionTag = constraints.maxWidth >= 560;
               return _buildBody(
                 context: context,
                 isDesktop: isDesktop,
                 isWideHeader: isWideHeader,
-                showHeaderPreset: showHeaderPreset,
+                showVersionTag: showVersionTag,
                 themeState: themeState,
               );
             },
@@ -290,7 +338,7 @@ class _PiDocsShellState extends State<PiDocsShell> {
     required BuildContext context,
     required bool isDesktop,
     required bool isWideHeader,
-    required bool showHeaderPreset,
+    required bool showVersionTag,
     required _PiDocsThemeState themeState,
   }) {
     final PiTheme theme = context.piTheme;
@@ -301,13 +349,13 @@ class _PiDocsShellState extends State<PiDocsShell> {
         _PiDocsHeaderBar(
           isDesktop: isDesktop,
           isWideHeader: isWideHeader,
-          showHeaderPreset: showHeaderPreset,
+          showVersionTag: showVersionTag,
           routeNotifier: _routeNotifier,
+          settingsOpenNotifier: _settingsOpenNotifier,
           themeState: themeState,
           onSelectTab: _selectTab,
           onBrandTap: () => _selectPage(PiDocsPage.overview),
-          onToggleMenu: () =>
-              _mobileDrawerNotifier.value = !_mobileDrawerNotifier.value,
+          onToggleMenu: () => _toggleNavigation(isDesktop: isDesktop),
           onOpenCommand: () => _openCommandPalette(context),
           onBrightnessChanged: _setBrightness,
           onPresetChanged: _setPreset,
@@ -318,18 +366,26 @@ class _PiDocsShellState extends State<PiDocsShell> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
               if (isDesktop)
-                SizedBox(
-                  width: PiDocsLayoutConstants.sidebarWidth,
-                  child: _PiDocsSidebar(
-                    isMobileDrawer: false,
-                    routeNotifier: _routeNotifier,
-                    themeState: themeState,
-                    onSelectTab: _selectTab,
-                    onSelectPage: _selectPage,
-                    onOpenCommand: () => _openCommandPalette(context),
-                    onPresetChanged: _setPreset,
-                    onDensityChanged: _setDensity,
-                  ),
+                ValueListenableBuilder<bool>(
+                  valueListenable: _desktopCollapsedNotifier,
+                  builder: (BuildContext context, bool collapsed, Widget? _) {
+                    return AnimatedContainer(
+                      duration: theme.motion.normal,
+                      curve: theme.motion.easeOut,
+                      width: collapsed
+                          ? PiDocsLayoutConstants.collapsedSidebarWidth
+                          : PiDocsLayoutConstants.sidebarWidth,
+                      child: _PiDocsSidebar(
+                        isMobileDrawer: false,
+                        collapsed: collapsed,
+                        routeNotifier: _routeNotifier,
+                        expandedCategoriesNotifier: _expandedCategoriesNotifier,
+                        onSelectTab: _selectTab,
+                        onSelectPageId: _selectPageById,
+                        onCollapsedParentTap: _handleCollapsedParentTap,
+                      ),
+                    );
+                  },
                 ),
               Expanded(
                 child: ValueListenableBuilder<_PiDocsRouteState>(
@@ -408,16 +464,13 @@ class _PiDocsShellState extends State<PiDocsShell> {
                         width: PiDocsLayoutConstants.sidebarWidth,
                         child: _PiDocsSidebar(
                           isMobileDrawer: true,
+                          collapsed: false,
                           routeNotifier: _routeNotifier,
-                          themeState: themeState,
+                          expandedCategoriesNotifier:
+                              _expandedCategoriesNotifier,
                           onSelectTab: _selectTab,
-                          onSelectPage: _selectPage,
-                          onOpenCommand: () {
-                            _mobileDrawerNotifier.value = false;
-                            _openCommandPalette(context);
-                          },
-                          onPresetChanged: _setPreset,
-                          onDensityChanged: _setDensity,
+                          onSelectPageId: _selectPageById,
+                          onCollapsedParentTap: _handleCollapsedParentTap,
                         ),
                       ),
                     ],
@@ -524,8 +577,9 @@ class _PiDocsHeaderBar extends StatelessWidget {
   const _PiDocsHeaderBar({
     required this.isDesktop,
     required this.isWideHeader,
-    required this.showHeaderPreset,
+    required this.showVersionTag,
     required this.routeNotifier,
+    required this.settingsOpenNotifier,
     required this.themeState,
     required this.onSelectTab,
     required this.onBrandTap,
@@ -538,8 +592,9 @@ class _PiDocsHeaderBar extends StatelessWidget {
 
   final bool isDesktop;
   final bool isWideHeader;
-  final bool showHeaderPreset;
+  final bool showVersionTag;
   final ValueNotifier<_PiDocsRouteState> routeNotifier;
+  final ValueNotifier<bool> settingsOpenNotifier;
   final _PiDocsThemeState themeState;
   final ValueChanged<PiDocsTab> onSelectTab;
   final VoidCallback onBrandTap;
@@ -574,16 +629,16 @@ class _PiDocsHeaderBar extends StatelessWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: <Widget>[
-                if (!isDesktop) ...<Widget>[
-                  PiButton(
-                    leadingIcon: const PiIcon(PiIcons.menu),
-                    size: PiButtonSize.sm,
-                    variant: PiButtonVariant.ghost,
-                    semanticLabel: 'Open navigation menu',
-                    onPressed: onToggleMenu,
-                  ),
-                  const SizedBox(width: PiSpacing.xs),
-                ],
+                // Far-left ☰ sidebar collapse / mobile drawer toggle
+                PiButton(
+                  leadingIcon: const PiIcon(PiIcons.menu),
+                  size: PiButtonSize.sm,
+                  variant: PiButtonVariant.ghost,
+                  semanticLabel: 'Toggle navigation menu',
+                  onPressed: onToggleMenu,
+                ),
+                const SizedBox(width: PiSpacing.sm),
+                // Brand logo + title + version tag
                 MouseRegion(
                   cursor: SystemMouseCursors.click,
                   child: GestureDetector(
@@ -616,301 +671,155 @@ class _PiDocsHeaderBar extends StatelessWidget {
                           variant: PiTextVariant.s1,
                           fontWeight: FontWeight.w700,
                         ),
-                        if (isDesktop) ...<Widget>[
+                        if (showVersionTag) ...<Widget>[
                           const SizedBox(width: PiSpacing.sm),
-                          const PiBadge(
+                          const PiTag(
                             label: PiDocsLayoutConstants.appVersion,
-                            variant: PiBadgeVariant.outline,
+                            variant: PiTagVariant.primary,
+                            size: PiTagSize.sm,
                           ),
                         ],
                       ],
                     ),
                   ),
                 ),
-                if (isDesktop) ...<Widget>[
-                  const SizedBox(width: PiSpacing.lg),
-                  const PiDivider(
-                    orientation: PiDividerOrientation.vertical,
-                    verticalLength: 20,
-                  ),
-                  const SizedBox(width: PiSpacing.md),
-                  ValueListenableBuilder<_PiDocsRouteState>(
-                    valueListenable: routeNotifier,
-                    builder: (
-                      BuildContext context,
-                      _PiDocsRouteState routeState,
-                      Widget? _,
-                    ) {
-                      return Row(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: <Widget>[
-                          for (final PiDocsTab tab in PiDocsTab.values)
-                            _PiHeaderTabButton(
-                              tab: tab,
-                              active: routeState.activeTab == tab,
-                              onTap: () => onSelectTab(tab),
-                            ),
-                        ],
-                      );
-                    },
-                  ),
-                ],
                 const Spacer(),
+                // Right header: [ Search ⌘K ] | [ Docs | Widgets ] | [ ⚙ ]
                 Row(
                   mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: <Widget>[
-                    _PiHeaderCompactButton(
-                      icon: PiIcons.search,
-                      label: showHeaderPreset ? '⌘K' : null,
-                      semanticLabel: 'Search commands',
-                      onTap: onOpenCommand,
-                    ),
-                    if (isWideHeader) ...<Widget>[
-                      const SizedBox(width: PiSpacing.sm),
-                      _buildSegmented<PiDensity>(
-                        context: context,
-                        options: const <(PiDensity, String, PiIconData?)>[
-                          (PiDensity.compact, 'Compact', null),
-                          (PiDensity.standard, 'Default', null),
-                          (PiDensity.comfortable, 'Comfortable', null),
+                    PiButton(
+                      variant: PiButtonVariant.outline,
+                      size: PiButtonSize.sm,
+                      leadingIcon: const PiIcon(PiIcons.search),
+                      semanticLabel: PiDocsLayoutConstants.searchPlaceholder,
+                      onPressed: onOpenCommand,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          if (isWideHeader) ...<Widget>[
+                            Text(
+                              'Search',
+                              textHeightBehavior:
+                                  piNormalizedTextHeightBehavior,
+                              style: theme.typography.body.copyWith(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w500,
+                                color: c.textSecondary,
+                              ),
+                            ),
+                            const SizedBox(width: PiSpacing.sm),
+                          ],
+                          DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: c.bgSubtle,
+                              borderRadius:
+                                  BorderRadius.circular(theme.radii.xs),
+                              border: Border.all(
+                                color: c.borderStrong,
+                                width: theme.borders.thin,
+                              ),
+                            ),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 5,
+                                vertical: 2,
+                              ),
+                              child: Text(
+                                '⌘K',
+                                textHeightBehavior:
+                                    piNormalizedTextHeightBehavior,
+                                style: theme.typography.code.copyWith(
+                                  fontSize: 10.5,
+                                  height: 1.0,
+                                  fontWeight: FontWeight.w600,
+                                  color: c.textMuted,
+                                ),
+                              ),
+                            ),
+                          ),
                         ],
-                        selected: themeState.density,
-                        onSelected: onDensityChanged,
                       ),
-                    ],
-                    if (showHeaderPreset) ...<Widget>[
+                    ),
+                    if (isDesktop) ...<Widget>[
                       const SizedBox(width: PiSpacing.sm),
-                      _buildSegmented<PiPreset>(
-                        context: context,
-                        options: const <(PiPreset, String, PiIconData?)>[
-                          (PiPreset.modern, 'Modern', null),
-                          (PiPreset.pixel, 'Pixel', null),
-                        ],
-                        selected: themeState.preset,
-                        onSelected: onPresetChanged,
+                      const PiDivider(
+                        orientation: PiDividerOrientation.vertical,
+                        verticalLength: 20,
+                      ),
+                      const SizedBox(width: PiSpacing.xs),
+                      ValueListenableBuilder<_PiDocsRouteState>(
+                        valueListenable: routeNotifier,
+                        builder: (
+                          BuildContext context,
+                          _PiDocsRouteState routeState,
+                          Widget? _,
+                        ) {
+                          return PiTabs(
+                            variant: PiTabsVariant.underline,
+                            size: PiTabsSize.md,
+                            showTrackBorder: false,
+                            activeId: routeState.activeTab.name,
+                            onChanged: (String id) {
+                              final PiDocsTab tab = id == PiDocsTab.docs.name
+                                  ? PiDocsTab.docs
+                                  : PiDocsTab.widgets;
+                              onSelectTab(tab);
+                            },
+                            items: <PiTabItem>[
+                              for (final PiDocsTab tab in PiDocsTab.values)
+                                PiTabItem(
+                                  id: tab.name,
+                                  label: tab.label,
+                                  icon: tab.icon,
+                                ),
+                            ],
+                          );
+                        },
                       ),
                     ],
                     const SizedBox(width: PiSpacing.sm),
-                    if (isDesktop)
-                      _buildSegmented<Brightness>(
-                        context: context,
-                        options: const <(Brightness, String, PiIconData?)>[
-                          (Brightness.light, 'Light', PiIcons.sun),
-                          (Brightness.dark, 'Dark', PiIcons.moon),
-                        ],
-                        selected: themeState.brightness,
-                        onSelected: onBrightnessChanged,
-                      )
-                    else
-                      _PiHeaderCompactButton(
-                        icon: themeState.brightness == Brightness.dark
-                            ? PiIcons.sun
-                            : PiIcons.moon,
-                        semanticLabel: themeState.brightness == Brightness.dark
-                            ? 'Switch to Light Mode'
-                            : 'Switch to Dark Mode',
-                        onTap: () => onBrightnessChanged(
-                          themeState.brightness == Brightness.dark
-                              ? Brightness.light
-                              : Brightness.dark,
-                        ),
-                      ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSegmented<T>({
-    required BuildContext context,
-    required List<(T, String, PiIconData?)> options,
-    required T selected,
-    required ValueChanged<T> onSelected,
-  }) {
-    final PiTheme theme = context.piTheme;
-    final PiColorPalette c = theme.colors;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: c.bgSubtle,
-        borderRadius: BorderRadius.circular(theme.radii.md),
-        border: Border.all(
-          color: theme.isPixel ? c.borderStrong : c.border,
-          width: theme.borders.thin,
-        ),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(2),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            for (final (T value, String label, PiIconData? icon) in options)
-              _PiHeaderSegmentItem(
-                label: label,
-                icon: icon,
-                selected: selected == value,
-                onTap: () => onSelected(value),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _PiHeaderCompactButton extends StatefulWidget {
-  const _PiHeaderCompactButton({
-    required this.icon,
-    this.label,
-    this.semanticLabel,
-    required this.onTap,
-  });
-
-  final PiIconData icon;
-  final String? label;
-  final String? semanticLabel;
-  final VoidCallback onTap;
-
-  @override
-  State<_PiHeaderCompactButton> createState() => _PiHeaderCompactButtonState();
-}
-
-class _PiHeaderCompactButtonState extends State<_PiHeaderCompactButton> {
-  bool _hovered = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final PiTheme theme = context.piTheme;
-    final PiColorPalette c = theme.colors;
-    return Semantics(
-      button: true,
-      label: widget.semanticLabel ?? widget.label,
-      child: MouseRegion(
-        cursor: SystemMouseCursors.click,
-        onEnter: (_) => setState(() => _hovered = true),
-        onExit: (_) => setState(() => _hovered = false),
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: widget.onTap,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: _hovered ? c.surfaceHover : c.bgSubtle,
-              borderRadius: BorderRadius.circular(theme.radii.md),
-              border: Border.all(
-                color: _hovered
-                    ? c.borderHover
-                    : (theme.isPixel ? c.borderStrong : c.border),
-                width: theme.borders.thin,
-              ),
-            ),
-            child: Padding(
-              padding: EdgeInsets.symmetric(
-                horizontal: widget.label != null ? 9 : 7,
-                vertical: 6,
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  PiIcon(widget.icon, size: 14, color: c.textSecondary),
-                  if (widget.label != null) ...<Widget>[
-                    const SizedBox(width: 5),
-                    Text(
-                      widget.label!,
-                      textHeightBehavior: piNormalizedTextHeightBehavior,
-                      style: theme.typography.code.copyWith(
-                        fontSize: 11.5,
-                        color: c.textSecondary,
-                      ),
+                    const PiDivider(
+                      orientation: PiDividerOrientation.vertical,
+                      verticalLength: 20,
+                    ),
+                    const SizedBox(width: PiSpacing.sm),
+                    ValueListenableBuilder<bool>(
+                      valueListenable: settingsOpenNotifier,
+                      builder: (
+                        BuildContext context,
+                        bool settingsOpen,
+                        Widget? _,
+                      ) {
+                        return PiPopover(
+                          placement: PiOverlayPlacement.bottomEnd,
+                          title: 'Settings',
+                          width: 292,
+                          open: settingsOpen,
+                          onOpenChanged: (bool open) {
+                            settingsOpenNotifier.value = open;
+                          },
+                          body: _PiSettingsPopoverContent(
+                            themeState: themeState,
+                            onBrightnessChanged: onBrightnessChanged,
+                            onDensityChanged: onDensityChanged,
+                            onPresetChanged: onPresetChanged,
+                          ),
+                          child: PiButton(
+                            variant: PiButtonVariant.outline,
+                            shape: PiButtonShape.circle,
+                            size: PiButtonSize.sm,
+                            leadingIcon: const PiIcon(PiIcons.settings),
+                            semanticLabel: 'Settings',
+                            onPressed: () {
+                              settingsOpenNotifier.value = !settingsOpen;
+                            },
+                          ),
+                        );
+                      },
                     ),
                   ],
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _PiHeaderSegmentItem extends StatefulWidget {
-  const _PiHeaderSegmentItem({
-    required this.label,
-    this.icon,
-    required this.selected,
-    this.centered = false,
-    required this.onTap,
-  });
-
-  final String label;
-  final PiIconData? icon;
-  final bool selected;
-  final bool centered;
-  final VoidCallback onTap;
-
-  @override
-  State<_PiHeaderSegmentItem> createState() => _PiHeaderSegmentItemState();
-}
-
-class _PiHeaderSegmentItemState extends State<_PiHeaderSegmentItem> {
-  bool _hovered = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final PiTheme theme = context.piTheme;
-    final PiColorPalette c = theme.colors;
-    final Color fg = widget.selected
-        ? c.primary
-        : (_hovered ? c.text : c.textSecondary);
-
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
-      onEnter: (_) => setState(() => _hovered = true),
-      onExit: (_) => setState(() => _hovered = false),
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: widget.onTap,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: widget.selected
-                ? c.surface
-                : (_hovered ? c.surfaceHover : c.surface.withValues(alpha: 0)),
-            borderRadius: BorderRadius.circular(theme.radii.sm),
-            boxShadow: widget.selected ? theme.shadows.sm : const <BoxShadow>[],
-          ),
-          child: Padding(
-            padding: EdgeInsets.symmetric(
-              horizontal: widget.centered ? 6 : 8,
-              vertical: 5,
-            ),
-            child: Row(
-              mainAxisSize:
-                  widget.centered ? MainAxisSize.max : MainAxisSize.min,
-              mainAxisAlignment: widget.centered
-                  ? MainAxisAlignment.center
-                  : MainAxisAlignment.start,
-              children: <Widget>[
-                if (widget.icon != null) ...<Widget>[
-                  PiIcon(widget.icon!, size: 13, color: fg),
-                  const SizedBox(width: 4),
-                ],
-                Flexible(
-                  child: Text(
-                    widget.label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textHeightBehavior: piNormalizedTextHeightBehavior,
-                    style: theme.typography.caption.copyWith(
-                      fontSize: 12,
-                      fontWeight:
-                          widget.selected ? FontWeight.w600 : FontWeight.w500,
-                      color: fg,
-                    ),
-                  ),
                 ),
               ],
             ),
@@ -921,128 +830,124 @@ class _PiHeaderSegmentItemState extends State<_PiHeaderSegmentItem> {
   }
 }
 
-class _PiHeaderTabButton extends StatefulWidget {
-  const _PiHeaderTabButton({
-    required this.tab,
-    required this.active,
-    required this.onTap,
+class _PiSettingsPopoverContent extends StatelessWidget {
+  const _PiSettingsPopoverContent({
+    required this.themeState,
+    required this.onBrightnessChanged,
+    required this.onDensityChanged,
+    required this.onPresetChanged,
   });
 
-  final PiDocsTab tab;
-  final bool active;
-  final VoidCallback onTap;
-
-  @override
-  State<_PiHeaderTabButton> createState() => _PiHeaderTabButtonState();
-}
-
-class _PiHeaderTabButtonState extends State<_PiHeaderTabButton> {
-  bool _hovered = false;
+  final _PiDocsThemeState themeState;
+  final ValueChanged<Brightness> onBrightnessChanged;
+  final ValueChanged<PiDensity> onDensityChanged;
+  final ValueChanged<PiPreset> onPresetChanged;
 
   @override
   Widget build(BuildContext context) {
     final PiTheme theme = context.piTheme;
     final PiColorPalette c = theme.colors;
-    final Color fg = widget.active
-        ? c.primary
-        : (_hovered ? c.text : c.textSecondary);
 
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
-      onEnter: (_) => setState(() => _hovered = true),
-      onExit: (_) => setState(() => _hovered = false),
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: widget.onTap,
-        child: Stack(
-          alignment: Alignment.center,
-          children: <Widget>[
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  PiIcon(widget.tab.icon, size: 15, color: fg),
-                  const SizedBox(width: PiSpacing.sm),
-                  Text(
-                    widget.tab.label,
-                    textHeightBehavior: piNormalizedTextHeightBehavior,
-                    style: theme.typography.body.copyWith(
-                      fontSize: 13.5,
-                      fontWeight:
-                          widget.active ? FontWeight.w600 : FontWeight.w500,
-                      color: fg,
-                    ),
-                  ),
-                ],
-              ),
+    Widget sectionLabel(String text) => Text(
+          text,
+          textHeightBehavior: piNormalizedTextHeightBehavior,
+          style: theme.typography.caption.copyWith(
+            fontSize: 11,
+            fontWeight: FontWeight.w600,
+            letterSpacing: 0.6,
+            color: c.textMuted,
+          ),
+        );
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        sectionLabel('THEME'),
+        const SizedBox(height: PiSpacing.xs),
+        PiSegmented<Brightness>(
+          block: true,
+          size: PiSegmentedSize.sm,
+          value: themeState.brightness,
+          onChanged: onBrightnessChanged,
+          options: const <PiSegmentedOption<Brightness>>[
+            PiSegmentedOption<Brightness>(
+              value: Brightness.light,
+              label: 'Light',
+              icon: PiIcons.sun,
             ),
-            if (widget.active)
-              Positioned(
-                left: 8,
-                right: 8,
-                bottom: 0,
-                child: Container(
-                  height: 2.5,
-                  decoration: BoxDecoration(
-                    color: c.primary,
-                    borderRadius: BorderRadius.vertical(
-                      top: Radius.circular(theme.isPixel ? 0 : 3),
-                    ),
-                  ),
-                ),
-              ),
+            PiSegmentedOption<Brightness>(
+              value: Brightness.dark,
+              label: 'Dark',
+              icon: PiIcons.moon,
+            ),
           ],
         ),
-      ),
+        const SizedBox(height: PiSpacing.md),
+        sectionLabel('DENSITY'),
+        const SizedBox(height: PiSpacing.xs),
+        PiSegmented<PiDensity>(
+          block: true,
+          size: PiSegmentedSize.sm,
+          value: themeState.density,
+          onChanged: onDensityChanged,
+          options: const <PiSegmentedOption<PiDensity>>[
+            PiSegmentedOption<PiDensity>(
+              value: PiDensity.compact,
+              label: 'Compact',
+            ),
+            PiSegmentedOption<PiDensity>(
+              value: PiDensity.standard,
+              label: 'Default',
+            ),
+            PiSegmentedOption<PiDensity>(
+              value: PiDensity.comfortable,
+              label: 'Comfortable',
+            ),
+          ],
+        ),
+        const SizedBox(height: PiSpacing.md),
+        sectionLabel('PRESET'),
+        const SizedBox(height: PiSpacing.xs),
+        PiSegmented<PiPreset>(
+          block: true,
+          size: PiSegmentedSize.sm,
+          value: themeState.preset,
+          onChanged: onPresetChanged,
+          options: const <PiSegmentedOption<PiPreset>>[
+            PiSegmentedOption<PiPreset>(
+              value: PiPreset.modern,
+              label: 'Modern',
+            ),
+            PiSegmentedOption<PiPreset>(
+              value: PiPreset.pixel,
+              label: 'Pixel',
+            ),
+          ],
+        ),
+      ],
     );
   }
-}
-
-sealed class _PiSidebarRow {
-  const _PiSidebarRow();
-}
-
-final class _PiSidebarCategoryRow extends _PiSidebarRow {
-  const _PiSidebarCategoryRow({
-    required this.category,
-    required this.count,
-    required this.collapsible,
-    required this.expanded,
-  });
-
-  final PiDocsCategory category;
-  final int count;
-  final bool collapsible;
-  final bool expanded;
-}
-
-final class _PiSidebarItemRow extends _PiSidebarRow {
-  const _PiSidebarItemRow({required this.page});
-
-  final PiDocsPage page;
 }
 
 class _PiDocsSidebar extends StatefulWidget {
   const _PiDocsSidebar({
     required this.isMobileDrawer,
+    required this.collapsed,
     required this.routeNotifier,
-    required this.themeState,
+    required this.expandedCategoriesNotifier,
     required this.onSelectTab,
-    required this.onSelectPage,
-    required this.onOpenCommand,
-    required this.onPresetChanged,
-    required this.onDensityChanged,
+    required this.onSelectPageId,
+    required this.onCollapsedParentTap,
   });
 
   final bool isMobileDrawer;
+  final bool collapsed;
   final ValueNotifier<_PiDocsRouteState> routeNotifier;
-  final _PiDocsThemeState themeState;
+  final ValueNotifier<Set<String>> expandedCategoriesNotifier;
   final ValueChanged<PiDocsTab> onSelectTab;
-  final ValueChanged<PiDocsPage> onSelectPage;
-  final VoidCallback onOpenCommand;
-  final ValueChanged<PiPreset> onPresetChanged;
-  final ValueChanged<PiDensity> onDensityChanged;
+  final ValueChanged<String> onSelectPageId;
+  final ValueChanged<PiMenuItem> onCollapsedParentTap;
 
   @override
   State<_PiDocsSidebar> createState() => _PiDocsSidebarState();
@@ -1050,15 +955,9 @@ class _PiDocsSidebar extends StatefulWidget {
 
 class _PiDocsSidebarState extends State<_PiDocsSidebar> {
   final ScrollController _scrollController = ScrollController();
-  late Set<PiDocsCategory> _expandedCategories;
 
-  @override
-  void initState() {
-    super.initState();
-    _expandedCategories = PiDocsCategory.values
-        .where((PiDocsCategory c) => c.tab == PiDocsTab.components)
-        .toSet();
-  }
+  late final List<PiMenuItem> _docsMenuItems = _buildDocsMenuItems();
+  late final List<PiMenuItem> _widgetsMenuItems = _buildWidgetsMenuItems();
 
   @override
   void dispose() {
@@ -1066,67 +965,59 @@ class _PiDocsSidebarState extends State<_PiDocsSidebar> {
     super.dispose();
   }
 
-  bool get _allExpanded {
-    final Iterable<PiDocsCategory> compCats = PiDocsCategory.values
-        .where((PiDocsCategory c) => c.tab == PiDocsTab.components);
-    return compCats.every(_expandedCategories.contains);
-  }
-
-  void _toggleAll() {
-    setState(() {
-      if (_allExpanded) {
-        _expandedCategories = <PiDocsCategory>{
-          widget.routeNotifier.value.activePage.category,
-        };
-      } else {
-        _expandedCategories = PiDocsCategory.values
-            .where((PiDocsCategory c) => c.tab == PiDocsTab.components)
-            .toSet();
-      }
-    });
-  }
-
-  void _toggleCategory(PiDocsCategory category) {
-    setState(() {
-      if (_expandedCategories.contains(category)) {
-        _expandedCategories.remove(category);
-      } else {
-        _expandedCategories.add(category);
-      }
-    });
-  }
-
-  List<_PiSidebarRow> _buildRows(PiDocsTab activeTab, PiDocsPage activePage) {
-    final List<_PiSidebarRow> rows = <_PiSidebarRow>[];
-    final List<PiDocsCategory> categories = PiDocsCategory.values
-        .where((PiDocsCategory c) => c.tab == activeTab)
+  List<PiMenuItem> _buildDocsMenuItems() {
+    final List<PiDocsCategory> groups = PiDocsCategory.values
+        .where((PiDocsCategory c) => c.tab == PiDocsTab.docs)
         .toList(growable: false);
-
-    for (final PiDocsCategory category in categories) {
-      final List<PiDocsPage> pages = PiDocsPage.values
-          .where((PiDocsPage p) => p.category == category)
-          .toList(growable: false);
-      final bool collapsible = activeTab == PiDocsTab.components;
-      final bool expanded = !collapsible ||
-          _expandedCategories.contains(category) ||
-          activePage.category == category;
-
-      rows.add(
-        _PiSidebarCategoryRow(
-          category: category,
-          count: pages.length,
-          collapsible: collapsible,
-          expanded: expanded,
+    return <PiMenuItem>[
+      for (final PiDocsCategory group in groups)
+        PiMenuItem(
+          id: 'docs-group-${group.name}',
+          label: group.label,
+          type: PiMenuItemType.group,
+          children: <PiMenuItem>[
+            for (final PiDocsPage page in PiDocsPage.values
+                .where((PiDocsPage p) => p.category == group))
+              PiMenuItem(
+                id: page.id,
+                label: page.title,
+                icon: page.icon,
+                badge: page.badge,
+              ),
+          ],
         ),
-      );
+    ];
+  }
 
-      if (expanded) {
-        for (final PiDocsPage page in pages) {
-          rows.add(_PiSidebarItemRow(page: page));
-        }
-      }
-    }
-    return rows;
+  List<PiMenuItem> _buildWidgetsMenuItems() {
+    final List<PiDocsCategory> categories = PiDocsCategory.values
+        .where((PiDocsCategory c) => c.tab == PiDocsTab.widgets)
+        .toList(growable: false);
+    return <PiMenuItem>[
+      for (final PiDocsCategory category in categories)
+        _buildCategoryItem(category),
+    ];
+  }
+
+  PiMenuItem _buildCategoryItem(PiDocsCategory category) {
+    final List<PiDocsPage> pages = PiDocsPage.values
+        .where((PiDocsPage p) => p.category == category)
+        .toList(growable: false);
+    return PiMenuItem(
+      id: category.name,
+      label: category.label,
+      icon: category.icon,
+      badge: '${pages.length}',
+      children: <PiMenuItem>[
+        for (final PiDocsPage page in pages)
+          PiMenuItem(
+            id: page.id,
+            label: page.title,
+            icon: page.icon,
+            badge: page.badge,
+          ),
+      ],
+    );
   }
 
   @override
@@ -1153,8 +1044,6 @@ class _PiDocsSidebarState extends State<_PiDocsSidebar> {
             Widget? _,
           ) {
             final PiDocsTab activeTab = routeState.activeTab;
-            final List<_PiSidebarRow> rows =
-                _buildRows(activeTab, routeState.activePage);
 
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1167,400 +1056,65 @@ class _PiDocsSidebarState extends State<_PiDocsSidebar> {
                       PiSpacing.md,
                       PiSpacing.sm,
                     ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: <Widget>[
-                        DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: c.bgSubtle,
-                            borderRadius: BorderRadius.circular(theme.radii.md),
-                            border: Border.all(
-                              color: c.border,
-                              width: theme.borders.thin,
-                            ),
+                    child: PiSegmented<PiDocsTab>(
+                      block: true,
+                      size: PiSegmentedSize.sm,
+                      value: activeTab,
+                      onChanged: widget.onSelectTab,
+                      options: <PiSegmentedOption<PiDocsTab>>[
+                        for (final PiDocsTab tab in PiDocsTab.values)
+                          PiSegmentedOption<PiDocsTab>(
+                            value: tab,
+                            label: tab.label,
+                            icon: tab.icon,
                           ),
-                          child: Padding(
-                            padding: const EdgeInsets.all(3),
-                            child: Row(
-                              children: <Widget>[
-                                for (final PiDocsTab tab in PiDocsTab.values)
-                                  Expanded(
-                                    child: _PiHeaderSegmentItem(
-                                      label: tab.label,
-                                      icon: tab.icon,
-                                      selected: activeTab == tab,
-                                      centered: true,
-                                      onTap: () => widget.onSelectTab(tab),
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: PiSpacing.sm),
-                        DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: c.bgSubtle,
-                            borderRadius: BorderRadius.circular(theme.radii.md),
-                            border: Border.all(
-                              color: c.border,
-                              width: theme.borders.thin,
-                            ),
-                          ),
-                          child: Padding(
-                            padding: const EdgeInsets.all(2),
-                            child: Row(
-                              children: <Widget>[
-                                for (final PiPreset p in PiPreset.values)
-                                  Expanded(
-                                    child: _PiHeaderSegmentItem(
-                                      label: p.label,
-                                      selected: widget.themeState.preset == p,
-                                      centered: true,
-                                      onTap: () => widget.onPresetChanged(p),
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: PiSpacing.xs),
-                        DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: c.bgSubtle,
-                            borderRadius: BorderRadius.circular(theme.radii.md),
-                            border: Border.all(
-                              color: c.border,
-                              width: theme.borders.thin,
-                            ),
-                          ),
-                          child: Padding(
-                            padding: const EdgeInsets.all(2),
-                            child: Row(
-                              children: <Widget>[
-                                for (final PiDensity d in PiDensity.values)
-                                  Expanded(
-                                    child: _PiHeaderSegmentItem(
-                                      label: d == PiDensity.comfortable
-                                          ? 'Comfy'
-                                          : d.label,
-                                      selected: widget.themeState.density == d,
-                                      centered: true,
-                                      onTap: () => widget.onDensityChanged(d),
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          ),
-                        ),
                       ],
                     ),
                   ),
                   const PiDivider(),
                 ],
-                if (activeTab == PiDocsTab.components)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      PiSpacing.md,
-                      PiSpacing.md,
-                      PiSpacing.sm,
-                      PiSpacing.xs,
-                    ),
-                    child: Row(
-                      children: <Widget>[
-                        const Expanded(
-                          child: PiText(
-                            'COMPONENTS (53)',
-                            variant: PiTextVariant.caption,
-                            tone: PiTextTone.muted,
-                            fontWeight: FontWeight.w700,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        const SizedBox(width: PiSpacing.xs),
-                        _PiHeaderCompactButton(
-                          icon: PiIcons.chevronsUpDown,
-                          semanticLabel: _allExpanded
-                              ? 'Collapse all categories'
-                              : 'Expand all categories',
-                          onTap: _toggleAll,
-                        ),
-                      ],
-                    ),
-                  ),
                 Expanded(
-                  child: ListView.builder(
-                    controller: _scrollController,
-                    padding: const EdgeInsets.fromLTRB(
-                      PiSpacing.sm,
-                      PiSpacing.xs,
-                      PiSpacing.sm,
-                      PiSpacing.lg,
-                    ),
-                    itemCount: rows.length,
-                    itemBuilder: (BuildContext context, int index) {
-                      final _PiSidebarRow row = rows[index];
-                      return switch (row) {
-                        _PiSidebarCategoryRow() => _PiSidebarCategoryHeader(
-                            category: row.category,
-                            count: row.count,
-                            collapsible: row.collapsible,
-                            expanded: row.expanded,
-                            onToggle: row.collapsible
-                                ? () => _toggleCategory(row.category)
-                                : null,
-                          ),
-                        _PiSidebarItemRow() => _PiSidebarNavItem(
-                            page: row.page,
-                            selected: routeState.activePage == row.page,
-                            onTap: () => widget.onSelectPage(row.page),
-                          ),
-                      };
-                    },
-                  ),
-                ),
-                const PiDivider(),
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: PiSpacing.md,
-                    vertical: PiSpacing.sm,
-                  ),
-                  child: Row(
-                    children: <Widget>[
-                      PiIcon(PiIcons.sparkles, size: 13, color: c.primary),
-                      const SizedBox(width: PiSpacing.xs),
-                      Expanded(
-                        child: PiText(
-                          '${widget.themeState.preset.label} · ${widget.themeState.density.label}',
-                          variant: PiTextVariant.caption,
-                          tone: PiTextTone.muted,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                  child: ValueListenableBuilder<Set<String>>(
+                    valueListenable: widget.expandedCategoriesNotifier,
+                    builder: (
+                      BuildContext context,
+                      Set<String> expandedIds,
+                      Widget? _,
+                    ) {
+                      return SingleChildScrollView(
+                        controller: _scrollController,
+                        padding: EdgeInsets.symmetric(
+                          horizontal: widget.collapsed
+                              ? PiSpacing.sm
+                              : PiSpacing.md,
+                          vertical: PiSpacing.md,
                         ),
-                      ),
-                      const PiBadge(
-                        label: '17 pkgs',
-                        variant: PiBadgeVariant.outline,
-                      ),
-                    ],
+                        child: PiMenu(
+                          inline: true,
+                          collapsed: widget.collapsed,
+                          items: activeTab == PiDocsTab.docs
+                              ? _docsMenuItems
+                              : _widgetsMenuItems,
+                          selectedId: routeState.activePage.id,
+                          expandedIds: activeTab == PiDocsTab.widgets
+                              ? expandedIds
+                              : null,
+                          onExpandedIdsChanged: activeTab == PiDocsTab.widgets
+                              ? (Set<String> next) {
+                                  widget.expandedCategoriesNotifier.value =
+                                      next;
+                                }
+                              : null,
+                          onCollapsedParentTap: widget.onCollapsedParentTap,
+                          onSelect: widget.onSelectPageId,
+                        ),
+                      );
+                    },
                   ),
                 ),
               ],
             );
           },
-        ),
-      ),
-    );
-  }
-}
-
-class _PiSidebarCategoryHeader extends StatelessWidget {
-  const _PiSidebarCategoryHeader({
-    required this.category,
-    required this.count,
-    required this.collapsible,
-    required this.expanded,
-    required this.onToggle,
-  });
-
-  final PiDocsCategory category;
-  final int count;
-  final bool collapsible;
-  final bool expanded;
-  final VoidCallback? onToggle;
-
-  @override
-  Widget build(BuildContext context) {
-    final PiTheme theme = context.piTheme;
-    final PiColorPalette c = theme.colors;
-
-    final Widget headerRow = Padding(
-      padding: const EdgeInsets.fromLTRB(
-        PiSpacing.sm,
-        PiSpacing.md,
-        PiSpacing.xs,
-        PiSpacing.xs,
-      ),
-      child: Row(
-        children: <Widget>[
-          Expanded(
-            child: Text(
-              category.label,
-              textHeightBehavior: piNormalizedTextHeightBehavior,
-              style: theme.typography.caption.copyWith(
-                fontSize: 10.5,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 0.6,
-                color: c.textMuted,
-              ),
-            ),
-          ),
-          DecoratedBox(
-            decoration: BoxDecoration(
-              color: c.bgSubtle,
-              borderRadius: BorderRadius.circular(
-                theme.isPixel ? 0 : theme.radii.full,
-              ),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-              child: Text(
-                '$count',
-                textHeightBehavior: piNormalizedTextHeightBehavior,
-                style: theme.typography.code.copyWith(
-                  fontSize: 10,
-                  height: 1.0,
-                  color: c.textMuted,
-                ),
-              ),
-            ),
-          ),
-          if (collapsible) ...<Widget>[
-            const SizedBox(width: 4),
-            AnimatedRotation(
-              duration: theme.motion.fast,
-              curve: theme.motion.easeOut,
-              turns: expanded ? 0.25 : 0.0,
-              child: PiIcon(
-                PiIcons.chevronRight,
-                size: 13,
-                color: c.textMuted,
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-
-    if (!collapsible || onToggle == null) {
-      return headerRow;
-    }
-
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onToggle,
-        child: headerRow,
-      ),
-    );
-  }
-}
-
-/// Isolated sidebar item widget with an explicit 9px gap between the active
-/// vertical bar (`|`) and the `PiIcon`, wrapped in [RepaintBoundary].
-class _PiSidebarNavItem extends StatefulWidget {
-  const _PiSidebarNavItem({
-    required this.page,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final PiDocsPage page;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  State<_PiSidebarNavItem> createState() => _PiSidebarNavItemState();
-}
-
-class _PiSidebarNavItemState extends State<_PiSidebarNavItem> {
-  bool _hovered = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final PiTheme theme = context.piTheme;
-    final PiColorPalette c = theme.colors;
-    final bool selected = widget.selected;
-
-    final Color bg = selected
-        ? c.bgSelected
-        : (_hovered ? c.surfaceHover : c.surface.withValues(alpha: 0));
-    final Color fg = selected ? c.primary : (_hovered ? c.text : c.textSecondary);
-
-    return RepaintBoundary(
-      child: MouseRegion(
-        cursor: SystemMouseCursors.click,
-        onEnter: (_) => setState(() => _hovered = true),
-        onExit: (_) => setState(() => _hovered = false),
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: widget.onTap,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: bg,
-              borderRadius: BorderRadius.circular(theme.radii.md),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: PiSpacing.sm,
-                vertical: 7,
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: <Widget>[
-                  Container(
-                    width: PiDocsLayoutConstants.indicatorWidth,
-                    height: 18,
-                    decoration: BoxDecoration(
-                      color: selected
-                          ? c.primary
-                          : c.primary.withValues(alpha: 0),
-                      borderRadius: BorderRadius.circular(theme.radii.full),
-                    ),
-                  ),
-                  const SizedBox(
-                    width: PiDocsLayoutConstants.indicatorIconGap,
-                  ),
-                  PiIcon(widget.page.icon, size: 15, color: fg),
-                  const SizedBox(width: PiSpacing.sm),
-                  Expanded(
-                    child: Text(
-                      widget.page.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textHeightBehavior: piNormalizedTextHeightBehavior,
-                      style: theme.typography.body.copyWith(
-                        fontSize: 13,
-                        fontWeight:
-                            selected ? FontWeight.w600 : FontWeight.w500,
-                        color: fg,
-                      ),
-                    ),
-                  ),
-                  if (widget.page.badge != null) ...<Widget>[
-                    const SizedBox(width: PiSpacing.xs),
-                    DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: selected ? c.primary : c.bgSubtle,
-                        borderRadius: BorderRadius.circular(theme.radii.sm),
-                        border: Border.all(
-                          color: selected ? c.primary : c.border,
-                          width: theme.borders.thin,
-                        ),
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 5,
-                          vertical: 1.5,
-                        ),
-                        child: Text(
-                          widget.page.badge!,
-                          textHeightBehavior: piNormalizedTextHeightBehavior,
-                          style: theme.typography.code.copyWith(
-                            fontSize: 10,
-                            height: 1.0,
-                            color: selected ? c.primaryFg : c.textMuted,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ),
         ),
       ),
     );

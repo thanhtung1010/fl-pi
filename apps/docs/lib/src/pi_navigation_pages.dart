@@ -149,9 +149,9 @@ class PiBreadcrumbPage extends StatelessWidget {
                     onTap: () => PiToast.info(context, 'Navigated to Home'),
                   ),
                   PiBreadcrumbItem(
-                    label: 'Components',
+                    label: 'Widgets',
                     onTap: () =>
-                        PiToast.info(context, 'Navigated to Components'),
+                        PiToast.info(context, 'Navigated to Widgets'),
                   ),
                   const PiBreadcrumbItem(
                     label: 'Breadcrumb',
@@ -300,8 +300,8 @@ class _PiMenuPageState extends State<PiMenuPage> {
   items: const <PiMenuItem>[
     PiMenuItem(id: 'dashboard', label: 'Dashboard', icon: PiIcons.home),
     PiMenuItem(
-      id: 'components',
-      label: 'Components',
+      id: 'widgets',
+      label: 'Widgets',
       icon: PiIcons.layers,
       badge: '53',
       children: <PiMenuItem>[
@@ -325,8 +325,8 @@ class _PiMenuPageState extends State<PiMenuPage> {
                   icon: PiIcons.home,
                 ),
                 PiMenuItem(
-                  id: 'components',
-                  label: 'Components',
+                  id: 'widgets',
+                  label: 'Widgets',
                   icon: PiIcons.layers,
                   badge: '53',
                   children: <PiMenuItem>[

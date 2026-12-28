@@ -135,4 +135,64 @@ void main() {
     await tester.pump();
     expect(selectedAnchor, 'api');
   });
+
+  testWidgets('PiMenu supports inline groups and auto-expands active category', (
+    WidgetTester tester,
+  ) async {
+    String selected = 'overview';
+
+    await tester.pumpWidget(
+      _wrap(
+        StatefulBuilder(
+          builder: (BuildContext context, StateSetter setState) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                PiButton(
+                  label: 'Jump to Slider',
+                  onPressed: () => setState(() => selected = 'slider'),
+                ),
+                PiMenu(
+                  inline: true,
+                  selectedId: selected,
+                  onSelect: (String id) => setState(() => selected = id),
+                  items: const <PiMenuItem>[
+                    PiMenuItem(
+                      id: 'intro-group',
+                      label: 'Introduction',
+                      type: PiMenuItemType.group,
+                      children: <PiMenuItem>[
+                        PiMenuItem(id: 'overview', label: 'Overview'),
+                      ],
+                    ),
+                    PiMenuItem(
+                      id: 'sep',
+                      label: '',
+                      type: PiMenuItemType.divider,
+                    ),
+                    PiMenuItem(
+                      id: 'data-entry',
+                      label: 'Data Entry',
+                      icon: PiIcons.edit,
+                      badge: '1',
+                      children: <PiMenuItem>[
+                        PiMenuItem(id: 'slider', label: 'Slider'),
+                      ],
+                    ),
+                  ],
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+
+    expect(find.text('Introduction'), findsOneWidget);
+    expect(find.text('Slider'), findsNothing);
+
+    await tester.tap(find.text('Jump to Slider'));
+    await tester.pumpAndSettle();
+    expect(find.text('Slider'), findsOneWidget);
+  });
 }

@@ -1,12 +1,27 @@
 import 'package:fl_pi_base/fl_pi_base.dart';
 import 'package:flutter/widgets.dart';
 
-/// Descriptor for an entry or nested group inside [PiMenu].
+/// Structural item kind for [PiMenuItem], mirroring `@ng-pi` `PI_MENU_ITEM_TYPES`.
+enum PiMenuItemType {
+  /// Standard interactive navigation item or expandable category parent.
+  item,
+
+  /// Non-collapsible section heading whose [PiMenuItem.children] render as
+  /// top-level items underneath.
+  group,
+
+  /// Horizontal hairline separator between menu sections.
+  divider,
+}
+
+/// Descriptor for an entry, section group, divider, or nested category inside
+/// [PiMenu].
 @immutable
 class PiMenuItem {
   const PiMenuItem({
     required this.id,
     required this.label,
+    this.type = PiMenuItemType.item,
     this.icon,
     this.badge,
     this.disabled = false,
@@ -15,16 +30,20 @@ class PiMenuItem {
 
   final String id;
   final String label;
+  final PiMenuItemType type;
   final PiIconData? icon;
   final String? badge;
   final bool disabled;
   final List<PiMenuItem> children;
 
-  bool get hasChildren => children.isNotEmpty;
+  bool get isDivider => type == PiMenuItemType.divider;
+  bool get isGroup => type == PiMenuItemType.group;
+  bool get hasChildren => !isDivider && !isGroup && children.isNotEmpty;
 }
 
-/// Collapsible sidebar/tree navigation menu with active indicator bar, nested
-/// expandable groups, and icon-rail collapsed mode.
+/// Collapsible sidebar/tree navigation menu with clear category-vs-item
+/// hierarchy, full-row keyboard-accessible hit targets, nested expandable
+/// categories, section groups, dividers, and icon-rail collapsed mode.
 class PiMenu extends StatefulWidget {
   const PiMenu({
     super.key,
@@ -32,9 +51,13 @@ class PiMenu extends StatefulWidget {
     required this.selectedId,
     required this.onSelect,
     this.collapsed = false,
+    this.inline = false,
     this.expandedWidth = 240,
     this.collapsedWidth = 56,
     this.initialExpandedIds = const <String>{},
+    this.expandedIds,
+    this.onExpandedIdsChanged,
+    this.onCollapsedParentTap,
     this.bordered = true,
   });
 
@@ -42,9 +65,13 @@ class PiMenu extends StatefulWidget {
   final String selectedId;
   final ValueChanged<String> onSelect;
   final bool collapsed;
+  final bool inline;
   final double expandedWidth;
   final double collapsedWidth;
   final Set<String> initialExpandedIds;
+  final Set<String>? expandedIds;
+  final ValueChanged<Set<String>>? onExpandedIdsChanged;
+  final ValueChanged<PiMenuItem>? onCollapsedParentTap;
   final bool bordered;
 
   @override
@@ -52,23 +79,67 @@ class PiMenu extends StatefulWidget {
 }
 
 class _PiMenuState extends State<PiMenu> {
-  late final Set<String> _expandedIds;
-  String? _hoveredId;
+  late Set<String> _internalExpandedIds;
+
+  Set<String> get _effectiveExpandedIds =>
+      widget.expandedIds ?? _internalExpandedIds;
 
   @override
   void initState() {
     super.initState();
-    _expandedIds = Set<String>.from(widget.initialExpandedIds);
-    // Auto-expand groups containing the currently selected item.
-    for (final PiMenuItem item in widget.items) {
-      if (_containsId(item, widget.selectedId)) {
-        _expandedIds.add(item.id);
+    _internalExpandedIds = Set<String>.from(widget.initialExpandedIds);
+    _autoExpandActiveAncestors(_internalExpandedIds);
+  }
+
+  @override
+  void didUpdateWidget(PiMenu oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.selectedId != widget.selectedId ||
+        oldWidget.items != widget.items) {
+      if (widget.expandedIds == null) {
+        _autoExpandActiveAncestors(_internalExpandedIds);
+      } else {
+        final Set<String> missing = <String>{};
+        _collectActiveAncestors(widget.items, widget.selectedId, missing);
+        if (missing.any((String id) => !widget.expandedIds!.contains(id))) {
+          final Set<String> next = Set<String>.from(widget.expandedIds!)
+            ..addAll(missing);
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) {
+              widget.onExpandedIdsChanged?.call(next);
+            }
+          });
+        }
+      }
+    }
+  }
+
+  void _autoExpandActiveAncestors(Set<String> target) {
+    _collectActiveAncestors(widget.items, widget.selectedId, target);
+  }
+
+  void _collectActiveAncestors(
+    List<PiMenuItem> items,
+    String selectedId,
+    Set<String> out,
+  ) {
+    for (final PiMenuItem item in items) {
+      if (item.isDivider) {
+        continue;
+      }
+      if (item.isGroup) {
+        _collectActiveAncestors(item.children, selectedId, out);
+        continue;
+      }
+      if (item.hasChildren && _containsId(item, selectedId)) {
+        out.add(item.id);
+        _collectActiveAncestors(item.children, selectedId, out);
       }
     }
   }
 
   bool _containsId(PiMenuItem item, String target) {
-    if (item.id == target) {
+    if (!item.isDivider && !item.isGroup && item.id == target) {
       return true;
     }
     for (final PiMenuItem child in item.children) {
@@ -80,13 +151,16 @@ class _PiMenuState extends State<PiMenu> {
   }
 
   void _toggleGroup(String id) {
-    setState(() {
-      if (_expandedIds.contains(id)) {
-        _expandedIds.remove(id);
-      } else {
-        _expandedIds.add(id);
-      }
-    });
+    final Set<String> next = Set<String>.from(_effectiveExpandedIds);
+    if (next.contains(id)) {
+      next.remove(id);
+    } else {
+      next.add(id);
+    }
+    if (widget.expandedIds == null) {
+      setState(() => _internalExpandedIds = next);
+    }
+    widget.onExpandedIdsChanged?.call(next);
   }
 
   @override
@@ -94,8 +168,26 @@ class _PiMenuState extends State<PiMenu> {
     final PiTheme theme = context.piTheme;
     final PiColorPalette c = theme.colors;
 
+    final Widget list = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        for (int i = 0; i < widget.items.length; i++)
+          _buildEntry(
+            theme: theme,
+            item: widget.items[i],
+            depth: 0,
+            isFirst: i == 0,
+          ),
+      ],
+    );
+
+    if (widget.inline) {
+      return list;
+    }
+
     return AnimatedContainer(
-      duration: theme.motion.slow,
+      duration: theme.motion.normal,
       curve: theme.motion.easeOut,
       width: widget.collapsed ? widget.collapsedWidth : widget.expandedWidth,
       padding: EdgeInsets.all(widget.collapsed ? 6 : 8),
@@ -109,199 +201,434 @@ class _PiMenuState extends State<PiMenu> {
               )
             : null,
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          for (final PiMenuItem item in widget.items)
-            _buildItem(theme: theme, item: item, depth: 0),
-        ],
-      ),
+      child: list,
     );
   }
 
-  Widget _buildItem({
+  Widget _buildEntry({
     required PiTheme theme,
     required PiMenuItem item,
     required int depth,
+    required bool isFirst,
   }) {
     final PiColorPalette c = theme.colors;
+
+    if (item.isDivider) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: PiSpacing.sm),
+        child: SizedBox(
+          height: theme.borders.thin,
+          child: ColoredBox(color: c.border),
+        ),
+      );
+    }
+
+    if (item.isGroup) {
+      return Padding(
+        padding: EdgeInsets.only(top: isFirst ? 0 : PiSpacing.md),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            ClipRect(
+              child: AnimatedSize(
+                duration: theme.motion.normal,
+                curve: theme.motion.easeOut,
+                alignment: Alignment.topCenter,
+                child: widget.collapsed
+                    ? const SizedBox.shrink()
+                    : Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                          10,
+                          PiSpacing.xs,
+                          10,
+                          PiSpacing.xs,
+                        ),
+                        child: Row(
+                          children: <Widget>[
+                            Expanded(
+                              child: Text(
+                                item.label,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                textHeightBehavior:
+                                    piNormalizedTextHeightBehavior,
+                                style: theme.typography.body.copyWith(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: c.text,
+                                ),
+                              ),
+                            ),
+                            if (item.badge != null) ...<Widget>[
+                              const SizedBox(width: PiSpacing.xs),
+                              _PiMenuBadge(
+                                label: item.badge!,
+                                selected: false,
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+              ),
+            ),
+            for (final PiMenuItem child in item.children)
+              _buildEntry(
+                theme: theme,
+                item: child,
+                depth: 0,
+                isFirst: false,
+              ),
+          ],
+        ),
+      );
+    }
+
     final bool isSelected = item.id == widget.selectedId;
     final bool isBranchActive =
         item.hasChildren && _containsId(item, widget.selectedId);
-    final bool isExpanded = _expandedIds.contains(item.id) && !widget.collapsed;
-    final bool isHovered = _hoveredId == item.id && !item.disabled;
-
-    final Color bg = isSelected
-        ? c.bgSelected
-        : (isHovered ? c.surfaceHover : c.surface.withValues(alpha: 0));
-    final Color fg = item.disabled
-        ? c.textDisabled
-        : (isSelected || isBranchActive ? c.primary : c.textSecondary);
-
-    final double height = depth == 0 ? 38 : 32;
+    final bool isExpanded =
+        _effectiveExpandedIds.contains(item.id) && !widget.collapsed;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        MouseRegion(
-          cursor: item.disabled
-              ? SystemMouseCursors.forbidden
-              : SystemMouseCursors.click,
-          onEnter: (_) => setState(() => _hoveredId = item.id),
-          onExit: (_) => setState(() {
-            if (_hoveredId == item.id) {
-              _hoveredId = null;
+        _PiMenuRow(
+          item: item,
+          depth: depth,
+          isFirst: isFirst,
+          collapsed: widget.collapsed,
+          isSelected: isSelected,
+          isBranchActive: isBranchActive,
+          isExpanded: isExpanded,
+          onActivate: () {
+            if (item.hasChildren) {
+              if (widget.collapsed) {
+                if (widget.onCollapsedParentTap != null) {
+                  widget.onCollapsedParentTap!(item);
+                } else {
+                  widget.onSelect(item.id);
+                }
+              } else {
+                _toggleGroup(item.id);
+              }
+            } else {
+              widget.onSelect(item.id);
             }
-          }),
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: item.disabled
-                ? null
-                : () {
-                    if (item.hasChildren && !widget.collapsed) {
-                      _toggleGroup(item.id);
-                    } else {
-                      widget.onSelect(item.id);
-                    }
-                  },
-            child: AnimatedContainer(
-              duration: theme.motion.fast,
+          },
+        ),
+        if (item.hasChildren && !widget.collapsed)
+          ClipRect(
+            child: AnimatedSize(
+              duration: theme.motion.normal,
               curve: theme.motion.easeOut,
-              height: height,
-              margin: const EdgeInsets.symmetric(vertical: 2),
-              padding: EdgeInsets.only(
-                left: widget.collapsed ? 0 : (depth == 0 ? 6 : 22),
-                right: widget.collapsed ? 0 : 12,
-              ),
-              decoration: BoxDecoration(
-                color: bg,
-                borderRadius: BorderRadius.circular(theme.radii.md),
-              ),
-              child: Stack(
-                alignment: Alignment.center,
-                children: <Widget>[
-                  if (isSelected)
-                    Positioned(
-                      left: widget.collapsed ? 2 : 0,
-                      top: 8,
-                      bottom: 8,
-                      child: Container(
-                        width: 3,
+              alignment: Alignment.topCenter,
+              child: isExpanded
+                  ? Padding(
+                      padding: const EdgeInsets.only(
+                        left: 18,
+                        top: 2,
+                        bottom: 6,
+                      ),
+                      child: DecoratedBox(
                         decoration: BoxDecoration(
-                          color: c.primary,
-                          borderRadius: BorderRadius.circular(theme.radii.full),
+                          border: Border(
+                            left: BorderSide(
+                              color: c.border,
+                              width: theme.borders.thin,
+                            ),
+                          ),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.only(left: 10),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: <Widget>[
+                              for (final PiMenuItem child in item.children)
+                                _buildEntry(
+                                  theme: theme,
+                                  item: child,
+                                  depth: depth + 1,
+                                  isFirst: false,
+                                ),
+                            ],
+                          ),
                         ),
                       ),
-                    ),
-                  Padding(
-                    padding: EdgeInsets.only(
-                      left: widget.collapsed ? 0 : 12,
-                    ),
-                    child: Row(
-                      mainAxisAlignment: widget.collapsed
-                          ? MainAxisAlignment.center
-                          : MainAxisAlignment.start,
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: <Widget>[
-                        if (item.icon != null)
-                          Padding(
-                            padding: EdgeInsets.only(
-                              right: widget.collapsed ? 0 : PiSpacing.sm,
-                            ),
-                            child: PiIcon(item.icon!, size: 16, color: fg),
+                    )
+                  : const SizedBox.shrink(),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _PiMenuRow extends StatefulWidget {
+  const _PiMenuRow({
+    required this.item,
+    required this.depth,
+    required this.isFirst,
+    required this.collapsed,
+    required this.isSelected,
+    required this.isBranchActive,
+    required this.isExpanded,
+    required this.onActivate,
+  });
+
+  final PiMenuItem item;
+  final int depth;
+  final bool isFirst;
+  final bool collapsed;
+  final bool isSelected;
+  final bool isBranchActive;
+  final bool isExpanded;
+  final VoidCallback onActivate;
+
+  @override
+  State<_PiMenuRow> createState() => _PiMenuRowState();
+}
+
+class _PiMenuRowState extends State<_PiMenuRow> {
+  bool _hovered = false;
+  bool _focused = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final PiTheme theme = context.piTheme;
+    final PiColorPalette c = theme.colors;
+    final PiMenuItem item = widget.item;
+    final bool interactive = !item.disabled;
+    final bool isParent = widget.depth == 0 && item.hasChildren;
+    final bool showSelectedBg =
+        widget.isSelected || (widget.collapsed && widget.isBranchActive);
+
+    final Color bg = showSelectedBg
+        ? c.bgSelected
+        : (_hovered && interactive
+            ? c.surfaceHover
+            : c.surface.withValues(alpha: 0));
+
+    final Color fg = item.disabled
+        ? c.textDisabled
+        : (widget.isSelected || widget.isBranchActive
+            ? c.primary
+            : (isParent
+                ? c.text
+                : (_hovered ? c.text : c.textSecondary)));
+
+    final double height = widget.depth == 0 ? 38 : 32;
+    final double fontSize = isParent
+        ? 14
+        : (widget.depth == 0 ? 13.5 : 13);
+    final FontWeight fontWeight = isParent
+        ? FontWeight.w600
+        : (widget.isSelected
+            ? FontWeight.w600
+            : (widget.depth == 0 ? FontWeight.w500 : FontWeight.w400));
+
+    return Padding(
+      padding: EdgeInsets.only(
+        top: isParent && !widget.isFirst ? 3 : 1,
+        bottom: 1,
+      ),
+      child: Semantics(
+        button: true,
+        selected: widget.isSelected,
+        enabled: interactive,
+        label: item.label,
+        child: FocusableActionDetector(
+          enabled: interactive,
+          mouseCursor: interactive
+              ? SystemMouseCursors.click
+              : SystemMouseCursors.forbidden,
+          onShowHoverHighlight: (bool hovered) {
+            if (_hovered != hovered) {
+              setState(() => _hovered = hovered);
+            }
+          },
+          onShowFocusHighlight: (bool focused) {
+            if (_focused != focused) {
+              setState(() => _focused = focused);
+            }
+          },
+          actions: <Type, Action<Intent>>{
+            ActivateIntent: CallbackAction<ActivateIntent>(
+              onInvoke: (_) {
+                if (interactive) {
+                  widget.onActivate();
+                }
+                return null;
+              },
+            ),
+            ButtonActivateIntent: CallbackAction<ButtonActivateIntent>(
+              onInvoke: (_) {
+                if (interactive) {
+                  widget.onActivate();
+                }
+                return null;
+              },
+            ),
+          },
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: interactive ? widget.onActivate : null,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: bg,
+                borderRadius: BorderRadius.circular(
+                  widget.depth == 0 ? theme.radii.md : theme.radii.sm,
+                ),
+                border: _focused
+                    ? Border.all(
+                        color: c.primary,
+                        width: theme.borders.focusRingWidth,
+                      )
+                    : null,
+              ),
+              child: SizedBox(
+                width: double.infinity,
+                height: height,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: <Widget>[
+                    if (widget.isSelected)
+                      Positioned(
+                        left: widget.collapsed ? 2 : 0,
+                        top: 7,
+                        bottom: 7,
+                        child: Container(
+                          width: 3,
+                          decoration: BoxDecoration(
+                            color: c.primary,
+                            borderRadius:
+                                BorderRadius.circular(theme.radii.full),
                           ),
-                        if (!widget.collapsed) ...<Widget>[
-                          Expanded(
-                            child: Text(
-                              item.label,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              textHeightBehavior:
-                                  piNormalizedTextHeightBehavior,
-                              style: theme.typography.body.copyWith(
-                                fontSize: depth == 0 ? 13 : 12.5,
-                                fontWeight: isSelected
-                                    ? FontWeight.w600
-                                    : FontWeight.w500,
-                                color: fg,
-                              ),
-                            ),
+                        ),
+                      ),
+                    LayoutBuilder(
+                      builder: (
+                        BuildContext context,
+                        BoxConstraints constraints,
+                      ) {
+                        final bool iconOnly =
+                            widget.collapsed || constraints.maxWidth < 88;
+                        return Padding(
+                          padding: EdgeInsets.only(
+                            left: iconOnly
+                                ? 0
+                                : (widget.depth == 0 ? 12 : 10),
+                            right: iconOnly ? 0 : 10,
                           ),
-                          if (item.badge != null) ...<Widget>[
-                            const SizedBox(width: PiSpacing.sm),
-                            DecoratedBox(
-                              decoration: BoxDecoration(
-                                color: isSelected ? c.primary : c.bgMuted,
-                                borderRadius: BorderRadius.circular(
-                                  theme.isPixel ? 0 : theme.radii.full,
-                                ),
-                              ),
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 6,
-                                  vertical: 2,
-                                ),
-                                child: Text(
-                                  item.badge!,
-                                  textHeightBehavior:
-                                      piNormalizedTextHeightBehavior,
-                                  style: theme.typography.caption.copyWith(
-                                    fontSize: 10.5,
-                                    height: 1.0,
-                                    fontWeight: FontWeight.w600,
-                                    color: isSelected
-                                        ? c.primaryFg
-                                        : c.textSecondary,
+                          child: Row(
+                            mainAxisAlignment: iconOnly
+                                ? MainAxisAlignment.center
+                                : MainAxisAlignment.start,
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: <Widget>[
+                              if (item.icon != null)
+                                Padding(
+                                  padding: EdgeInsets.only(
+                                    right: iconOnly ? 0 : PiSpacing.sm,
+                                  ),
+                                  child: PiIcon(
+                                    item.icon!,
+                                    size: widget.depth == 0 ? 16 : 14,
+                                    color: fg,
                                   ),
                                 ),
-                              ),
-                            ),
-                          ],
-                          if (item.hasChildren) ...<Widget>[
-                            const SizedBox(width: PiSpacing.xs),
-                            AnimatedRotation(
-                              duration: theme.motion.normal,
-                              curve: theme.motion.easeOut,
-                              turns: isExpanded ? 0.5 : 0.0,
-                              child: PiIcon(
-                                PiIcons.chevronDown,
-                                size: 14,
-                                color: c.textMuted,
-                              ),
-                            ),
-                          ],
-                        ],
-                      ],
+                              if (!iconOnly) ...<Widget>[
+                                Expanded(
+                                  child: Text(
+                                    item.label,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    textHeightBehavior:
+                                        piNormalizedTextHeightBehavior,
+                                    style: theme.typography.body.copyWith(
+                                      fontSize: fontSize,
+                                      fontWeight: fontWeight,
+                                      color: fg,
+                                    ),
+                                  ),
+                                ),
+                                if (item.badge != null) ...<Widget>[
+                                  const SizedBox(width: PiSpacing.xs),
+                                  _PiMenuBadge(
+                                    label: item.badge!,
+                                    selected: widget.isSelected,
+                                  ),
+                                ],
+                                if (item.hasChildren) ...<Widget>[
+                                  const SizedBox(width: PiSpacing.xs),
+                                  AnimatedRotation(
+                                    duration: theme.motion.normal,
+                                    curve: theme.motion.easeOut,
+                                    turns: widget.isExpanded ? 0.25 : 0.0,
+                                    child: PiIcon(
+                                      PiIcons.chevronRight,
+                                      size: 14,
+                                      color: widget.isBranchActive
+                                          ? c.primary
+                                          : c.textMuted,
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ],
+                          ),
+                        );
+                      },
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
         ),
-        if (item.hasChildren && !widget.collapsed)
-          AnimatedSize(
-            duration: theme.motion.normal,
-            curve: theme.motion.easeOut,
-            alignment: Alignment.topCenter,
-            child: isExpanded
-                ? Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: <Widget>[
-                      for (final PiMenuItem child in item.children)
-                        _buildItem(
-                          theme: theme,
-                          item: child,
-                          depth: depth + 1,
-                        ),
-                    ],
-                  )
-                : const SizedBox.shrink(),
+      ),
+    );
+  }
+}
+
+class _PiMenuBadge extends StatelessWidget {
+  const _PiMenuBadge({
+    required this.label,
+    required this.selected,
+  });
+
+  final String label;
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) {
+    final PiTheme theme = context.piTheme;
+    final PiColorPalette c = theme.colors;
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: selected ? c.primary : c.sweet,
+        borderRadius: BorderRadius.circular(theme.radii.sm),
+        border: Border.all(
+          color: selected ? c.primary : c.sweetBorder,
+          width: theme.borders.thin,
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+        child: Text(
+          label,
+          textHeightBehavior: piNormalizedTextHeightBehavior,
+          style: theme.typography.code.copyWith(
+            fontSize: 10.5,
+            height: 1.0,
+            fontWeight: FontWeight.w600,
+            color: selected ? c.primaryFg : c.onSweet,
           ),
-      ],
+        ),
+      ),
     );
   }
 }

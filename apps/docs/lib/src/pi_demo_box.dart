@@ -8,7 +8,7 @@ import 'pi_demo_box_constants.dart';
 import 'pi_demo_box_utils.dart';
 import 'pi_docs_constants.dart';
 
-/// Standard header block rendered at the top of every Docs and Component page.
+/// Standard header block rendered at the top of every Docs and Widget page.
 class PiDocsPageHeader extends StatelessWidget {
   const PiDocsPageHeader({
     super.key,
@@ -21,9 +21,6 @@ class PiDocsPageHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final PiTheme theme = context.piTheme;
-    final PiColorPalette c = theme.colors;
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
@@ -38,43 +35,16 @@ class PiDocsPageHeader extends StatelessWidget {
               runSpacing: PiSpacing.xs,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: <Widget>[
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: c.sweet,
-                    borderRadius: BorderRadius.circular(
-                      theme.isPixel ? theme.radii.xs : theme.radii.full,
-                    ),
-                    border: Border.all(
-                      color: c.sweetBorder,
-                      width: theme.borders.thin,
-                    ),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 4,
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: <Widget>[
-                        PiIcon(page.icon, size: 13, color: c.onSweet),
-                        const SizedBox(width: 6),
-                        Text(
-                          page.category.label,
-                          textHeightBehavior: piNormalizedTextHeightBehavior,
-                          style: theme.typography.caption.copyWith(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color: c.onSweet,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                PiTag(
+                  label: page.category.label,
+                  icon: page.icon,
+                  variant: PiTagVariant.primary,
+                  size: PiTagSize.sm,
                 ),
-                PiBadge(
+                PiTag(
                   label: page.packageName,
-                  variant: PiBadgeVariant.outline,
+                  variant: PiTagVariant.standard,
+                  size: PiTagSize.sm,
                 ),
               ],
             ),
@@ -274,8 +244,9 @@ class _PiDemoBoxState extends State<PiDemoBox> {
                             ),
                           ),
                         ),
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
+                        Wrap(
+                          spacing: PiSpacing.xs,
+                          runSpacing: PiSpacing.xs,
                           children: <Widget>[
                             PiButton(
                               label: _copied ? 'Copied' : 'Copy Code',
@@ -287,7 +258,6 @@ class _PiDemoBoxState extends State<PiDemoBox> {
                               ),
                               onPressed: () => unawaited(_copyCode()),
                             ),
-                            const SizedBox(width: PiSpacing.xs),
                             PiButton(
                               label: _expanded ? 'Hide Code' : 'Dart Code',
                               size: PiButtonSize.sm,

@@ -52,6 +52,8 @@ class PiCard extends StatefulWidget {
 
 class _PiCardState extends State<PiCard> {
   bool _hovered = false;
+  Brightness? _lastBrightness;
+  PiPreset? _lastPreset;
 
   @override
   Widget build(BuildContext context) {
@@ -60,6 +62,11 @@ class _PiCardState extends State<PiCard> {
     final PiDensityMetrics metrics = theme.densityMetrics;
     final BorderRadius borderRadius = BorderRadius.circular(theme.radii.lg);
     final bool interactiveHover = widget.hoverable || widget.onTap != null;
+    final bool themeChanged = (_lastBrightness != null &&
+            _lastBrightness != theme.brightness) ||
+        (_lastPreset != null && _lastPreset != theme.preset);
+    _lastBrightness = theme.brightness;
+    _lastPreset = theme.preset;
 
     final List<BoxShadow> boxShadows = theme.isPixel
         ? (_hovered && interactiveHover ? theme.shadows.lg : theme.shadows.md)
@@ -88,13 +95,7 @@ class _PiCardState extends State<PiCard> {
       children: <Widget>[
         if (widget.cover != null) widget.cover!,
         if (widget._hasHeader)
-          AnimatedContainer(
-            duration: motion.normal,
-            curve: motion.easeOut,
-            padding: EdgeInsets.symmetric(
-              horizontal: cardPad,
-              vertical: headerVPad,
-            ),
+          DecoratedBox(
             decoration: BoxDecoration(
               border: Border(
                 bottom: BorderSide(
@@ -103,26 +104,32 @@ class _PiCardState extends State<PiCard> {
                 ),
               ),
             ),
-            child: widget.header ??
-                Wrap(
-                  spacing: theme.spacing(3),
-                  runSpacing: theme.spacing(2),
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: <Widget>[
-                    if (widget.title != null)
-                      Text(
-                        widget.title!,
-                        textHeightBehavior: piNormalizedTextHeightBehavior,
-                        style: theme.typography.body.copyWith(
-                          fontSize: widget.size == PiCardSize.sm ? 14 : 15,
-                          fontWeight: FontWeight.w600,
-                          color: colors.text,
+            child: Padding(
+              padding: EdgeInsets.symmetric(
+                horizontal: cardPad,
+                vertical: headerVPad,
+              ),
+              child: widget.header ??
+                  Wrap(
+                    spacing: theme.spacing(3),
+                    runSpacing: theme.spacing(2),
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: <Widget>[
+                      if (widget.title != null)
+                        Text(
+                          widget.title!,
+                          textHeightBehavior: piNormalizedTextHeightBehavior,
+                          style: theme.typography.body.copyWith(
+                            fontSize: widget.size == PiCardSize.sm ? 14 : 15,
+                            fontWeight: FontWeight.w600,
+                            color: colors.text,
+                          ),
                         ),
-                      ),
-                    if (widget.extra != null) widget.extra!,
-                  ],
-                ),
+                      if (widget.extra != null) widget.extra!,
+                    ],
+                  ),
+            ),
           ),
         Padding(
           padding: widget.padding ?? EdgeInsets.all(cardPad),
@@ -133,13 +140,7 @@ class _PiCardState extends State<PiCard> {
           ),
         ),
         if (widget.footer != null)
-          AnimatedContainer(
-            duration: motion.normal,
-            curve: motion.easeOut,
-            padding: EdgeInsets.symmetric(
-              horizontal: cardPad,
-              vertical: footerVPad,
-            ),
+          DecoratedBox(
             decoration: BoxDecoration(
               color: colors.bgSubtle,
               border: Border(
@@ -149,30 +150,45 @@ class _PiCardState extends State<PiCard> {
                 ),
               ),
             ),
-            child: widget.footer,
+            child: Padding(
+              padding: EdgeInsets.symmetric(
+                horizontal: cardPad,
+                vertical: footerVPad,
+              ),
+              child: widget.footer,
+            ),
           ),
       ],
     );
 
-    Widget card = AnimatedContainer(
-      duration: motion.normal,
-      curve: motion.easeOut,
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: borderRadius,
-        border: widget.bordered
-            ? Border.all(
-                color: borderColor,
-                width: theme.borders.thin,
-              )
-            : null,
-        boxShadow: boxShadows,
-      ),
-      child: ClipRRect(
-        borderRadius: borderRadius,
-        child: content,
-      ),
+    final BoxDecoration cardDecoration = BoxDecoration(
+      color: colors.surface,
+      borderRadius: borderRadius,
+      border: widget.bordered
+          ? Border.all(
+              color: borderColor,
+              width: theme.borders.thin,
+            )
+          : null,
+      boxShadow: boxShadows,
     );
+
+    final Widget clippedContent = ClipRRect(
+      borderRadius: borderRadius,
+      child: content,
+    );
+
+    Widget card = interactiveHover
+        ? AnimatedContainer(
+            duration: themeChanged ? Duration.zero : motion.normal,
+            curve: motion.easeOut,
+            decoration: cardDecoration,
+            child: clippedContent,
+          )
+        : DecoratedBox(
+            decoration: cardDecoration,
+            child: clippedContent,
+          );
 
     if (interactiveHover) {
       card = MouseRegion(

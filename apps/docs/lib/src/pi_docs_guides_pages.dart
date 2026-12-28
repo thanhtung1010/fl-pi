@@ -18,8 +18,8 @@ class PiDocsOverviewPage extends StatelessWidget {
     final PiTheme theme = context.piTheme;
     final PiColorPalette c = theme.colors;
 
-    final List<PiDocsCategory> componentCategories = PiDocsCategory.values
-        .where((PiDocsCategory cat) => cat.tab == PiDocsTab.components)
+    final List<PiDocsCategory> widgetCategories = PiDocsCategory.values
+        .where((PiDocsCategory cat) => cat.tab == PiDocsTab.widgets)
         .toList(growable: false);
 
     return Column(
@@ -37,7 +37,7 @@ class PiDocsOverviewPage extends StatelessWidget {
               onPressed: () => onNavigate(PiDocsPage.gettingStarted),
             ),
             PiButton(
-              label: 'Explore Components',
+              label: 'Explore Widgets',
               size: PiButtonSize.lg,
               variant: PiButtonVariant.outline,
               leadingIcon: const PiIcon(PiIcons.layers),
@@ -127,10 +127,10 @@ class PiDocsOverviewPage extends StatelessWidget {
           ],
         ),
         const SizedBox(height: PiSpacing.xl),
-        const PiText('Component Catalog', variant: PiTextVariant.h2),
+        const PiText('Widget Catalog', variant: PiTextVariant.h2),
         const SizedBox(height: PiSpacing.xs),
         const PiText(
-          'Jump straight to any of the 53 dedicated component pages.',
+          'Jump straight to any of the 53 dedicated widget pages.',
           tone: PiTextTone.secondary,
         ),
         const SizedBox(height: PiSpacing.lg),
@@ -140,7 +140,7 @@ class PiDocsOverviewPage extends StatelessWidget {
           lgColumns: 3,
           gap: 4,
           children: <Widget>[
-            for (final PiDocsCategory cat in componentCategories)
+            for (final PiDocsCategory cat in widgetCategories)
               PiCard(
                 title: cat.label,
                 extra: PiBadge(
