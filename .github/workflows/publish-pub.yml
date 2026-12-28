@@ -1,9 +1,15 @@
-name: Publish Package to pub.dev
+name: Publish Packages to pub.dev
 
 on:
   push:
     tags:
-      - 'fl_pi*-v*'
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Target version to publish (e.g. 0.1.1; optional when triggered on a v* tag)'
+        required: false
+        type: string
 
 permissions:
   id-token: write
@@ -11,40 +17,33 @@ permissions:
 
 jobs:
   publish:
-    name: Validate & Publish ${{ github.ref_name }}
+    name: Validate & Publish ${{ inputs.version || github.ref_name }}
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Parse package name and version from tag
-        id: tag
+      - name: Resolve target version
+        id: version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
         run: |
-          TAG="${GITHUB_REF_NAME}"
-          if [[ ! "$TAG" =~ ^(fl_pi[a-z0-9_]*)-v([0-9]+\.[0-9]+\.[0-9]+([+-][0-9A-Za-z.-]+)?)$ ]]; then
-            echo "::error::Tag '$TAG' does not match required format '<package_name>-v<semver>'."
-            exit 1
-          fi
-          PACKAGE_NAME="${BASH_REMATCH[1]}"
-          TAG_VERSION="${BASH_REMATCH[2]}"
-          PACKAGE_DIR="packages/${PACKAGE_NAME}"
-          if [ ! -f "${PACKAGE_DIR}/pubspec.yaml" ]; then
-            echo "::error::Package directory '${PACKAGE_DIR}' does not exist."
-            exit 1
-          fi
-          echo "package_name=${PACKAGE_NAME}" >> "$GITHUB_OUTPUT"
-          echo "tag_version=${TAG_VERSION}" >> "$GITHUB_OUTPUT"
-          echo "package_dir=${PACKAGE_DIR}" >> "$GITHUB_OUTPUT"
+          set -euo pipefail
 
-      - name: Verify pubspec.yaml version matches git tag
-        run: |
-          PUBSPEC_VERSION="$(grep -E '^version:' "${{ steps.tag.outputs.package_dir }}/pubspec.yaml" | head -n 1 | awk '{print $2}' | tr -d '\r')"
-          if [ "${PUBSPEC_VERSION}" != "${{ steps.tag.outputs.tag_version }}" ]; then
-            echo "::error::Version mismatch: pubspec.yaml has '${PUBSPEC_VERSION}' but tag specifies '${{ steps.tag.outputs.tag_version }}'."
+          if [ -n "${INPUT_VERSION}" ]; then
+            TARGET_VERSION="${INPUT_VERSION#v}"
+          else
+            TARGET_VERSION="${GITHUB_REF_NAME#v}"
+          fi
+
+          if [[ ! "${TARGET_VERSION}" =~ ^[0-9]+\.[0-9]+\.[0-9]+([+-][0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Target version '${TARGET_VERSION}' is not a valid semver (expected e.g. '0.1.1' or tag 'v0.1.1')."
             exit 1
           fi
-          echo "Verified ${{ steps.tag.outputs.package_name }} version ${PUBSPEC_VERSION}"
+
+          echo "target_version=${TARGET_VERSION}" >> "$GITHUB_OUTPUT"
+          echo "Resolved target version: ${TARGET_VERSION}"
 
       - name: Setup Flutter (stable)
         uses: subosito/flutter-action@v2
@@ -60,13 +59,59 @@ jobs:
       - name: Install workspace dependencies
         run: flutter pub get
 
-      - name: Analyze target package
-        run: dart analyze "${{ steps.tag.outputs.package_dir }}"
+      - name: Validate & publish matching packages in dependency order
+        env:
+          TARGET_VERSION: ${{ steps.version.outputs.target_version }}
+        run: |
+          set -euo pipefail
 
-      - name: Test target package
-        working-directory: ${{ steps.tag.outputs.package_dir }}
-        run: flutter test
+          PACKAGES=(
+            fl_pi_base
+            fl_pi_navigation
+            fl_pi_data_entry
+            fl_pi_data_display
+            fl_pi_feedback
+            fl_pi_geo
+            fl_pi_calculator
+            fl_pi_calendar
+            fl_pi_command
+            fl_pi_editor
+            fl_pi_otp_input
+            fl_pi_qr
+            fl_pi_rate
+            fl_pi_schedule
+            fl_pi_tour
+            fl_pi_transfer
+            fl_pi_watermark
+            fl_pi
+          )
 
-      - name: Publish to pub.dev via OIDC
-        working-directory: ${{ steps.tag.outputs.package_dir }}
-        run: dart pub publish --force
+          for pkg in "${PACKAGES[@]}"; do
+            PKG_DIR="packages/${pkg}"
+            PUBSPEC="${PKG_DIR}/pubspec.yaml"
+
+            if [ ! -f "${PUBSPEC}" ]; then
+              echo "::error::Package manifest '${PUBSPEC}' not found."
+              exit 1
+            fi
+
+            PKG_VERSION="$(grep -E '^version:' "${PUBSPEC}" | head -n 1 | awk '{print $2}' | tr -d '\r')"
+            if [ "${PKG_VERSION}" != "${TARGET_VERSION}" ]; then
+              echo "Skipping ${pkg} (version does not match ${TARGET_VERSION})"
+              continue
+            fi
+
+            HTTP_STATUS="$(curl -sS -o /dev/null -w '%{http_code}' "https://pub.dev/api/packages/${pkg}/versions/${TARGET_VERSION}")"
+            if [ "${HTTP_STATUS}" = "200" ]; then
+              echo "Skipping ${pkg} (${TARGET_VERSION} already published on pub.dev)"
+              continue
+            fi
+
+            echo "=== Analyzing, testing, and publishing ${pkg} (${TARGET_VERSION}) ==="
+            (
+              cd "${PKG_DIR}"
+              dart analyze
+              flutter test
+              dart pub publish --force
+            )
+          done
