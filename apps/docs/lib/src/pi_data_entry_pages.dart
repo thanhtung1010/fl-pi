@@ -701,3 +701,179 @@ class _PiSliderPageState extends State<PiSliderPage> {
     );
   }
 }
+
+class PiEditorPage extends StatelessWidget {
+  const PiEditorPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        PiDocsPageHeader(page: PiDocsPage.editor),
+        PiDemoBox(
+          title: 'Rich Text Formatting Editor',
+          code: '''const PiEditor(
+  initialValue: '# fl-pi Architecture\\n\\nBuild **crisp**, *platform-independent* UI primitives.',
+)''',
+          child: PiEditor(
+            initialValue:
+                '# fl-pi Architecture\n\nBuild **crisp**, *platform-independent* UI primitives with [fl-pi docs](https://fl-pi.tfe.id.vn).\n\n- Zero Material dependencies in widget trees\n- Strict `*_constants.dart` vs `*_utils.dart` separation\n\n> Modern rounded surfaces & Pixel 8-bit frames from one token engine.',
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class PiOtpInputPage extends StatefulWidget {
+  const PiOtpInputPage({super.key});
+
+  @override
+  State<PiOtpInputPage> createState() => _PiOtpInputPageState();
+}
+
+class _PiOtpInputPageState extends State<PiOtpInputPage> {
+  String _otp = '';
+  bool _mask = false;
+  bool _error = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        const PiDocsPageHeader(page: PiDocsPage.otpInput),
+        PiDemoBox(
+          title: '6-Digit Verification Input',
+          extra: PiSpace(
+            gap: 3,
+            children: <Widget>[
+              PiSwitch(
+                checked: _mask,
+                size: PiSwitchSize.sm,
+                label: 'Mask',
+                onChanged: (bool v) => setState(() => _mask = v),
+              ),
+              PiSwitch(
+                checked: _error,
+                size: PiSwitchSize.sm,
+                label: 'Error',
+                onChanged: (bool v) => setState(() => _error = v),
+              ),
+            ],
+          ),
+          code: '''PiOtpInput(
+  label: '6-Digit Verification Code',
+  value: _otp,
+  length: 6,
+  separatorIndex: 3,
+  mask: _mask,
+  onChanged: (String v) => setState(() => _otp = v),
+  onCompleted: (String code) => PiToast.success(context, 'OTP: \$code'),
+)''',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              PiOtpInput(
+                label: '6-Digit Verification Code (supports full paste)',
+                value: _otp,
+                length: 6,
+                separatorIndex: 3,
+                mask: _mask,
+                errorText: _error ? 'Verification code expired.' : null,
+                onChanged: (String v) => setState(() => _otp = v),
+                onCompleted: (String code) =>
+                    PiToast.success(context, 'OTP Completed: $code'),
+              ),
+              const SizedBox(height: PiSpacing.md),
+              PiSpace(
+                gap: 2,
+                children: <Widget>[
+                  PiButton(
+                    label: 'Fill 482910',
+                    size: PiButtonSize.sm,
+                    variant: PiButtonVariant.outline,
+                    onPressed: () => setState(() => _otp = '482910'),
+                  ),
+                  PiButton(
+                    label: 'Clear',
+                    size: PiButtonSize.sm,
+                    variant: PiButtonVariant.ghost,
+                    onPressed: () => setState(() => _otp = ''),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class PiRatePage extends StatefulWidget {
+  const PiRatePage({super.key});
+
+  @override
+  State<PiRatePage> createState() => _PiRatePageState();
+}
+
+class _PiRatePageState extends State<PiRatePage> {
+  double _rating = 3.5;
+  bool _allowHalf = true;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        const PiDocsPageHeader(page: PiDocsPage.rate),
+        PiDemoBox(
+          title: 'Half-Star Rating & Read-Only Display',
+          extra: PiSwitch(
+            checked: _allowHalf,
+            size: PiSwitchSize.sm,
+            label: 'Half Stars',
+            onChanged: (bool v) => setState(() => _allowHalf = v),
+          ),
+          code: '''PiRate(
+  value: _rating,
+  allowHalf: _allowHalf,
+  size: PiRateSize.lg,
+  showLabel: true,
+  tooltips: const <String>['Needs work', 'Fair', 'Good', 'Great', 'Outstanding'],
+  onChanged: (double v) => setState(() => _rating = v),
+)''',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              PiRate(
+                value: _rating,
+                allowHalf: _allowHalf,
+                size: PiRateSize.lg,
+                showLabel: true,
+                tooltips: const <String>[
+                  'Needs work',
+                  'Fair',
+                  'Good',
+                  'Great',
+                  'Outstanding',
+                ],
+                onChanged: (double v) => setState(() => _rating = v),
+              ),
+              const SizedBox(height: PiSpacing.md),
+              const PiRate(
+                value: 4.5,
+                allowHalf: true,
+                readOnly: true,
+                size: PiRateSize.sm,
+                showLabel: true,
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}

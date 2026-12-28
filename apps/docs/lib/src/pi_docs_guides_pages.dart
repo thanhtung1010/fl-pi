@@ -62,7 +62,7 @@ class PiDocsOverviewPage extends StatelessWidget {
             _buildHighlightCard(
               context: context,
               icon: PiIcons.box,
-              title: '17 Modular Packages',
+              title: '10 Modular Packages',
               description:
                   'Install the umbrella fl_pi package or pull individual zero-bloat packages.',
             ),
@@ -130,7 +130,7 @@ class PiDocsOverviewPage extends StatelessWidget {
         const PiText('Widget Catalog', variant: PiTextVariant.h2),
         const SizedBox(height: PiSpacing.xs),
         const PiText(
-          'Jump straight to any of the 53 dedicated widget pages.',
+          'Jump straight to any of the 51 dedicated widget pages.',
           tone: PiTextTone.secondary,
         ),
         const SizedBox(height: PiSpacing.lg),
@@ -248,13 +248,13 @@ class _PiDocsGettingStartedPageState extends State<PiDocsGettingStartedPage> {
                 code: '''dependencies:
   flutter:
     sdk: flutter
-  # Full umbrella package (re-exports all 17 packages)
+  # Full umbrella package (re-exports all 9 sub-packages)
   fl_pi: ^0.1.0
 
   # Or install only what you need:
   # fl_pi_base: ^0.1.0
   # fl_pi_data_entry: ^0.1.0
-  # fl_pi_qr: ^0.1.0''',
+  # fl_pi_command: ^0.1.0''',
               ),
             ],
           ),

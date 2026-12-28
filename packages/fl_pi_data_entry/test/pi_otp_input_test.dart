@@ -1,5 +1,5 @@
 import 'package:fl_pi_base/fl_pi_base.dart';
-import 'package:fl_pi_otp_input/fl_pi_otp_input.dart';
+import 'package:fl_pi_data_entry/fl_pi_data_entry.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 

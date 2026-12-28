@@ -1,9 +1,9 @@
 import 'package:fl_pi_base/fl_pi_base.dart';
-import 'package:fl_pi_data_entry/fl_pi_data_entry.dart';
 import 'package:flutter/widgets.dart';
 
 import 'pi_editor_constants.dart';
 import 'pi_editor_utils.dart';
+import 'pi_input.dart';
 
 /// Rich-text formatting editor with formatting toolbar (bold, italic, underline,
 /// strikethrough, headings, lists, blockquote, code block, safe `http:`/`https:`

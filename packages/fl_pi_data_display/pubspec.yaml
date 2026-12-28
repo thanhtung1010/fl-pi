@@ -1,5 +1,5 @@
 name: fl_pi_data_display
-description: Data display widgets for the fl-pi Flutter design system (PiAvatar, PiTag, PiTooltip, PiPopover, PiCollapse, PiTimeline, PiEmpty, PiTable).
+description: Data display widgets for the fl-pi Flutter design system (PiAvatar, PiTag, PiTooltip, PiPopover, PiSegmented, PiCollapse, PiTimeline, PiEmpty, PiTable, PiQr, PiSchedule, PiWatermark).
 version: 0.1.0
 homepage: https://fl-pi.tfe.id.vn
 repository: https://github.com/thanhtung1010/fl-pi

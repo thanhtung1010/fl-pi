@@ -1,6 +1,6 @@
 # fl_pi_data_entry
 
-Data entry controls for the fl-pi Flutter design system (PiInput, PiTextarea, PiInputNumber, PiSelect, PiCheckbox, PiRadio, PiSwitch, PiSlider).
+Data entry controls for the fl-pi Flutter design system (PiInput, PiTextarea, PiInputNumber, PiCurrencyInput, PiSelect, PiCheckbox, PiRadio, PiSwitch, PiSlider, PiEditor, PiOtpInput, PiRate).
 
 ## Installation
 

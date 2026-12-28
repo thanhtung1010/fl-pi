@@ -32,7 +32,7 @@ enum PiDocsCategory {
   final PiIconData icon;
 }
 
-/// Every dedicated route in `apps/docs`: 5 Docs guides + 53 individual
+/// Every dedicated route in `apps/docs`: 5 Docs guides + 51 individual
 /// widget pages mirroring `@ng-pi`'s information architecture.
 enum PiDocsPage {
   // ── Docs Tab ───────────────────────────────────────────────────────────────
@@ -40,7 +40,7 @@ enum PiDocsPage {
     id: 'docs-overview',
     title: 'Overview',
     subtitle:
-        'Platform-independent Flutter Design System with Modern & Pixel presets, strict 4px density grid, and 17 modular packages.',
+        'Platform-independent Flutter Design System with Modern & Pixel presets, strict 4px density grid, and 10 modular packages.',
     icon: PiIcons.home,
     category: PiDocsCategory.introduction,
     packageName: 'fl_pi',
@@ -238,7 +238,7 @@ enum PiDocsPage {
     keywords: 'PiAnchor PiAnchorItem toc outline scrollspy',
   ),
 
-  // ── Data Entry (9) ─────────────────────────────────────────────────────────
+  // ── Data Entry (12) ────────────────────────────────────────────────────────
   input(
     id: 'input',
     title: 'Input',
@@ -329,8 +329,41 @@ enum PiDocsPage {
     packageName: 'fl_pi_data_entry',
     keywords: 'PiSlider PiSliderMark range thumb track',
   ),
+  editor(
+    id: 'editor',
+    title: 'Editor',
+    subtitle:
+        'Rich text formatting editor with toolbar, safe http/https link validation, and live HTML/block output.',
+    icon: PiIcons.fileText,
+    category: PiDocsCategory.dataEntry,
+    packageName: 'fl_pi_data_entry',
+    badge: 'Rich',
+    keywords: 'PiEditor wysiwyg markdown html toolbar',
+  ),
+  otpInput(
+    id: 'otp-input',
+    title: 'OTP Input',
+    subtitle:
+        'Multi-box PIN/OTP input with auto-advance focus, full-code paste distribution, separator, and masking.',
+    icon: PiIcons.lock,
+    category: PiDocsCategory.dataEntry,
+    packageName: 'fl_pi_data_entry',
+    badge: 'OTP',
+    keywords: 'PiOtpInput pin verification code paste',
+  ),
+  rate(
+    id: 'rate',
+    title: 'Rate',
+    subtitle:
+        'Interactive star rating widget with half-star precision, hover previews, custom tooltips, and keyboard arrows.',
+    icon: PiIcons.star,
+    category: PiDocsCategory.dataEntry,
+    packageName: 'fl_pi_data_entry',
+    badge: 'Star',
+    keywords: 'PiRate rating stars review half',
+  ),
 
-  // ── Data Display (9) ───────────────────────────────────────────────────────
+  // ── Data Display (12) ──────────────────────────────────────────────────────
   avatar(
     id: 'avatar',
     title: 'Avatar',
@@ -420,6 +453,39 @@ enum PiDocsPage {
     category: PiDocsCategory.dataDisplay,
     packageName: 'fl_pi_data_display',
     keywords: 'PiEmpty placeholder nodata blank state',
+  ),
+  qrCode(
+    id: 'qr-code',
+    title: 'QR Code',
+    subtitle:
+        'Pure-Flutter ISO/IEC 18004 QR code renderer with cached matrix encoding, Modern rounded & Pixel square modules, and overlays.',
+    icon: PiIcons.layers,
+    category: PiDocsCategory.dataDisplay,
+    packageName: 'fl_pi_data_display',
+    badge: 'QR',
+    keywords: 'PiQr qrcode barcode scanner ecc',
+  ),
+  schedule(
+    id: 'schedule',
+    title: 'Schedule',
+    subtitle:
+        'Multi-view event scheduler (Day, Week, Month, Agenda) with all-day strips, overlapping column packing, and live time line.',
+    icon: PiIcons.clock,
+    category: PiDocsCategory.dataDisplay,
+    packageName: 'fl_pi_data_display',
+    badge: 'Grid',
+    keywords: 'PiSchedule PiScheduleEvent timetable agenda week',
+  ),
+  watermark(
+    id: 'watermark',
+    title: 'Watermark',
+    subtitle:
+        'Click-through diagonal repeating CustomPainter watermark overlay with theme-aware ink color and RepaintBoundary isolation.',
+    icon: PiIcons.eye,
+    category: PiDocsCategory.dataDisplay,
+    packageName: 'fl_pi_data_display',
+    badge: 'Canvas',
+    keywords: 'PiWatermark overlay confidential diagonal',
   ),
 
   // ── Feedback (7) ───────────────────────────────────────────────────────────
@@ -516,7 +582,7 @@ enum PiDocsPage {
     keywords: 'PiGeoPicker coordinate map latitude longitude',
   ),
 
-  // ── Standalone (11) ────────────────────────────────────────────────────────
+  // ── Standalone (3) ─────────────────────────────────────────────────────────
   command(
     id: 'command',
     title: 'Command',
@@ -527,39 +593,6 @@ enum PiDocsPage {
     packageName: 'fl_pi_command',
     badge: '⌘K',
     keywords: 'PiCommandPalette PiCommandShortcut showPiCommandPalette search',
-  ),
-  editor(
-    id: 'editor',
-    title: 'Editor',
-    subtitle:
-        'Rich text formatting editor with toolbar, safe http/https link validation, and live HTML/block output.',
-    icon: PiIcons.fileText,
-    category: PiDocsCategory.standalone,
-    packageName: 'fl_pi_editor',
-    badge: 'Rich',
-    keywords: 'PiEditor wysiwyg markdown html toolbar',
-  ),
-  otpInput(
-    id: 'otp-input',
-    title: 'OTP Input',
-    subtitle:
-        'Multi-box PIN/OTP input with auto-advance focus, full-code paste distribution, separator, and masking.',
-    icon: PiIcons.lock,
-    category: PiDocsCategory.standalone,
-    packageName: 'fl_pi_otp_input',
-    badge: 'OTP',
-    keywords: 'PiOtpInput pin verification code paste',
-  ),
-  rate(
-    id: 'rate',
-    title: 'Rate',
-    subtitle:
-        'Interactive star rating widget with half-star precision, hover previews, custom tooltips, and keyboard arrows.',
-    icon: PiIcons.star,
-    category: PiDocsCategory.standalone,
-    packageName: 'fl_pi_rate',
-    badge: 'Star',
-    keywords: 'PiRate rating stars review half',
   ),
   transfer(
     id: 'transfer',
@@ -572,39 +605,6 @@ enum PiDocsPage {
     badge: 'Dual',
     keywords: 'PiTransfer dual list move shuttle',
   ),
-  qrCode(
-    id: 'qr-code',
-    title: 'QR Code',
-    subtitle:
-        'Pure-Flutter ISO/IEC 18004 QR code renderer with cached matrix encoding, Modern rounded & Pixel square modules, and overlays.',
-    icon: PiIcons.layers,
-    category: PiDocsCategory.standalone,
-    packageName: 'fl_pi_qr',
-    badge: 'QR',
-    keywords: 'PiQr qrcode barcode scanner ecc',
-  ),
-  calendar(
-    id: 'calendar',
-    title: 'Calendar',
-    subtitle:
-        'DST-safe month/year calendar supporting single date and date-range selection with disabled dates and Today shortcut.',
-    icon: PiIcons.calendar,
-    category: PiDocsCategory.standalone,
-    packageName: 'fl_pi_calendar',
-    badge: 'Date',
-    keywords: 'PiCalendar PiDateRange month datepicker range',
-  ),
-  schedule(
-    id: 'schedule',
-    title: 'Schedule',
-    subtitle:
-        'Multi-view event scheduler (Day, Week, Month, Agenda) with all-day strips, overlapping column packing, and live time line.',
-    icon: PiIcons.clock,
-    category: PiDocsCategory.standalone,
-    packageName: 'fl_pi_schedule',
-    badge: 'Grid',
-    keywords: 'PiSchedule PiScheduleEvent timetable agenda week',
-  ),
   tour(
     id: 'tour',
     title: 'Tour',
@@ -615,28 +615,6 @@ enum PiDocsPage {
     packageName: 'fl_pi_tour',
     badge: 'Guide',
     keywords: 'PiTour PiTourStep onboarding spotlight walkthrough',
-  ),
-  watermark(
-    id: 'watermark',
-    title: 'Watermark',
-    subtitle:
-        'Click-through diagonal repeating CustomPainter watermark overlay with theme-aware ink color and RepaintBoundary isolation.',
-    icon: PiIcons.eye,
-    category: PiDocsCategory.standalone,
-    packageName: 'fl_pi_watermark',
-    badge: 'Canvas',
-    keywords: 'PiWatermark overlay confidential diagonal',
-  ),
-  calculator(
-    id: 'calculator',
-    title: 'Calculator',
-    subtitle:
-        'Standard and scientific expression calculator powered by a safe recursive-descent parser with history strip.',
-    icon: PiIcons.code,
-    category: PiDocsCategory.standalone,
-    packageName: 'fl_pi_calculator',
-    badge: 'Math',
-    keywords: 'PiCalculator scientific math expression',
   );
 
   const PiDocsPage({
@@ -691,7 +669,7 @@ const List<({String token, double value})> piDocsSpacingEntries =
 /// Package catalog matrix shown in Getting Started.
 const List<({String name, String role, String deps})> piDocsPackageMatrix =
     <({String name, String role, String deps})>[
-  (name: 'fl_pi', role: 'Umbrella re-export of all 17 packages', deps: 'all'),
+  (name: 'fl_pi', role: 'Umbrella re-export of all 9 sub-packages', deps: 'all'),
   (
     name: 'fl_pi_base',
     role: 'Theme engine, tokens, Button, Icon, Text, Card, Layout, Skeleton',
@@ -704,12 +682,12 @@ const List<({String name, String role, String deps})> piDocsPackageMatrix =
   ),
   (
     name: 'fl_pi_data_entry',
-    role: 'Input, Textarea, InputNumber, Currency, Select, Checkbox, Radio, Switch, Slider',
+    role: 'Input, Textarea, InputNumber, Currency, Select, Checkbox, Radio, Switch, Slider, Editor, OtpInput, Rate',
     deps: 'fl_pi_base',
   ),
   (
     name: 'fl_pi_data_display',
-    role: 'Avatar, Tag, Tooltip, Popover, Collapse, Timeline, Table, Empty',
+    role: 'Avatar, Tag, Tooltip, Popover, Segmented, Collapse, Timeline, Table, Empty, Qr, Schedule, Watermark',
     deps: 'fl_pi_base, fl_pi_data_entry',
   ),
   (
@@ -723,8 +701,8 @@ const List<({String name, String role, String deps})> piDocsPackageMatrix =
     deps: 'fl_pi_base, fl_pi_data_entry',
   ),
   (
-    name: 'fl_pi_* (11 standalone)',
-    role: 'command, editor, otp_input, rate, transfer, qr, calendar, schedule, tour, watermark, calculator',
+    name: 'fl_pi_* (3 standalone)',
+    role: 'command, transfer, tour',
     deps: 'fl_pi_base (+ minimal peers)',
   ),
 ];
@@ -749,12 +727,17 @@ const List<
     date: '2026-12-28',
     latest: true,
     summary:
-        'Full @ng-pi parity documentation architecture, 53 dedicated widget pages with interactive Dart code demos, web rendering optimizations, and CI/CD automation.',
+        'Full @ng-pi parity documentation architecture, 51 dedicated widget pages across 10 modular packages with interactive Dart code demos, web rendering optimizations, and CI/CD automation.',
     entries: <({String type, String text})>[
       (
         type: 'feat',
         text:
-            'Restructured apps/docs into Docs & Widgets tabs with 5 guide pages, 53 individual widget pages, and expandable PiDemoBox Dart code examples.',
+            'Restructured apps/docs into Docs & Widgets tabs with 5 guide pages, 51 individual widget pages, and expandable PiDemoBox Dart code examples.',
+      ),
+      (
+        type: 'feat',
+        text:
+            'Consolidated the monorepo into 10 focused packages (fl_pi umbrella + 6 core + 3 standalone) by merging Editor, OTP Input, Rate into fl_pi_data_entry and Watermark, Schedule, QR Code into fl_pi_data_display.',
       ),
       (
         type: 'feat',
@@ -783,7 +766,7 @@ const List<
     date: '2026-12-15',
     latest: false,
     summary:
-        'Initial Dart Pub Workspace monorepo bootstrap with 17 platform-independent Flutter packages built directly on package:flutter/widgets.dart.',
+        'Initial Dart Pub Workspace monorepo bootstrap with platform-independent Flutter packages built directly on package:flutter/widgets.dart.',
     entries: <({String type, String text})>[
       (
         type: 'feat',
@@ -793,7 +776,7 @@ const List<
       (
         type: 'feat',
         text:
-            'Implemented core packages (navigation, data_entry, data_display, feedback, geo) and 11 standalone packages mirroring @ng-pi.',
+            'Implemented core packages (navigation, data_entry, data_display, feedback, geo) and standalone packages mirroring @ng-pi.',
       ),
     ],
   ),

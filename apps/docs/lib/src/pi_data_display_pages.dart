@@ -316,7 +316,7 @@ class _PiPopoverPageState extends State<PiPopoverPage> {
           title: 'PiPopover & Low-Level PiPortal',
           code: '''PiPopover(
   title: 'Workspace Summary',
-  content: '17 modular packages registered in a single Dart Pub Workspace.',
+  content: '10 modular packages registered in a single Dart Pub Workspace.',
   footer: const PiText('Press Escape or click outside to close', variant: PiTextVariant.caption, tone: PiTextTone.muted),
   child: PiButton(
     label: 'Open PiPopover',
@@ -331,7 +331,7 @@ class _PiPopoverPageState extends State<PiPopoverPage> {
               PiPopover(
                 title: 'Workspace Summary',
                 content:
-                    '17 modular packages registered in a single Dart Pub Workspace with strict analyzer checks.',
+                    '10 modular packages registered in a single Dart Pub Workspace with strict analyzer checks.',
                 footer: const PiText(
                   'Click outside or press Escape to close',
                   variant: PiTextVariant.caption,
@@ -499,7 +499,7 @@ class PiTimelinePage extends StatelessWidget {
       icon: PiIcons.check,
     ),
     PiTimelineItem(
-      title: '53 individual component pages shipped',
+      title: '51 individual component pages shipped',
       timestamp: '14:00',
       tone: PiTimelineTone.primary,
       status: PiTimelineStatus.process,
@@ -523,7 +523,7 @@ class PiTimelinePage extends StatelessWidget {
                 icon: PiIcons.check,
               ),
               PiTimelineItem(
-                title: '53 individual component pages shipped',
+                title: '51 individual component pages shipped',
                 timestamp: '14:00',
                 description:
                     'Expandable PiDemoBox Dart snippets with RepaintBoundary optimization.',
@@ -560,8 +560,8 @@ class _PiTablePageState extends State<PiTablePage> {
       _rows = <({String pkg, String version, int widgets, String status})>[
     (pkg: 'fl_pi_base', version: '0.1.0', widgets: 11, status: 'Stable'),
     (pkg: 'fl_pi_navigation', version: '0.1.0', widgets: 7, status: 'Stable'),
-    (pkg: 'fl_pi_data_entry', version: '0.1.0', widgets: 9, status: 'Stable'),
-    (pkg: 'fl_pi_data_display', version: '0.1.0', widgets: 8, status: 'Stable'),
+    (pkg: 'fl_pi_data_entry', version: '0.1.0', widgets: 12, status: 'Stable'),
+    (pkg: 'fl_pi_data_display', version: '0.1.0', widgets: 12, status: 'Stable'),
     (pkg: 'fl_pi_feedback', version: '0.1.0', widgets: 6, status: 'Stable'),
     (pkg: 'fl_pi_geo', version: '0.1.0', widgets: 3, status: 'Stable'),
   ];
@@ -722,6 +722,340 @@ class PiEmptyPage extends StatelessWidget {
               leadingIcon: const PiIcon(PiIcons.refresh),
               onPressed: () => PiToast.info(context, 'Feed refreshed'),
             ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class PiQrCodePage extends StatefulWidget {
+  const PiQrCodePage({super.key});
+
+  @override
+  State<PiQrCodePage> createState() => _PiQrCodePageState();
+}
+
+class _PiQrCodePageState extends State<PiQrCodePage> {
+  String _value = 'https://fl-pi.tfe.id.vn';
+  PiQrErrorCorrection _ecc = PiQrErrorCorrection.medium;
+  PiQrStatus _status = PiQrStatus.active;
+  bool _showBadge = true;
+
+  @override
+  Widget build(BuildContext context) {
+    final PiTheme theme = context.piTheme;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        const PiDocsPageHeader(page: PiDocsPage.qrCode),
+        PiDemoBox(
+          title: 'Interactive QR Matrix & Status Overlays',
+          extra: PiBadge(
+            label: theme.isPixel ? 'Square Modules' : 'Rounded Modules',
+            variant: PiBadgeVariant.primary,
+          ),
+          code: '''PiQr(
+  value: '$_value',
+  size: 196,
+  errorCorrection: PiQrErrorCorrection.${_ecc.name},
+  status: PiQrStatus.${_status.name},
+  centerBadge: const PiIcon(PiIcons.sparkles, size: 20),
+)''',
+          child: Wrap(
+            spacing: 24,
+            runSpacing: 20,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: <Widget>[
+              PiQr(
+                value: _value.isEmpty ? 'fl-pi' : _value,
+                size: 196,
+                errorCorrection: _ecc,
+                status: _status,
+                onRefresh: () => setState(() => _status = PiQrStatus.active),
+                centerBadge: _showBadge
+                    ? PiIcon(
+                        PiIcons.sparkles,
+                        size: 20,
+                        color: theme.colors.primary,
+                      )
+                    : null,
+              ),
+              SizedBox(
+                width: 340,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    PiInput(
+                      label: 'QR Payload',
+                      initialValue: _value,
+                      allowClear: true,
+                      onChanged: (String v) => setState(() => _value = v),
+                    ),
+                    const SizedBox(height: PiSpacing.md),
+                    const PiText(
+                      'Error Correction Level',
+                      variant: PiTextVariant.caption,
+                      tone: PiTextTone.muted,
+                    ),
+                    const SizedBox(height: PiSpacing.xs),
+                    PiRadioGroup<PiQrErrorCorrection>(
+                      style: PiRadioGroupStyle.button,
+                      value: _ecc,
+                      onChanged: (PiQrErrorCorrection v) =>
+                          setState(() => _ecc = v),
+                      options: const <PiRadioOption<PiQrErrorCorrection>>[
+                        PiRadioOption<PiQrErrorCorrection>(
+                          value: PiQrErrorCorrection.low,
+                          label: 'L (7%)',
+                        ),
+                        PiRadioOption<PiQrErrorCorrection>(
+                          value: PiQrErrorCorrection.medium,
+                          label: 'M (15%)',
+                        ),
+                        PiRadioOption<PiQrErrorCorrection>(
+                          value: PiQrErrorCorrection.quartile,
+                          label: 'Q (25%)',
+                        ),
+                        PiRadioOption<PiQrErrorCorrection>(
+                          value: PiQrErrorCorrection.high,
+                          label: 'H (30%)',
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: PiSpacing.md),
+                    PiSpace(
+                      wrap: true,
+                      gap: 2,
+                      children: <Widget>[
+                        PiSwitch(
+                          checked: _showBadge,
+                          size: PiSwitchSize.sm,
+                          label: 'Center Badge',
+                          onChanged: (bool v) =>
+                              setState(() => _showBadge = v),
+                        ),
+                        for (final PiQrStatus st in PiQrStatus.values)
+                          PiButton(
+                            label: st.name,
+                            size: PiButtonSize.sm,
+                            variant: _status == st
+                                ? PiButtonVariant.secondary
+                                : PiButtonVariant.ghost,
+                            onPressed: () => setState(() => _status = st),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class PiSchedulePage extends StatefulWidget {
+  const PiSchedulePage({super.key});
+
+  @override
+  State<PiSchedulePage> createState() => _PiSchedulePageState();
+}
+
+class _PiSchedulePageState extends State<PiSchedulePage> {
+  String _feedback = 'Tap any event or hourly slot';
+
+  List<PiScheduleEvent> _sampleEvents() {
+    final DateTime now = DateTime.now();
+    final DateTime d = DateTime(now.year, now.month, now.day);
+    return <PiScheduleEvent>[
+      PiScheduleEvent(
+        id: '0',
+        title: 'Design System Sprint',
+        start: DateTime(d.year, d.month, d.day),
+        end: DateTime(d.year, d.month, d.day, 23, 59),
+        allDay: true,
+        category: 'Milestone',
+        tone: PiScheduleEventTone.info,
+      ),
+      PiScheduleEvent(
+        id: '1',
+        title: 'Design System Standup',
+        start: DateTime(d.year, d.month, d.day, 9, 0),
+        end: DateTime(d.year, d.month, d.day, 10, 0),
+        description: 'Daily cross-platform parity sync',
+        category: 'Sync',
+        tone: PiScheduleEventTone.primary,
+      ),
+      PiScheduleEvent(
+        id: '2',
+        title: 'Pixel Preset QA (Overlap)',
+        start: DateTime(d.year, d.month, d.day, 9, 30),
+        end: DateTime(d.year, d.month, d.day, 11, 0),
+        description: 'Verify 2px borders & dark contrast',
+        category: 'QA',
+        tone: PiScheduleEventTone.warning,
+      ),
+      PiScheduleEvent(
+        id: '3',
+        title: 'Release Sync',
+        start: DateTime(d.year, d.month, d.day, 13, 0),
+        end: DateTime(d.year, d.month, d.day, 14, 30),
+        category: 'Release',
+        tone: PiScheduleEventTone.success,
+      ),
+      PiScheduleEvent(
+        id: '4',
+        title: 'Geo Reform Review',
+        start: DateTime(d.year, d.month, d.day + 1, 10, 0),
+        end: DateTime(d.year, d.month, d.day + 1, 12, 0),
+        category: 'Geo',
+        tone: PiScheduleEventTone.info,
+      ),
+    ];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        const PiDocsPageHeader(page: PiDocsPage.schedule),
+        PiDemoBox(
+          title: 'Day, Week, Month & Agenda Event Scheduler',
+          extra: PiBadge(label: _feedback, variant: PiBadgeVariant.outline),
+          code: '''PiSchedule(
+  events: events,
+  onEventTap: (PiScheduleEvent ev) => PiToast.info(context, ev.title),
+  onSlotTap: (DateTime slot) {},
+)''',
+          child: PiSchedule(
+            events: _sampleEvents(),
+            onEventTap: (PiScheduleEvent ev) => setState(
+              () => _feedback = ev.allDay
+                  ? 'All-day: ${ev.title}'
+                  : 'Event: ${ev.title} (${piFormatScheduleRange(ev.start, ev.end)})',
+            ),
+            onSlotTap: (DateTime slot) => setState(
+              () =>
+                  _feedback = 'Slot tapped: ${piFormatScheduleHour(slot.hour)}',
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class PiWatermarkPage extends StatefulWidget {
+  const PiWatermarkPage({super.key});
+
+  @override
+  State<PiWatermarkPage> createState() => _PiWatermarkPageState();
+}
+
+class _PiWatermarkPageState extends State<PiWatermarkPage> {
+  double _angle = -22;
+  double _opacity = 0.16;
+
+  @override
+  Widget build(BuildContext context) {
+    final PiTheme theme = context.piTheme;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        const PiDocsPageHeader(page: PiDocsPage.watermark),
+        PiDemoBox(
+          title: 'Click-Through Diagonal Watermark',
+          code: '''PiWatermark(
+  lines: const <String>['fl-pi Design System', 'CONFIDENTIAL'],
+  angleDegrees: ${_angle.round()},
+  opacity: ${_opacity.toStringAsFixed(2)},
+  child: protectedSurface,
+)''',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Wrap(
+                spacing: 20,
+                runSpacing: 12,
+                children: <Widget>[
+                  SizedBox(
+                    width: 240,
+                    child: PiSlider(
+                      label: 'Angle (${_angle.round()}°)',
+                      value: _angle,
+                      min: -45,
+                      max: 45,
+                      step: 1,
+                      onChanged: (double v) => setState(() => _angle = v),
+                    ),
+                  ),
+                  SizedBox(
+                    width: 240,
+                    child: PiSlider(
+                      label: 'Opacity (${(_opacity * 100).round()}%)',
+                      value: _opacity * 100,
+                      min: 5,
+                      max: 50,
+                      step: 1,
+                      onChanged: (double v) =>
+                          setState(() => _opacity = v / 100),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: PiSpacing.md),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(theme.radii.md),
+                child: PiWatermark(
+                  lines: const <String>['fl-pi Design System', 'CONFIDENTIAL'],
+                  angleDegrees: _angle,
+                  opacity: _opacity,
+                  child: Container(
+                    width: double.infinity,
+                    height: 200,
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: theme.colors.surface,
+                      borderRadius: BorderRadius.circular(theme.radii.md),
+                      border: Border.all(
+                        color: theme.colors.border,
+                        width: theme.borders.thin,
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: <Widget>[
+                        const PiText(
+                          'Protected Specification Document',
+                          variant: PiTextVariant.h3,
+                        ),
+                        const SizedBox(height: 8),
+                        const PiText(
+                          'Rendered inside IgnorePointer + RepaintBoundary so controls underneath stay interactive.',
+                          tone: PiTextTone.secondary,
+                        ),
+                        const SizedBox(height: 12),
+                        PiButton(
+                          label: 'Verify Click-Through',
+                          size: PiButtonSize.sm,
+                          onPressed: () => PiToast.info(
+                            context,
+                            'Watermark did not block tap',
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ],

@@ -6,7 +6,7 @@ set -euo pipefail
 #   1. fl_pi_base (no internal deps)
 #   2. fl_pi_data_entry + packages depending only on fl_pi_base
 #   3. packages depending on fl_pi_base + fl_pi_data_entry
-#   4. fl_pi (umbrella package re-exporting all 17 packages)
+#   4. fl_pi (umbrella package re-exporting all 9 sub-packages)
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
@@ -18,19 +18,11 @@ PACKAGES=(
   fl_pi_data_entry
   fl_pi_navigation
   fl_pi_feedback
-  fl_pi_calculator
-  fl_pi_calendar
-  fl_pi_otp_input
-  fl_pi_qr
-  fl_pi_rate
-  fl_pi_schedule
   fl_pi_tour
-  fl_pi_watermark
   # Tier 3: depends on fl_pi_base + fl_pi_data_entry
   fl_pi_data_display
   fl_pi_geo
   fl_pi_command
-  fl_pi_editor
   fl_pi_transfer
   # Tier 4: umbrella
   fl_pi

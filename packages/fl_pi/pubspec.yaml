@@ -1,5 +1,5 @@
 name: fl_pi
-description: Umbrella package re-exporting fl_pi_base, all 5 core category packages, and all 11 standalone packages for the fl-pi Flutter design system.
+description: Umbrella package re-exporting fl_pi_base, all 5 core category packages, and all 3 standalone packages for the fl-pi Flutter design system.
 version: 0.1.0
 homepage: https://fl-pi.tfe.id.vn
 repository: https://github.com/thanhtung1010/fl-pi
@@ -11,22 +11,14 @@ environment:
 
 dependencies:
   fl_pi_base: ^0.1.0
-  fl_pi_calculator: ^0.1.0
-  fl_pi_calendar: ^0.1.0
   fl_pi_command: ^0.1.0
   fl_pi_data_display: ^0.1.0
   fl_pi_data_entry: ^0.1.0
-  fl_pi_editor: ^0.1.0
   fl_pi_feedback: ^0.1.0
   fl_pi_geo: ^0.1.0
   fl_pi_navigation: ^0.1.0
-  fl_pi_otp_input: ^0.1.0
-  fl_pi_qr: ^0.1.0
-  fl_pi_rate: ^0.1.0
-  fl_pi_schedule: ^0.1.0
   fl_pi_tour: ^0.1.0
   fl_pi_transfer: ^0.1.0
-  fl_pi_watermark: ^0.1.0
   flutter:
     sdk: flutter
 

@@ -303,7 +303,7 @@ class _PiMenuPageState extends State<PiMenuPage> {
       id: 'widgets',
       label: 'Widgets',
       icon: PiIcons.layers,
-      badge: '53',
+      badge: '51',
       children: <PiMenuItem>[
         PiMenuItem(id: 'buttons', label: 'Buttons'),
         PiMenuItem(id: 'overlays', label: 'Overlays'),
@@ -328,7 +328,7 @@ class _PiMenuPageState extends State<PiMenuPage> {
                   id: 'widgets',
                   label: 'Widgets',
                   icon: PiIcons.layers,
-                  badge: '53',
+                  badge: '51',
                   children: <PiMenuItem>[
                     PiMenuItem(id: 'buttons', label: 'Buttons'),
                     PiMenuItem(id: 'overlays', label: 'Overlays'),
@@ -402,7 +402,7 @@ class PiPageHeaderPage extends StatelessWidget {
               ],
             ),
             footer: const PiText(
-              'Last verified 2 minutes ago · 17 workspace packages active',
+              'Last verified 2 minutes ago · 10 workspace packages active',
               variant: PiTextVariant.caption,
               tone: PiTextTone.muted,
             ),

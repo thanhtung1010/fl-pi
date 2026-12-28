@@ -13,15 +13,7 @@ workspace:
   - packages/fl_pi_data_display
   - packages/fl_pi_feedback
   - packages/fl_pi_geo
-  - packages/fl_pi_command
-  - packages/fl_pi_otp_input
-  - packages/fl_pi_rate
-  - packages/fl_pi_qr
-  - packages/fl_pi_watermark
-  - packages/fl_pi_calculator
   - packages/fl_pi_transfer
-  - packages/fl_pi_calendar
-  - packages/fl_pi_schedule
+  - packages/fl_pi_command
   - packages/fl_pi_tour
-  - packages/fl_pi_editor
   - apps/docs

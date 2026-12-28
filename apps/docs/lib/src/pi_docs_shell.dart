@@ -61,7 +61,7 @@ class _PiDocsRouteState {
 /// Responsive `@ng-pi`-parity docs shell with left `☰` sidebar collapse toggle,
 /// right-aligned `Search (⌘K)` + `Docs | Widgets` tabs + `⚙` Settings popover,
 /// `PiMenu` categorized sidebar, and global `Cmd+K` command palette across all
-/// 58 pages.
+/// 56 pages.
 class PiDocsShell extends StatefulWidget {
   const PiDocsShell({super.key});
 
@@ -523,7 +523,7 @@ class _PiDocsShellState extends State<PiDocsShell> {
         PiDocsPage.menu => const PiMenuPage(),
         PiDocsPage.pageHeader => const PiPageHeaderPage(),
         PiDocsPage.anchor => const PiAnchorPage(),
-        // Data Entry (9)
+        // Data Entry (12)
         PiDocsPage.input => const PiInputPage(),
         PiDocsPage.textarea => const PiTextareaPage(),
         PiDocsPage.inputNumber => const PiInputNumberPage(),
@@ -533,7 +533,10 @@ class _PiDocsShellState extends State<PiDocsShell> {
         PiDocsPage.radio => const PiRadioPage(),
         PiDocsPage.switchControl => const PiSwitchPage(),
         PiDocsPage.slider => const PiSliderPage(),
-        // Data Display (9)
+        PiDocsPage.editor => const PiEditorPage(),
+        PiDocsPage.otpInput => const PiOtpInputPage(),
+        PiDocsPage.rate => const PiRatePage(),
+        // Data Display (12)
         PiDocsPage.avatar => const PiAvatarPage(),
         PiDocsPage.badgeWidget => const PiBadgePage(),
         PiDocsPage.tag => const PiTagPage(),
@@ -543,6 +546,9 @@ class _PiDocsShellState extends State<PiDocsShell> {
         PiDocsPage.timeline => const PiTimelinePage(),
         PiDocsPage.table => const PiTablePage(),
         PiDocsPage.empty => const PiEmptyPage(),
+        PiDocsPage.qrCode => const PiQrCodePage(),
+        PiDocsPage.schedule => const PiSchedulePage(),
+        PiDocsPage.watermark => const PiWatermarkPage(),
         // Feedback (7)
         PiDocsPage.alert => const PiAlertPage(),
         PiDocsPage.toast => const PiToastPage(),
@@ -554,20 +560,12 @@ class _PiDocsShellState extends State<PiDocsShell> {
         // Geo (2)
         PiDocsPage.addressPicker => const PiAddressPickerPage(),
         PiDocsPage.geoPicker => const PiGeoPickerPage(),
-        // Standalone (11)
+        // Standalone (3)
         PiDocsPage.command => PiCommandPage(
             onOpenGlobalCommand: () => _openCommandPalette(context),
           ),
-        PiDocsPage.editor => const PiEditorPage(),
-        PiDocsPage.otpInput => const PiOtpInputPage(),
-        PiDocsPage.rate => const PiRatePage(),
         PiDocsPage.transfer => const PiTransferPage(),
-        PiDocsPage.qrCode => const PiQrCodePage(),
-        PiDocsPage.calendar => const PiCalendarPage(),
-        PiDocsPage.schedule => const PiSchedulePage(),
         PiDocsPage.tour => const PiTourPage(),
-        PiDocsPage.watermark => const PiWatermarkPage(),
-        PiDocsPage.calculator => const PiCalculatorPage(),
       },
     );
   }

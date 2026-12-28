@@ -1,5 +1,5 @@
 import 'package:fl_pi_base/fl_pi_base.dart';
-import 'package:fl_pi_qr/fl_pi_qr.dart';
+import 'package:fl_pi_data_display/fl_pi_data_display.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 

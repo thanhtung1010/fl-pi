@@ -67,22 +67,14 @@ jobs:
 
           PACKAGES=(
             fl_pi_base
-            fl_pi_navigation
             fl_pi_data_entry
-            fl_pi_data_display
+            fl_pi_navigation
             fl_pi_feedback
-            fl_pi_geo
-            fl_pi_calculator
-            fl_pi_calendar
-            fl_pi_command
-            fl_pi_editor
-            fl_pi_otp_input
-            fl_pi_qr
-            fl_pi_rate
-            fl_pi_schedule
             fl_pi_tour
+            fl_pi_data_display
+            fl_pi_geo
+            fl_pi_command
             fl_pi_transfer
-            fl_pi_watermark
             fl_pi
           )
 

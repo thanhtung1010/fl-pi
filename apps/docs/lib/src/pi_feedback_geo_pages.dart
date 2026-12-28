@@ -24,7 +24,7 @@ class PiAlertPage extends StatelessWidget {
   gap: 3,
   crossAxisAlignment: CrossAxisAlignment.stretch,
   children: <Widget>[
-    PiAlert(type: PiAlertType.info, title: 'Workspace Synced', description: 'All 17 packages share the root Dart Pub Workspace.'),
+    PiAlert(type: PiAlertType.info, title: 'Workspace Synced', description: 'All 10 packages share the root Dart Pub Workspace.'),
     PiAlert(type: PiAlertType.success, title: 'Parity Verified', description: 'Tokens, presets, and keyboard interactions match @ng-pi.', closable: true),
     PiAlert(type: PiAlertType.warning, title: 'Density Changed', description: 'Control heights scale across 32px, 40px, and 48px.', closable: true),
     PiAlert(type: PiAlertType.danger, title: 'Connection Timeout', description: 'Retry upstream sync when network returns.', closable: true),
@@ -39,7 +39,7 @@ class PiAlertPage extends StatelessWidget {
                 type: PiAlertType.info,
                 title: 'Workspace Synced',
                 description:
-                    'All 17 packages share the root Dart Pub Workspace.',
+                    'All 10 packages share the root Dart Pub Workspace.',
               ),
               PiAlert(
                 type: PiAlertType.success,
@@ -210,7 +210,7 @@ class _PiDialogPageState extends State<PiDialogPage> {
             body: PiText(
               danger
                   ? 'This action removes all custom theme overrides. Press Escape or click outside to cancel.'
-                  : 'All 17 packages passed static analysis and widget tests across Modern and Pixel presets.',
+                  : 'All 10 packages passed static analysis and widget tests across Modern and Pixel presets.',
             ),
           );
         },
