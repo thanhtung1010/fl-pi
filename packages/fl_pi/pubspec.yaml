@@ -1,6 +1,8 @@
 name: fl_pi
 description: Umbrella package re-exporting fl_pi_base, all 5 core category packages, and all 11 standalone packages for the fl-pi Flutter design system.
 version: 0.1.0
+publisher: tfe.id.vn
+homepage: https://fl-pi.tfe.id.vn
 repository: https://github.com/thanhtung1010/fl-pi
 resolution: workspace
 

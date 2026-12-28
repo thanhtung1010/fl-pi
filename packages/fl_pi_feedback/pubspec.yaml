@@ -1,6 +1,8 @@
 name: fl_pi_feedback
 description: Feedback widgets for the fl-pi Flutter design system (PiAlert, PiToast, PiNotification, PiDialog, PiModal, PiDrawer, PiProgress, PiPopconfirm).
 version: 0.1.0
+publisher: tfe.id.vn
+homepage: https://fl-pi.tfe.id.vn
 repository: https://github.com/thanhtung1010/fl-pi
 resolution: workspace
 

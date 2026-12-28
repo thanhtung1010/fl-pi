@@ -1,6 +1,8 @@
 name: fl_pi_schedule
 description: Day and week event schedule grid with overlapping layout and current-time line for the fl-pi Flutter design system.
 version: 0.1.0
+publisher: tfe.id.vn
+homepage: https://fl-pi.tfe.id.vn
 repository: https://github.com/thanhtung1010/fl-pi
 resolution: workspace
 
