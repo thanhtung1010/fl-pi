@@ -180,16 +180,21 @@ class _PiAvatarState extends State<PiAvatar> {
     required double dim,
   }) {
     if (initials.isNotEmpty) {
-      return Text(
-        initials,
-        style: theme.typography.caption.copyWith(
-          fontSize: dim * 0.36,
-          fontWeight: FontWeight.w700,
-          color: fg,
+      return Center(
+        child: Text(
+          initials,
+          textAlign: TextAlign.center,
+          textHeightBehavior: piNormalizedTextHeightBehavior,
+          style: theme.typography.caption.copyWith(
+            fontSize: dim * 0.36,
+            height: 1.0,
+            fontWeight: FontWeight.w700,
+            color: fg,
+          ),
         ),
       );
     }
-    return PiIcon(widget.icon, size: iconDim, color: fg);
+    return Center(child: PiIcon(widget.icon, size: iconDim, color: fg));
   }
 }
 
@@ -257,8 +262,11 @@ class PiAvatarGroup extends StatelessWidget {
                 ),
                 child: Text(
                   '+$overflow',
+                  textAlign: TextAlign.center,
+                  textHeightBehavior: piNormalizedTextHeightBehavior,
                   style: theme.typography.caption.copyWith(
                     fontSize: dim * 0.34,
+                    height: 1.0,
                     fontWeight: FontWeight.w700,
                     color: c.primary,
                   ),

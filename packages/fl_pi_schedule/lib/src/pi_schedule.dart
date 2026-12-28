@@ -44,6 +44,8 @@ class _PiScheduleState extends State<PiSchedule> {
   late DateTime _anchorDate;
   late PiScheduleView _view;
   DateTime _now = DateTime.now();
+  String? _hoveredEventId;
+  String? _hoveredSlotKey;
 
   int get _safeStartHour => widget.startHour.clamp(0, 22);
   int get _safeEndHour => widget.endHour.clamp(_safeStartHour + 1, 24);
@@ -350,29 +352,53 @@ class _PiScheduleState extends State<PiSchedule> {
               Column(
                 children: <Widget>[
                   for (int i = 0; i < totalHours; i++)
-                    GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: widget.onSlotTap == null
-                          ? null
-                          : () => widget.onSlotTap!(
-                                DateTime(
-                                  day.year,
-                                  day.month,
-                                  day.day,
-                                  _safeStartHour + i,
+                    Builder(
+                      builder: (BuildContext slotCtx) {
+                        final String slotKey =
+                            '${day.year}-${day.month}-${day.day}-${_safeStartHour + i}';
+                        final bool isHovered = _hoveredSlotKey == slotKey;
+                        return MouseRegion(
+                          cursor: widget.onSlotTap != null
+                              ? SystemMouseCursors.click
+                              : SystemMouseCursors.basic,
+                          onEnter: (_) =>
+                              setState(() => _hoveredSlotKey = slotKey),
+                          onExit: (_) => setState(() {
+                            if (_hoveredSlotKey == slotKey) {
+                              _hoveredSlotKey = null;
+                            }
+                          }),
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: widget.onSlotTap == null
+                                ? null
+                                : () => widget.onSlotTap!(
+                                      DateTime(
+                                        day.year,
+                                        day.month,
+                                        day.day,
+                                        _safeStartHour + i,
+                                      ),
+                                    ),
+                            child: AnimatedContainer(
+                              duration: theme.motion.fast,
+                              curve: theme.motion.easeOut,
+                              height: widget.hourHeight,
+                              decoration: BoxDecoration(
+                                color: isHovered
+                                    ? c.surfaceHover.withValues(alpha: 0.45)
+                                    : c.surface.withValues(alpha: 0),
+                                border: Border(
+                                  bottom: BorderSide(
+                                    color: c.border.withValues(alpha: 0.7),
+                                    width: theme.borders.thin,
+                                  ),
                                 ),
                               ),
-                      child: Container(
-                        height: widget.hourHeight,
-                        decoration: BoxDecoration(
-                          border: Border(
-                            bottom: BorderSide(
-                              color: c.border.withValues(alpha: 0.7),
-                              width: theme.borders.thin,
                             ),
                           ),
-                        ),
-                      ),
+                        );
+                      },
                     ),
                 ],
               ),
@@ -437,6 +463,8 @@ class _PiScheduleState extends State<PiSchedule> {
     final double left = layout.column * slotWidth + 2;
     final double width = (slotWidth - 4).clamp(24.0, colWidth);
 
+    final bool isHovered = _hoveredEventId == layout.event.id;
+
     return Positioned(
       left: left,
       top: layout.top + 1,
@@ -444,16 +472,25 @@ class _PiScheduleState extends State<PiSchedule> {
       height: (layout.height - 2).clamp(20.0, double.infinity),
       child: MouseRegion(
         cursor: SystemMouseCursors.click,
+        onEnter: (_) => setState(() => _hoveredEventId = layout.event.id),
+        onExit: (_) => setState(() {
+          if (_hoveredEventId == layout.event.id) {
+            _hoveredEventId = null;
+          }
+        }),
         child: GestureDetector(
           onTap: () => widget.onEventTap?.call(layout.event),
-          child: DecoratedBox(
+          child: AnimatedContainer(
+            duration: theme.motion.fast,
+            curve: theme.motion.easeOut,
             decoration: BoxDecoration(
-              color: accent.withValues(alpha: 0.14),
+              color: accent.withValues(alpha: isHovered ? 0.24 : 0.14),
               borderRadius: BorderRadius.circular(theme.radii.sm),
               border: Border.all(
-                color: accent.withValues(alpha: 0.35),
+                color: accent.withValues(alpha: isHovered ? 0.7 : 0.35),
                 width: theme.borders.thin,
               ),
+              boxShadow: isHovered ? theme.shadows.sm : const <BoxShadow>[],
             ),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(theme.radii.sm),
@@ -475,6 +512,7 @@ class _PiScheduleState extends State<PiSchedule> {
                             layout.event.title,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
+                            textHeightBehavior: piNormalizedTextHeightBehavior,
                             style: theme.typography.caption.copyWith(
                               fontSize: 11.5,
                               fontWeight: FontWeight.w700,
@@ -489,6 +527,8 @@ class _PiScheduleState extends State<PiSchedule> {
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
+                              textHeightBehavior:
+                                  piNormalizedTextHeightBehavior,
                               style: theme.typography.code.copyWith(
                                 fontSize: 10,
                                 color: c.textSecondary,

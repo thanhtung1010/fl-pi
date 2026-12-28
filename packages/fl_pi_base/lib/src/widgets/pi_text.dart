@@ -38,6 +38,7 @@ class PiText extends StatelessWidget {
     this.maxLines,
     this.overflow,
     this.softWrap,
+    this.textHeightBehavior = piNormalizedTextHeightBehavior,
   });
 
   final String data;
@@ -49,6 +50,7 @@ class PiText extends StatelessWidget {
   final int? maxLines;
   final TextOverflow? overflow;
   final bool? softWrap;
+  final TextHeightBehavior textHeightBehavior;
 
   @override
   Widget build(BuildContext context) {
@@ -67,6 +69,7 @@ class PiText extends StatelessWidget {
       maxLines: maxLines,
       overflow: overflow,
       softWrap: softWrap,
+      textHeightBehavior: textHeightBehavior,
     );
 
     if (variant == PiTextVariant.code) {

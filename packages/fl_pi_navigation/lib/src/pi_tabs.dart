@@ -61,21 +61,40 @@ class PiTabs extends StatefulWidget {
 }
 
 class _PiTabsState extends State<PiTabs> {
+  final GlobalKey _rowKey = GlobalKey();
   final List<FocusNode> _focusNodes = <FocusNode>[];
+  final List<GlobalKey> _tabKeys = <GlobalKey>[];
   String? _hoveredId;
   String? _focusedId;
+  double? _indicatorLeft;
+  double? _indicatorWidth;
+  bool _indicatorAnimated = false;
 
   @override
   void initState() {
     super.initState();
-    _syncFocusNodes();
+    _syncPerTabState();
+    _scheduleIndicatorMeasure(animate: false);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _scheduleIndicatorMeasure(animate: false);
   }
 
   @override
   void didUpdateWidget(PiTabs oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.items.length != widget.items.length) {
-      _syncFocusNodes();
+      _syncPerTabState();
+    }
+    final bool activeChanged = oldWidget.activeId != widget.activeId;
+    final bool layoutChanged = oldWidget.variant != widget.variant ||
+        oldWidget.size != widget.size ||
+        oldWidget.items.length != widget.items.length;
+    if (activeChanged || layoutChanged) {
+      _scheduleIndicatorMeasure(animate: activeChanged && !layoutChanged);
     }
   }
 
@@ -87,12 +106,66 @@ class _PiTabsState extends State<PiTabs> {
     super.dispose();
   }
 
-  void _syncFocusNodes() {
+  void _syncPerTabState() {
     while (_focusNodes.length < widget.items.length) {
       _focusNodes.add(FocusNode());
     }
     while (_focusNodes.length > widget.items.length) {
       _focusNodes.removeLast().dispose();
+    }
+    while (_tabKeys.length < widget.items.length) {
+      _tabKeys.add(GlobalKey());
+    }
+    while (_tabKeys.length > widget.items.length) {
+      _tabKeys.removeLast();
+    }
+  }
+
+  void _scheduleIndicatorMeasure({required bool animate}) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) {
+        return;
+      }
+      _measureActiveIndicator(animate: animate);
+    });
+  }
+
+  void _measureActiveIndicator({required bool animate}) {
+    final int activeIndex = widget.items
+        .indexWhere((PiTabItem item) => item.id == widget.activeId);
+    if (activeIndex < 0 || activeIndex >= _tabKeys.length) {
+      if (_indicatorLeft != null || _indicatorWidth != null) {
+        setState(() {
+          _indicatorLeft = null;
+          _indicatorWidth = null;
+        });
+      }
+      return;
+    }
+
+    final RenderObject? rowRo = _rowKey.currentContext?.findRenderObject();
+    final RenderObject? tabRo =
+        _tabKeys[activeIndex].currentContext?.findRenderObject();
+    if (rowRo is! RenderBox ||
+        tabRo is! RenderBox ||
+        !rowRo.hasSize ||
+        !tabRo.hasSize) {
+      return;
+    }
+
+    final Offset tabOrigin =
+        tabRo.localToGlobal(Offset.zero, ancestor: rowRo);
+    final double nextLeft = tabOrigin.dx;
+    final double nextWidth = tabRo.size.width;
+
+    if (_indicatorLeft != nextLeft ||
+        _indicatorWidth != nextWidth ||
+        _indicatorAnimated != animate) {
+      setState(() {
+        _indicatorLeft = nextLeft;
+        _indicatorWidth = nextWidth;
+        _indicatorAnimated = animate;
+      });
     }
   }
 
@@ -164,17 +237,25 @@ class _PiTabsState extends State<PiTabs> {
   Widget build(BuildContext context) {
     final PiTheme theme = context.piTheme;
     final PiColorPalette c = theme.colors;
+    final PiMotionTokens motion = theme.motion;
+    final bool isPill = widget.variant == PiTabsVariant.pill;
 
-    final double tabHeight = switch (widget.size) {
+    final double controlHeight = switch (widget.size) {
       PiTabsSize.sm => theme.densityMetrics.controlSm,
       PiTabsSize.md => theme.densityMetrics.controlMd,
       PiTabsSize.lg => theme.densityMetrics.controlLg,
     };
 
+    const double pillInset = 2;
+    final double tabHeight = isPill
+        ? (controlHeight - pillInset * 2 - theme.borders.thin * 2)
+            .clamp(24.0, double.infinity)
+        : controlHeight;
+
     final double hPad = switch (widget.size) {
-      PiTabsSize.sm => theme.spacing(2.5),
-      PiTabsSize.md => theme.spacing(3.5),
-      PiTabsSize.lg => theme.spacing(4),
+      PiTabsSize.sm => PiSpacing.sm,
+      PiTabsSize.md => PiSpacing.md,
+      PiTabsSize.lg => PiSpacing.lg,
     };
 
     final double fontSize = switch (widget.size) {
@@ -188,29 +269,85 @@ class _PiTabsState extends State<PiTabs> {
         .cast<PiTabItem?>()
         .firstOrNull;
 
+    final bool hasMeasuredIndicator =
+        _indicatorLeft != null && _indicatorWidth != null;
+
     final Widget tabRow = SingleChildScrollView(
       scrollDirection: Axis.horizontal,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
+      child: Stack(
+        key: _rowKey,
+        clipBehavior: Clip.none,
         children: <Widget>[
-          for (int i = 0; i < widget.items.length; i++)
-            _buildTab(
-              context: context,
-              theme: theme,
-              item: widget.items[i],
-              index: i,
-              tabHeight: tabHeight,
-              hPad: hPad,
-              fontSize: fontSize,
+          if (isPill && hasMeasuredIndicator)
+            AnimatedPositioned(
+              duration: _indicatorAnimated ? motion.normal : Duration.zero,
+              curve: motion.easeOut,
+              left: _indicatorLeft!,
+              top: 0,
+              bottom: 0,
+              width: _indicatorWidth!,
+              child: IgnorePointer(
+                child: AnimatedContainer(
+                  duration: motion.fast,
+                  curve: motion.easeOut,
+                  decoration: BoxDecoration(
+                    color: c.surface,
+                    borderRadius: BorderRadius.circular(theme.radii.sm),
+                    border: Border.all(
+                      color: theme.isPixel ? c.borderStrong : c.border,
+                      width: theme.borders.thin,
+                    ),
+                    boxShadow: theme.shadows.sm,
+                  ),
+                ),
+              ),
+            ),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: <Widget>[
+              for (int i = 0; i < widget.items.length; i++)
+                _buildTab(
+                  context: context,
+                  theme: theme,
+                  item: widget.items[i],
+                  index: i,
+                  tabHeight: tabHeight,
+                  hPad: hPad,
+                  fontSize: fontSize,
+                  hasMeasuredIndicator: hasMeasuredIndicator,
+                ),
+            ],
+          ),
+          if (!isPill && hasMeasuredIndicator)
+            AnimatedPositioned(
+              duration: _indicatorAnimated ? motion.normal : Duration.zero,
+              curve: motion.easeOut,
+              left: _indicatorLeft!,
+              bottom: 0,
+              width: _indicatorWidth!,
+              height: 2,
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: c.primary,
+                    borderRadius: BorderRadius.circular(
+                      theme.isPixel ? 0 : theme.radii.full,
+                    ),
+                  ),
+                ),
+              ),
             ),
         ],
       ),
     );
 
-    final Widget header = widget.variant == PiTabsVariant.pill
+    final Widget header = isPill
         ? Align(
             alignment: Alignment.centerLeft,
-            child: DecoratedBox(
+            child: Container(
+              height: controlHeight,
+              padding: const EdgeInsets.all(pillInset),
               decoration: BoxDecoration(
                 color: c.bgSubtle,
                 borderRadius: BorderRadius.circular(theme.radii.md),
@@ -219,10 +356,7 @@ class _PiTabsState extends State<PiTabs> {
                   width: theme.borders.thin,
                 ),
               ),
-              child: Padding(
-                padding: EdgeInsets.all(theme.spacing(1)),
-                child: tabRow,
-              ),
+              child: tabRow,
             ),
           )
         : DecoratedBox(
@@ -247,8 +381,9 @@ class _PiTabsState extends State<PiTabs> {
             padding: widget.contentPadding ??
                 EdgeInsets.only(top: theme.spacing(4)),
             child: AnimatedSwitcher(
-              duration: PiMotion.normal,
-              switchInCurve: PiMotion.standardCurve,
+              duration: motion.normal,
+              switchInCurve: motion.easeOut,
+              switchOutCurve: motion.easeInOut,
               child: KeyedSubtree(
                 key: ValueKey<String>(activeTab!.id),
                 child: activeTab.content!,
@@ -267,8 +402,10 @@ class _PiTabsState extends State<PiTabs> {
     required double tabHeight,
     required double hPad,
     required double fontSize,
+    required bool hasMeasuredIndicator,
   }) {
     final PiColorPalette c = theme.colors;
+    final PiMotionTokens motion = theme.motion;
     final bool isActive = item.id == widget.activeId;
     final bool isHovered = _hoveredId == item.id && !item.disabled;
     final bool isFocused = _focusedId == item.id && !item.disabled;
@@ -278,130 +415,133 @@ class _PiTabsState extends State<PiTabs> {
         ? c.textDisabled
         : (isActive ? c.primary : (isHovered ? c.text : c.textSecondary));
 
-    final Color pillBg = isPill
-        ? (isActive
-            ? c.surface
-            : (isHovered
-                ? c.surfaceHover.withValues(alpha: 0.7)
-                : c.surface.withValues(alpha: 0)))
-        : (isHovered ? c.surfaceHover.withValues(alpha: 0.5) : c.surface.withValues(alpha: 0));
+    final bool showFallbackPill = isPill && isActive && !hasMeasuredIndicator;
+    final Color tabBg = showFallbackPill
+        ? c.surface
+        : (isHovered && !isActive
+            ? c.surfaceHover.withValues(alpha: isPill ? 0.65 : 0.5)
+            : c.surface.withValues(alpha: 0));
 
-    final Border? pillBorder = isPill
+    final Border? tabBorder = isFocused
         ? Border.all(
-            color: isActive
-                ? (theme.isPixel ? c.borderStrong : c.border)
-                : c.surface.withValues(alpha: 0),
-            width: theme.borders.thin,
+            color: c.primary,
+            width: theme.borders.focusRingWidth,
           )
-        : null;
+        : (showFallbackPill
+            ? Border.all(
+                color: theme.isPixel ? c.borderStrong : c.border,
+                width: theme.borders.thin,
+              )
+            : null);
 
-    return Focus(
-      focusNode: _focusNodes[index],
-      canRequestFocus: !item.disabled,
-      onFocusChange: (bool focused) {
-        setState(() {
-          _focusedId = focused ? item.id : (_focusedId == item.id ? null : _focusedId);
-        });
-      },
-      onKeyEvent: (FocusNode node, KeyEvent event) =>
-          _handleKeyEvent(index, event),
-      child: MouseRegion(
-        cursor: item.disabled
-            ? SystemMouseCursors.forbidden
-            : SystemMouseCursors.click,
-        onEnter: (_) => setState(() => _hoveredId = item.id),
-        onExit: (_) => setState(() {
-          if (_hoveredId == item.id) {
-            _hoveredId = null;
-          }
-        }),
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: item.disabled ? null : () => widget.onChanged(item.id),
-          child: Stack(
-            clipBehavior: Clip.none,
-            children: <Widget>[
-              AnimatedContainer(
-                duration: PiMotion.fast,
-                curve: PiMotion.standardCurve,
-                height: tabHeight,
-                padding: EdgeInsets.symmetric(horizontal: hPad),
-                decoration: BoxDecoration(
-                  color: pillBg,
-                  borderRadius: BorderRadius.circular(
-                    isPill ? theme.radii.sm : theme.radii.xs,
-                  ),
-                  border: isFocused
-                      ? Border.all(
-                          color: c.primary,
-                          width: theme.borders.focusRingWidth,
-                        )
-                      : pillBorder,
-                  boxShadow: isPill && isActive
-                      ? theme.shadows.sm
-                      : const <BoxShadow>[],
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    if (item.icon != null) ...<Widget>[
-                      PiIcon(
-                        item.icon!,
-                        size: 15,
-                        color: textColor,
-                      ),
-                      SizedBox(width: theme.spacing(1.5)),
-                    ],
-                    Text(
-                      item.label,
-                      style: theme.typography.body.copyWith(
-                        fontSize: fontSize,
-                        fontWeight:
-                            isActive ? FontWeight.w600 : FontWeight.w500,
-                        color: textColor,
-                      ),
+    return KeyedSubtree(
+      key: _tabKeys[index],
+      child: Focus(
+        focusNode: _focusNodes[index],
+        canRequestFocus: !item.disabled,
+        onFocusChange: (bool focused) {
+          setState(() {
+            _focusedId =
+                focused ? item.id : (_focusedId == item.id ? null : _focusedId);
+          });
+        },
+        onKeyEvent: (FocusNode node, KeyEvent event) =>
+            _handleKeyEvent(index, event),
+        child: MouseRegion(
+          cursor: item.disabled
+              ? SystemMouseCursors.forbidden
+              : SystemMouseCursors.click,
+          onEnter: (_) => setState(() => _hoveredId = item.id),
+          onExit: (_) => setState(() {
+            if (_hoveredId == item.id) {
+              _hoveredId = null;
+            }
+          }),
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: item.disabled ? null : () => widget.onChanged(item.id),
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: <Widget>[
+                AnimatedContainer(
+                  duration: motion.fast,
+                  curve: motion.easeOut,
+                  height: tabHeight,
+                  padding: EdgeInsets.symmetric(horizontal: hPad),
+                  decoration: BoxDecoration(
+                    color: tabBg,
+                    borderRadius: BorderRadius.circular(
+                      isPill ? theme.radii.sm : theme.radii.xs,
                     ),
-                    if (item.badge != null) ...<Widget>[
-                      SizedBox(width: theme.spacing(1.5)),
-                      DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: isActive ? c.primarySubtle : c.bgMuted,
-                          borderRadius: BorderRadius.circular(
-                            theme.isPixel ? 0 : theme.radii.full,
-                          ),
+                    border: tabBorder,
+                    boxShadow:
+                        showFallbackPill ? theme.shadows.sm : const <BoxShadow>[],
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: <Widget>[
+                      if (item.icon != null) ...<Widget>[
+                        PiIcon(
+                          item.icon!,
+                          size: 15,
+                          color: textColor,
                         ),
-                        child: Padding(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: theme.spacing(1.5),
-                            vertical: 1,
+                        const SizedBox(width: PiSpacing.sm),
+                      ],
+                      Text(
+                        item.label,
+                        textHeightBehavior: piNormalizedTextHeightBehavior,
+                        style: theme.typography.body.copyWith(
+                          fontSize: fontSize,
+                          fontWeight:
+                              isActive ? FontWeight.w600 : FontWeight.w500,
+                          color: textColor,
+                        ),
+                      ),
+                      if (item.badge != null) ...<Widget>[
+                        const SizedBox(width: PiSpacing.xs),
+                        DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: isActive ? c.primarySubtle : c.bgMuted,
+                            borderRadius: BorderRadius.circular(
+                              theme.isPixel ? 0 : theme.radii.full,
+                            ),
                           ),
-                          child: Text(
-                            item.badge!,
-                            style: theme.typography.caption.copyWith(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: isActive ? c.primary : c.textMuted,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
+                            child: Text(
+                              item.badge!,
+                              textHeightBehavior:
+                                  piNormalizedTextHeightBehavior,
+                              style: theme.typography.caption.copyWith(
+                                fontSize: 11,
+                                height: 1.0,
+                                fontWeight: FontWeight.w600,
+                                color: isActive ? c.primary : c.textMuted,
+                              ),
                             ),
                           ),
                         ),
-                      ),
+                      ],
                     ],
-                  ],
-                ),
-              ),
-              if (!isPill)
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: 0,
-                  child: AnimatedContainer(
-                    duration: PiMotion.normal,
-                    curve: PiMotion.standardCurve,
-                    height: isActive ? 2 : 0,
-                    color: isActive ? c.primary : c.surface.withValues(alpha: 0),
                   ),
                 ),
-            ],
+                if (!isPill && isActive && !hasMeasuredIndicator)
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    child: Container(
+                      height: 2,
+                      color: c.primary,
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
       ),

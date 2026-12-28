@@ -45,6 +45,7 @@ class _PiTransferState extends State<PiTransfer> {
   final Set<String> _targetSelected = <String>{};
   String _sourceQuery = '';
   String _targetQuery = '';
+  String? _hoveredItemKey;
 
   List<PiTransferItem> _filterItems(List<PiTransferItem> items, String query) {
     final String q = query.trim().toLowerCase();
@@ -329,93 +330,120 @@ class _PiTransferState extends State<PiTransfer> {
                         final bool isDisabled = widget.disabled || item.disabled;
                         final bool isSelected =
                             selectable && selectedKeys.contains(item.key);
+                        final String hoverToken =
+                            '${isTarget ? 't' : 's'}:${item.key}';
+                        final bool isHovered =
+                            !isDisabled && _hoveredItemKey == hoverToken;
 
-                        return GestureDetector(
-                          behavior: HitTestBehavior.opaque,
-                          onTap: (!selectable || isDisabled)
-                              ? null
-                              : () => setState(() {
-                                    if (selectedKeys.contains(item.key)) {
-                                      selectedKeys.remove(item.key);
-                                    } else {
-                                      selectedKeys.add(item.key);
-                                    }
-                                  }),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 7,
-                            ),
-                            margin: const EdgeInsets.symmetric(vertical: 1),
-                            decoration: BoxDecoration(
-                              color: isSelected
-                                  ? c.bgSelected
-                                  : c.surface.withValues(alpha: 0),
-                              borderRadius:
-                                  BorderRadius.circular(theme.radii.sm),
-                            ),
-                            child: Row(
-                              children: <Widget>[
-                                if (selectable) ...<Widget>[
-                                  PiCheckbox(
-                                    size: PiCheckboxSize.sm,
-                                    checked: isSelected,
-                                    disabled: isDisabled,
-                                    onChanged: (bool checked) => setState(() {
-                                      if (checked) {
-                                        selectedKeys.add(item.key);
-                                      } else {
+                        return MouseRegion(
+                          cursor: isDisabled
+                              ? SystemMouseCursors.forbidden
+                              : (selectable
+                                  ? SystemMouseCursors.click
+                                  : SystemMouseCursors.basic),
+                          onEnter: (_) =>
+                              setState(() => _hoveredItemKey = hoverToken),
+                          onExit: (_) => setState(() {
+                            if (_hoveredItemKey == hoverToken) {
+                              _hoveredItemKey = null;
+                            }
+                          }),
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: (!selectable || isDisabled)
+                                ? null
+                                : () => setState(() {
+                                      if (selectedKeys.contains(item.key)) {
                                         selectedKeys.remove(item.key);
+                                      } else {
+                                        selectedKeys.add(item.key);
                                       }
                                     }),
-                                  ),
-                                  const SizedBox(width: 8),
-                                ],
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: <Widget>[
-                                      Text(
-                                        item.title,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: theme.typography.body.copyWith(
-                                          fontSize: 13,
-                                          color: isDisabled
-                                              ? c.textDisabled
-                                              : c.text,
-                                        ),
-                                      ),
-                                      if (item.description != null &&
-                                          item.description!.isNotEmpty)
+                            child: AnimatedContainer(
+                              duration: theme.motion.fast,
+                              curve: theme.motion.easeOut,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: PiSpacing.sm,
+                                vertical: 7,
+                              ),
+                              margin: const EdgeInsets.symmetric(vertical: 1),
+                              decoration: BoxDecoration(
+                                color: isSelected
+                                    ? c.bgSelected
+                                    : (isHovered
+                                        ? c.surfaceHover
+                                        : c.surface.withValues(alpha: 0)),
+                                borderRadius:
+                                    BorderRadius.circular(theme.radii.sm),
+                              ),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.center,
+                                children: <Widget>[
+                                  if (selectable) ...<Widget>[
+                                    PiCheckbox(
+                                      size: PiCheckboxSize.sm,
+                                      checked: isSelected,
+                                      disabled: isDisabled,
+                                      onChanged: (bool checked) => setState(() {
+                                        if (checked) {
+                                          selectedKeys.add(item.key);
+                                        } else {
+                                          selectedKeys.remove(item.key);
+                                        }
+                                      }),
+                                    ),
+                                    const SizedBox(width: PiSpacing.sm),
+                                  ],
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: <Widget>[
                                         Text(
-                                          item.description!,
+                                          item.title,
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
-                                          style:
-                                              theme.typography.caption.copyWith(
-                                            fontSize: 11.5,
-                                            color: c.textMuted,
+                                          textHeightBehavior:
+                                              piNormalizedTextHeightBehavior,
+                                          style: theme.typography.body.copyWith(
+                                            fontSize: 13,
+                                            color: isDisabled
+                                                ? c.textDisabled
+                                                : c.text,
                                           ),
                                         ),
-                                    ],
-                                  ),
-                                ),
-                                if (isTarget && widget.oneWay && !isDisabled)
-                                  MouseRegion(
-                                    cursor: SystemMouseCursors.click,
-                                    child: GestureDetector(
-                                      onTap: () => _removeOneWay(item.key),
-                                      child: PiIcon(
-                                        PiIcons.trash,
-                                        size: 14,
-                                        color: c.error,
-                                      ),
+                                        if (item.description != null &&
+                                            item.description!.isNotEmpty)
+                                          Text(
+                                            item.description!,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            textHeightBehavior:
+                                                piNormalizedTextHeightBehavior,
+                                            style: theme.typography.caption
+                                                .copyWith(
+                                              fontSize: 11.5,
+                                              color: c.textMuted,
+                                            ),
+                                          ),
+                                      ],
                                     ),
                                   ),
-                              ],
+                                  if (isTarget && widget.oneWay && !isDisabled)
+                                    MouseRegion(
+                                      cursor: SystemMouseCursors.click,
+                                      child: GestureDetector(
+                                        onTap: () => _removeOneWay(item.key),
+                                        child: PiIcon(
+                                          PiIcons.trash,
+                                          size: 14,
+                                          color: c.error,
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
                             ),
                           ),
                         );

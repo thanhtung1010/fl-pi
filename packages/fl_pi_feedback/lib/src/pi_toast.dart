@@ -45,9 +45,9 @@ abstract final class PiToast {
       onAction: onAction,
     );
 
-    // Enforce stack limit per placement by evicting oldest item.
+    // Enforce stack limit per placement by evicting oldest active item.
     final List<_PiToastEntry> samePlacement = _entries
-        .where((_PiToastEntry e) => e.placement == placement)
+        .where((_PiToastEntry e) => e.placement == placement && !e.dismissing)
         .toList();
     if (samePlacement.length >= maxStack) {
       dismiss(samePlacement.first.id);
@@ -119,8 +119,22 @@ abstract final class PiToast {
         placement: placement,
       );
 
-  /// Dismisses a single toast by its returned id.
+  /// Dismisses a single toast by its returned id with a smooth exit animation.
   static void dismiss(String id) {
+    final int idx = _entries.indexWhere((_PiToastEntry e) => e.id == id);
+    if (idx == -1) {
+      return;
+    }
+    final _PiToastEntry entry = _entries[idx];
+    if (entry.dismissing) {
+      return;
+    }
+    entry.dismissing = true;
+    entry.dispose();
+    _syncHost();
+  }
+
+  static void _finalizeDismiss(String id) {
     final int idx = _entries.indexWhere((_PiToastEntry e) => e.id == id);
     if (idx == -1) {
       return;
@@ -204,16 +218,15 @@ abstract final class PiToast {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.end,
               children: <Widget>[
-                for (final _PiToastEntry item in items) ...<Widget>[
+                for (final _PiToastEntry item in items)
                   _PiToastCard(
                     key: ValueKey<String>(item.id),
                     entry: item,
                     onPause: () => _pauseTimer(item),
                     onResume: () => _resumeTimer(item),
                     onClose: () => dismiss(item.id),
+                    onDismissComplete: () => _finalizeDismiss(item.id),
                   ),
-                  const SizedBox(height: 8),
-                ],
               ],
             ),
           ),
@@ -294,6 +307,7 @@ class _PiToastEntry {
 
   Timer? timer;
   DateTime? startedAt;
+  bool dismissing = false;
 
   void dispose() {
     timer?.cancel();
@@ -301,24 +315,76 @@ class _PiToastEntry {
   }
 }
 
-class _PiToastCard extends StatelessWidget {
+class _PiToastCard extends StatefulWidget {
   const _PiToastCard({
     super.key,
     required this.entry,
     required this.onPause,
     required this.onResume,
     required this.onClose,
+    required this.onDismissComplete,
   });
 
   final _PiToastEntry entry;
   final VoidCallback onPause;
   final VoidCallback onResume;
   final VoidCallback onClose;
+  final VoidCallback onDismissComplete;
+
+  @override
+  State<_PiToastCard> createState() => _PiToastCardState();
+}
+
+class _PiToastCardState extends State<_PiToastCard>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  bool _exitStarted = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: PiMotion.normal,
+      reverseDuration: PiMotion.fast,
+    );
+    _controller.addStatusListener(_handleStatus);
+    _controller.forward();
+  }
+
+  void _handleStatus(AnimationStatus status) {
+    if (status == AnimationStatus.dismissed && _exitStarted && mounted) {
+      widget.onDismissComplete();
+    }
+  }
+
+  @override
+  void didUpdateWidget(_PiToastCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.entry.dismissing && !_exitStarted) {
+      _exitStarted = true;
+      final PiMotionTokens motion = context.piTheme.motion;
+      _controller.reverseDuration = motion.fast;
+      _controller.reverse();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.removeStatusListener(_handleStatus);
+    _controller.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final PiTheme theme = context.piTheme;
     final PiColorPalette c = theme.colors;
+    final PiMotionTokens motion = theme.motion;
+    final _PiToastEntry entry = widget.entry;
+
+    _controller.duration = motion.normal;
+    _controller.reverseDuration = motion.fast;
 
     final (Color accent, PiIconData icon) = switch (entry.type) {
       PiToastType.info => (c.info, PiIcons.info),
@@ -327,94 +393,136 @@ class _PiToastCard extends StatelessWidget {
       PiToastType.danger => (c.error, PiIcons.error),
     };
 
-    return MouseRegion(
-      onEnter: (_) => onPause(),
-      onExit: (_) => onResume(),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(
-          minWidth: 240,
-          maxWidth: PiToastConstants.maxWidth,
-        ),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: c.surface,
-            borderRadius: BorderRadius.circular(theme.radii.lg),
-            border: Border.all(
-              color: theme.isPixel ? c.borderStrong : c.borderStrong,
-              width: theme.borders.thin,
-            ),
-            boxShadow: theme.shadows.lg,
-          ),
+    final Offset slideBegin = switch (entry.placement) {
+      PiToastPlacement.top => const Offset(0, -0.25),
+      PiToastPlacement.bottom => const Offset(0, 0.25),
+      PiToastPlacement.topRight ||
+      PiToastPlacement.bottomRight =>
+        const Offset(0.18, 0),
+    };
+
+    final Animation<double> curved = CurvedAnimation(
+      parent: _controller,
+      curve: motion.easeOut,
+      reverseCurve: motion.easeInOut,
+    );
+
+    final bool hasDescription =
+        entry.description != null && entry.description!.isNotEmpty;
+
+    return SizeTransition(
+      sizeFactor: curved,
+      alignment: AlignmentDirectional.topCenter,
+      child: FadeTransition(
+        opacity: curved,
+        child: SlideTransition(
+          position: Tween<Offset>(
+            begin: slideBegin,
+            end: Offset.zero,
+          ).animate(curved),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: entry.description != null
-                  ? CrossAxisAlignment.start
-                  : CrossAxisAlignment.center,
-              children: <Widget>[
-                Padding(
-                  padding: EdgeInsets.only(
-                    top: entry.description != null ? 2 : 0,
+            padding: const EdgeInsets.only(bottom: PiSpacing.sm),
+            child: IgnorePointer(
+              ignoring: entry.dismissing,
+              child: MouseRegion(
+                onEnter: (_) => widget.onPause(),
+                onExit: (_) => widget.onResume(),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    minWidth: 240,
+                    maxWidth: PiToastConstants.maxWidth,
                   ),
-                  child: PiIcon(icon, size: 17, color: accent),
-                ),
-                const SizedBox(width: 10),
-                Flexible(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Text(
-                        entry.title,
-                        style: theme.typography.body.copyWith(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w600,
-                          color: c.text,
-                        ),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: c.surface,
+                      borderRadius: BorderRadius.circular(theme.radii.lg),
+                      border: Border.all(
+                        color: c.borderStrong,
+                        width: theme.borders.thin,
                       ),
-                      if (entry.description != null &&
-                          entry.description!.isNotEmpty) ...<Widget>[
-                        const SizedBox(height: 3),
-                        Text(
-                          entry.description!,
-                          style: theme.typography.caption.copyWith(
-                            fontSize: 12.5,
-                            color: c.textSecondary,
+                      boxShadow: theme.shadows.lg,
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: PiSpacing.lg,
+                        vertical: PiSpacing.md,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: hasDescription
+                            ? CrossAxisAlignment.start
+                            : CrossAxisAlignment.center,
+                        children: <Widget>[
+                          Padding(
+                            padding: EdgeInsets.only(
+                              top: hasDescription ? 2 : 0,
+                            ),
+                            child: PiIcon(icon, size: 17, color: accent),
                           ),
-                        ),
-                      ],
-                      if (entry.actionLabel != null) ...<Widget>[
-                        const SizedBox(height: 8),
-                        PiButton(
-                          label: entry.actionLabel!,
-                          size: PiButtonSize.sm,
-                          variant: PiButtonVariant.secondary,
-                          onPressed: () {
-                            entry.onAction?.call();
-                            onClose();
-                          },
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-                if (entry.closable) ...<Widget>[
-                  const SizedBox(width: 8),
-                  MouseRegion(
-                    cursor: SystemMouseCursors.click,
-                    child: GestureDetector(
-                      onTap: onClose,
-                      child: PiIcon(
-                        PiIcons.close,
-                        size: 14,
-                        color: c.textMuted,
-                        semanticLabel: 'Dismiss notification',
+                          const SizedBox(width: PiSpacing.sm),
+                          Flexible(
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: <Widget>[
+                                Text(
+                                  entry.title,
+                                  textHeightBehavior:
+                                      piNormalizedTextHeightBehavior,
+                                  style: theme.typography.body.copyWith(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: c.text,
+                                  ),
+                                ),
+                                if (hasDescription) ...<Widget>[
+                                  const SizedBox(height: PiSpacing.xs),
+                                  Text(
+                                    entry.description!,
+                                    textHeightBehavior:
+                                        piNormalizedTextHeightBehavior,
+                                    style: theme.typography.caption.copyWith(
+                                      fontSize: 12.5,
+                                      color: c.textSecondary,
+                                    ),
+                                  ),
+                                ],
+                                if (entry.actionLabel != null) ...<Widget>[
+                                  const SizedBox(height: PiSpacing.sm),
+                                  PiButton(
+                                    label: entry.actionLabel!,
+                                    size: PiButtonSize.sm,
+                                    variant: PiButtonVariant.secondary,
+                                    onPressed: () {
+                                      entry.onAction?.call();
+                                      widget.onClose();
+                                    },
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                          if (entry.closable) ...<Widget>[
+                            const SizedBox(width: PiSpacing.sm),
+                            MouseRegion(
+                              cursor: SystemMouseCursors.click,
+                              child: GestureDetector(
+                                onTap: widget.onClose,
+                                child: PiIcon(
+                                  PiIcons.close,
+                                  size: 14,
+                                  color: c.textMuted,
+                                  semanticLabel: 'Dismiss notification',
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
                       ),
                     ),
                   ),
-                ],
-              ],
+                ),
+              ),
             ),
           ),
         ),

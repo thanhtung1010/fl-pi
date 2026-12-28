@@ -44,9 +44,11 @@ class PiOtpInput extends StatefulWidget {
   State<PiOtpInput> createState() => _PiOtpInputState();
 }
 
-class _PiOtpInputState extends State<PiOtpInput> {
+class _PiOtpInputState extends State<PiOtpInput>
+    with SingleTickerProviderStateMixin {
   final List<TextEditingController> _controllers = <TextEditingController>[];
   final List<FocusNode> _focusNodes = <FocusNode>[];
+  late final AnimationController _caretController;
   late List<String> _slots;
   int _focusedIndex = -1;
 
@@ -55,6 +57,10 @@ class _PiOtpInputState extends State<PiOtpInput> {
   @override
   void initState() {
     super.initState();
+    _caretController = AnimationController(
+      vsync: this,
+      duration: PiOtpInputConstants.caretBlinkDuration,
+    );
     _initSlots();
     _applyExternalValue(widget.value);
   }
@@ -66,15 +72,32 @@ class _PiOtpInputState extends State<PiOtpInput> {
       _disposeSlots();
       _initSlots();
       _applyExternalValue(widget.value);
+      _syncCaretAnimation();
     } else if (oldWidget.value != widget.value) {
       _applyExternalValue(widget.value);
+      _syncCaretAnimation();
     }
   }
 
   @override
   void dispose() {
+    _caretController.dispose();
     _disposeSlots();
     super.dispose();
+  }
+
+  void _syncCaretAnimation() {
+    final bool shouldBlink = !widget.disabled &&
+        !widget.readOnly &&
+        _focusedIndex >= 0 &&
+        _focusedIndex < _slots.length &&
+        _slots[_focusedIndex].isEmpty;
+    if (shouldBlink && !_caretController.isAnimating) {
+      _caretController.repeat(reverse: true);
+    } else if (!shouldBlink && _caretController.isAnimating) {
+      _caretController.stop();
+      _caretController.value = 0;
+    }
   }
 
   void _initSlots() {
@@ -94,6 +117,7 @@ class _PiOtpInputState extends State<PiOtpInput> {
           } else if (_focusedIndex == idx) {
             _focusedIndex = -1;
           }
+          _syncCaretAnimation();
         });
       });
       _controllers.add(ctrl);
@@ -128,6 +152,7 @@ class _PiOtpInputState extends State<PiOtpInput> {
   }
 
   void _emitValue() {
+    _syncCaretAnimation();
     final String joined = _slots.join();
     widget.onChanged?.call(joined);
     final bool allFilled =
@@ -304,13 +329,17 @@ class _PiOtpInputState extends State<PiOtpInput> {
             ? statusColor
             : (isFilled ? c.borderHover : c.borderStrong));
 
+    final bool showActiveCaret =
+        isFocused && !isFilled && !widget.readOnly && !widget.disabled;
+
     return Focus(
       onKeyEvent: (FocusNode node, KeyEvent event) =>
           _handleKeyEvent(index, event),
       child: GestureDetector(
         onTap: widget.disabled ? null : () => _focusNodes[index].requestFocus(),
         child: AnimatedContainer(
-          duration: PiMotion.fast,
+          duration: theme.motion.fast,
+          curve: theme.motion.easeOut,
           width: dim,
           height: dim,
           alignment: Alignment.center,
@@ -330,24 +359,52 @@ class _PiOtpInputState extends State<PiOtpInput> {
                   ]
                 : const <BoxShadow>[],
           ),
-          child: EditableText(
-            controller: _controllers[index],
-            focusNode: _focusNodes[index],
-            textAlign: TextAlign.center,
-            obscureText: widget.mask,
-            readOnly: widget.disabled || widget.readOnly,
-            keyboardType: widget.type == PiOtpInputType.numeric
-                ? TextInputType.number
-                : TextInputType.text,
-            style: theme.typography.code.copyWith(
-              fontSize: fontSize,
-              fontWeight: FontWeight.w700,
-              color: widget.disabled ? c.textDisabled : c.text,
-            ),
-            cursorColor: c.primary,
-            backgroundCursorColor: c.bgMuted,
-            selectionColor: c.primary.withValues(alpha: 0.2),
-            onChanged: (String value) => _handleSlotChanged(index, value),
+          child: Stack(
+            alignment: Alignment.center,
+            children: <Widget>[
+              if (showActiveCaret)
+                IgnorePointer(
+                  child: FadeTransition(
+                    opacity: CurvedAnimation(
+                      parent: _caretController,
+                      curve: theme.motion.easeInOut,
+                    ),
+                    child: Container(
+                      width: 2,
+                      height: fontSize * 1.1,
+                      decoration: BoxDecoration(
+                        color: statusColor,
+                        borderRadius: BorderRadius.circular(
+                          theme.isPixel ? 0 : theme.radii.full,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              Center(
+                child: EditableText(
+                  controller: _controllers[index],
+                  focusNode: _focusNodes[index],
+                  textAlign: TextAlign.center,
+                  showCursor: isFilled,
+                  obscureText: widget.mask,
+                  readOnly: widget.disabled || widget.readOnly,
+                  keyboardType: widget.type == PiOtpInputType.numeric
+                      ? TextInputType.number
+                      : TextInputType.text,
+                  style: theme.typography.code.copyWith(
+                    fontSize: fontSize,
+                    height: 1.0,
+                    fontWeight: FontWeight.w700,
+                    color: widget.disabled ? c.textDisabled : c.text,
+                  ),
+                  cursorColor: c.primary,
+                  backgroundCursorColor: c.bgMuted,
+                  selectionColor: c.primary.withValues(alpha: 0.2),
+                  onChanged: (String value) => _handleSlotChanged(index, value),
+                ),
+              ),
+            ],
           ),
         ),
       ),

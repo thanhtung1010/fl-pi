@@ -31,6 +31,8 @@ class PiSelect<T> extends StatefulWidget {
     this.values = const <Never>[],
     this.onMultiChanged,
     this.label,
+    this.hintText,
+    this.errorText,
     this.placeholder = 'Select an option',
     this.searchPlaceholder = 'Search...',
     this.emptyText = 'No matching options',
@@ -47,6 +49,8 @@ class PiSelect<T> extends StatefulWidget {
   final List<T> values;
   final ValueChanged<List<T>>? onMultiChanged;
   final String? label;
+  final String? hintText;
+  final String? errorText;
   final String placeholder;
   final String searchPlaceholder;
   final String emptyText;
@@ -152,10 +156,12 @@ class _PiSelectState<T> extends State<PiSelect<T>> {
 
     final double minHeight = switch (widget.size) {
       PiInputSize.sm => theme.densityMetrics.controlSm,
-      PiInputSize.md => theme.densityMetrics.controlMd,
+      PiInputSize.md => theme.densityMetrics.inputHeight,
       PiInputSize.lg => theme.densityMetrics.controlLg,
     };
 
+    final bool hasError =
+        widget.errorText != null && widget.errorText!.isNotEmpty;
     final bool hasSelection =
         widget.multiple ? widget.values.isNotEmpty : widget.value != null;
 
@@ -172,9 +178,12 @@ class _PiSelectState<T> extends State<PiSelect<T>> {
             .toList(growable: false)
         : const <PiSelectOption<Never>>[];
 
+    final Color focusColor = hasError ? c.error : c.primary;
     final Color borderColor = widget.disabled
         ? c.border
-        : (_open ? c.primary : (_hovered ? c.borderHover : c.borderStrong));
+        : (hasError
+            ? c.error
+            : (_open ? c.primary : (_hovered ? c.borderHover : c.borderStrong)));
 
     final Widget trigger = MouseRegion(
       cursor: widget.disabled
@@ -186,9 +195,13 @@ class _PiSelectState<T> extends State<PiSelect<T>> {
         behavior: HitTestBehavior.opaque,
         onTap: _toggle,
         child: AnimatedContainer(
-          duration: PiMotion.fast,
+          duration: theme.motion.fast,
+          curve: theme.motion.easeOut,
           constraints: BoxConstraints(minHeight: minHeight),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+          padding: const EdgeInsets.symmetric(
+            horizontal: PiSpacing.md,
+            vertical: PiSpacing.xs,
+          ),
           decoration: BoxDecoration(
             color: widget.disabled ? c.bgDisabled : c.surface,
             borderRadius: BorderRadius.circular(theme.radii.md),
@@ -199,19 +212,21 @@ class _PiSelectState<T> extends State<PiSelect<T>> {
             boxShadow: _open && !widget.disabled
                 ? <BoxShadow>[
                     BoxShadow(
-                      color: c.primary.withValues(alpha: 0.22),
+                      color: focusColor.withValues(alpha: 0.22),
                       spreadRadius: 2,
                     ),
                   ]
                 : const <BoxShadow>[],
           ),
           child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: <Widget>[
               Expanded(
                 child: widget.multiple && selectedMulti.isNotEmpty
                     ? Wrap(
-                        spacing: 4,
-                        runSpacing: 4,
+                        spacing: PiSpacing.xs,
+                        runSpacing: PiSpacing.xs,
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: <Widget>[
                           for (final PiSelectOption<T> opt in selectedMulti)
                             DecoratedBox(
@@ -231,9 +246,12 @@ class _PiSelectState<T> extends State<PiSelect<T>> {
                                 ),
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
+                                  crossAxisAlignment: CrossAxisAlignment.center,
                                   children: <Widget>[
                                     Text(
                                       opt.label,
+                                      textHeightBehavior:
+                                          piNormalizedTextHeightBehavior,
                                       style: theme.typography.caption.copyWith(
                                         fontSize: 12,
                                         fontWeight: FontWeight.w500,
@@ -241,7 +259,7 @@ class _PiSelectState<T> extends State<PiSelect<T>> {
                                       ),
                                     ),
                                     if (!widget.disabled) ...<Widget>[
-                                      const SizedBox(width: 4),
+                                      const SizedBox(width: PiSpacing.xs),
                                       GestureDetector(
                                         onTap: () => _removeMultiValue(opt.value),
                                         child: PiIcon(
@@ -261,8 +279,9 @@ class _PiSelectState<T> extends State<PiSelect<T>> {
                         selectedSingle?.label ?? widget.placeholder,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
+                        textHeightBehavior: piNormalizedTextHeightBehavior,
                         style: theme.typography.body.copyWith(
-                          fontSize: widget.size == PiInputSize.sm ? 12.5 : 13.5,
+                          fontSize: widget.size == PiInputSize.sm ? 13 : 14,
                           color: hasSelection
                               ? (widget.disabled ? c.textDisabled : c.text)
                               : c.textMuted,
@@ -270,20 +289,21 @@ class _PiSelectState<T> extends State<PiSelect<T>> {
                       ),
               ),
               if (widget.allowClear && hasSelection && !widget.disabled) ...<Widget>[
-                const SizedBox(width: 6),
+                const SizedBox(width: PiSpacing.xs),
                 GestureDetector(
                   onTap: _clear,
                   child: PiIcon(
                     PiIcons.error,
-                    size: 14,
+                    size: 15,
                     color: c.textMuted,
                   ),
                 ),
               ],
-              const SizedBox(width: 6),
+              const SizedBox(width: PiSpacing.sm),
               AnimatedRotation(
-                duration: PiMotion.fast,
-                turns: _open ? 0.5 : 0,
+                duration: theme.motion.fast,
+                curve: theme.motion.easeOut,
+                turns: _open ? 0.5 : 0.0,
                 child: PiIcon(
                   PiIcons.chevronDown,
                   size: 15,
@@ -303,6 +323,7 @@ class _PiSelectState<T> extends State<PiSelect<T>> {
         if (widget.label != null && widget.label!.isNotEmpty) ...<Widget>[
           Text(
             widget.label!,
+            textHeightBehavior: piNormalizedTextHeightBehavior,
             style: theme.typography.caption.copyWith(
               fontSize: 13,
               fontWeight: FontWeight.w600,
@@ -325,6 +346,17 @@ class _PiSelectState<T> extends State<PiSelect<T>> {
           },
           child: trigger,
         ),
+        if (hasError ||
+            (widget.hintText != null && widget.hintText!.isNotEmpty)) ...<Widget>[
+          SizedBox(height: theme.spacing(1)),
+          Text(
+            hasError ? widget.errorText! : widget.hintText!,
+            textHeightBehavior: piNormalizedTextHeightBehavior,
+            style: theme.typography.caption.copyWith(
+              color: hasError ? c.errorText : c.textMuted,
+            ),
+          ),
+        ],
       ],
     );
   }
@@ -447,7 +479,9 @@ class _PiSelectState<T> extends State<PiSelect<T>> {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: option.disabled ? null : () => _handleOptionTap(option),
-        child: Container(
+        child: AnimatedContainer(
+          duration: theme.motion.fast,
+          curve: theme.motion.easeOut,
           height: 32,
           padding: const EdgeInsets.symmetric(horizontal: 10),
           decoration: BoxDecoration(
@@ -455,12 +489,14 @@ class _PiSelectState<T> extends State<PiSelect<T>> {
             borderRadius: BorderRadius.circular(theme.radii.sm),
           ),
           child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: <Widget>[
               Expanded(
                 child: Text(
                   option.label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
+                  textHeightBehavior: piNormalizedTextHeightBehavior,
                   style: theme.typography.body.copyWith(
                     fontSize: 13,
                     fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
@@ -468,8 +504,10 @@ class _PiSelectState<T> extends State<PiSelect<T>> {
                   ),
                 ),
               ),
-              if (isSelected)
+              if (isSelected) ...<Widget>[
+                const SizedBox(width: PiSpacing.sm),
                 PiIcon(PiIcons.check, size: 14, color: c.primary),
+              ],
             ],
           ),
         ),

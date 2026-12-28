@@ -168,7 +168,7 @@ class _PiDocsShellState extends State<PiDocsShell> {
         _buildTopThemeBar(context: context, isDesktop: isDesktop),
         Expanded(
           child: SingleChildScrollView(
-            padding: EdgeInsets.all(isDesktop ? PiSpacing.xxl : PiSpacing.lg),
+            padding: EdgeInsets.all(isDesktop ? PiSpacing.xl : PiSpacing.lg),
             child: Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(
@@ -218,21 +218,32 @@ class _PiDocsShellState extends State<PiDocsShell> {
       child: Stack(
         children: <Widget>[
           mainContent,
-          if (_mobileDrawerOpen) ...<Widget>[
-            Positioned.fill(
-              child: GestureDetector(
-                onTap: () => setState(() => _mobileDrawerOpen = false),
-                child: ColoredBox(color: theme.colors.scrim),
+          Positioned.fill(
+            child: IgnorePointer(
+              ignoring: !_mobileDrawerOpen,
+              child: AnimatedOpacity(
+                opacity: _mobileDrawerOpen ? 1.0 : 0.0,
+                duration: theme.motion.normal,
+                curve: theme.motion.easeOut,
+                child: GestureDetector(
+                  onTap: () => setState(() => _mobileDrawerOpen = false),
+                  child: ColoredBox(color: theme.colors.scrim),
+                ),
               ),
             ),
-            Positioned(
-              top: 0,
-              bottom: 0,
-              left: 0,
-              width: PiDocsLayoutConstants.sidebarWidth,
+          ),
+          AnimatedPositioned(
+            duration: theme.motion.normal,
+            curve: theme.motion.easeOut,
+            top: 0,
+            bottom: 0,
+            left: _mobileDrawerOpen ? 0 : -PiDocsLayoutConstants.sidebarWidth,
+            width: PiDocsLayoutConstants.sidebarWidth,
+            child: IgnorePointer(
+              ignoring: !_mobileDrawerOpen,
               child: _buildSidebar(context),
             ),
-          ],
+          ),
         ],
       ),
     );
@@ -280,6 +291,7 @@ class _PiDocsShellState extends State<PiDocsShell> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: <Widget>[
                 Container(
                   width: 34,
@@ -420,6 +432,7 @@ class _PiDocsShellState extends State<PiDocsShell> {
           children: <Widget>[
             Row(
               mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: <Widget>[
                 if (!isDesktop) ...<Widget>[
                   PiButton(

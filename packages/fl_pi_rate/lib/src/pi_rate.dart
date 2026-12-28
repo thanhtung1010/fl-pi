@@ -139,6 +139,7 @@ class _PiRateState extends State<PiRate> {
           opacity: widget.disabled ? 0.55 : 1.0,
           child: Row(
             mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: <Widget>[
               MouseRegion(
                 onExit: (_) => setState(() => _hoverValue = null),
@@ -158,6 +159,7 @@ class _PiRateState extends State<PiRate> {
                       : null,
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: <Widget>[
                       for (int i = 0; i < safeCount; i++) ...<Widget>[
                         _buildStar(
@@ -174,12 +176,13 @@ class _PiRateState extends State<PiRate> {
               ),
               if (widget.showLabel &&
                   (activeTooltip != null || displayValue > 0)) ...<Widget>[
-                SizedBox(width: theme.spacing(3)),
+                const SizedBox(width: PiSpacing.sm),
                 Text(
                   activeTooltip ??
                       (displayValue == displayValue.roundToDouble()
                           ? '${displayValue.round()} / $safeCount'
                           : '${displayValue.toStringAsFixed(1)} / $safeCount'),
+                  textHeightBehavior: piNormalizedTextHeightBehavior,
                   style: theme.typography.body.copyWith(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w500,
@@ -211,6 +214,7 @@ class _PiRateState extends State<PiRate> {
       width: iconDim,
       height: iconDim,
       child: Stack(
+        alignment: Alignment.center,
         children: <Widget>[
           PiIcon(
             widget.icon,
@@ -261,8 +265,9 @@ class _PiRateState extends State<PiRate> {
           _commit(next);
         },
         child: AnimatedScale(
-          scale: isHoveredTarget ? 1.14 : 1.0,
-          duration: PiMotion.fast,
+          scale: isHoveredTarget ? 1.15 : 1.0,
+          duration: theme.motion.fast,
+          curve: theme.motion.easeOut,
           child: starStack,
         ),
       ),

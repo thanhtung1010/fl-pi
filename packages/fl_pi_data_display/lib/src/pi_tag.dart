@@ -78,7 +78,8 @@ class _PiTagState extends State<PiTag> {
         : const EdgeInsets.symmetric(horizontal: 8, vertical: 4);
 
     final Widget pill = AnimatedContainer(
-      duration: PiMotion.fast,
+      duration: theme.motion.fast,
+      curve: theme.motion.easeOut,
       padding: padding,
       decoration: BoxDecoration(
         color: bg,
@@ -92,21 +93,24 @@ class _PiTagState extends State<PiTag> {
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: <Widget>[
           if (widget.icon != null) ...<Widget>[
             PiIcon(widget.icon!, size: iconSize, color: fg),
-            const SizedBox(width: 4),
+            const SizedBox(width: PiSpacing.xs),
           ],
           Text(
             widget.label,
+            textHeightBehavior: piNormalizedTextHeightBehavior,
             style: theme.typography.caption.copyWith(
               fontSize: widget.size == PiTagSize.sm ? 11.5 : 12.5,
+              height: 1.15,
               fontWeight: FontWeight.w500,
               color: fg,
             ),
           ),
           if (widget.closable) ...<Widget>[
-            const SizedBox(width: 4),
+            const SizedBox(width: PiSpacing.xs),
             MouseRegion(
               cursor: SystemMouseCursors.click,
               child: GestureDetector(

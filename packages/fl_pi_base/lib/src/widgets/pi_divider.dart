@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../theme/pi_theme.dart';
+import '../theme/pi_theme_constants.dart';
 
 /// Orientation for [PiDivider].
 enum PiDividerOrientation {
@@ -68,6 +69,7 @@ class PiDivider extends StatelessWidget {
     final Widget resolvedLabel = labelWidget ??
         Text(
           label!,
+          textHeightBehavior: piNormalizedTextHeightBehavior,
           style: theme.typography.caption.copyWith(
             fontSize: 13,
             fontWeight: FontWeight.w600,
@@ -90,6 +92,7 @@ class PiDivider extends StatelessWidget {
     }
 
     return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: <Widget>[
         buildLine(isShort: labelAlignment == PiDividerLabelAlignment.start),
         SizedBox(width: gap),

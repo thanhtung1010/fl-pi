@@ -29,6 +29,8 @@ class PiInputNumber extends StatefulWidget {
     this.prefix,
     this.suffix,
     this.label,
+    this.hintText,
+    this.errorText,
     this.disabled = false,
   });
 
@@ -43,6 +45,8 @@ class PiInputNumber extends StatefulWidget {
   final String? prefix;
   final String? suffix;
   final String? label;
+  final String? hintText;
+  final String? errorText;
   final bool disabled;
 
   @override
@@ -143,18 +147,23 @@ class _PiInputNumberState extends State<PiInputNumber> {
 
     final double height = switch (widget.size) {
       PiInputSize.sm => theme.densityMetrics.controlSm,
-      PiInputSize.md => theme.densityMetrics.controlMd,
+      PiInputSize.md => theme.densityMetrics.inputHeight,
       PiInputSize.lg => theme.densityMetrics.controlLg,
     };
 
+    final bool hasError =
+        widget.errorText != null && widget.errorText!.isNotEmpty;
     final bool canDecrement =
         !widget.disabled && (widget.min == null || widget.value > widget.min!);
     final bool canIncrement =
         !widget.disabled && (widget.max == null || widget.value < widget.max!);
 
+    final Color focusColor = hasError ? c.error : c.primary;
     final Color borderColor = widget.disabled
         ? c.border
-        : (_focused ? c.primary : (_hovered ? c.borderHover : c.borderStrong));
+        : (hasError
+            ? c.error
+            : (_focused ? c.primary : (_hovered ? c.borderHover : c.borderStrong)));
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -163,6 +172,7 @@ class _PiInputNumberState extends State<PiInputNumber> {
         if (widget.label != null && widget.label!.isNotEmpty) ...<Widget>[
           Text(
             widget.label!,
+            textHeightBehavior: piNormalizedTextHeightBehavior,
             style: theme.typography.caption.copyWith(
               fontSize: 13,
               fontWeight: FontWeight.w600,
@@ -177,7 +187,8 @@ class _PiInputNumberState extends State<PiInputNumber> {
           child: Focus(
             onKeyEvent: _handleKeyEvent,
             child: AnimatedContainer(
-              duration: PiMotion.fast,
+              duration: theme.motion.fast,
+              curve: theme.motion.easeOut,
               height: height,
               decoration: BoxDecoration(
                 color: widget.disabled ? c.bgDisabled : c.surface,
@@ -189,7 +200,7 @@ class _PiInputNumberState extends State<PiInputNumber> {
                 boxShadow: _focused && !widget.disabled
                     ? <BoxShadow>[
                         BoxShadow(
-                          color: c.primary.withValues(alpha: 0.22),
+                          color: focusColor.withValues(alpha: 0.22),
                           spreadRadius: 2,
                         ),
                       ]
@@ -198,6 +209,7 @@ class _PiInputNumberState extends State<PiInputNumber> {
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(theme.radii.md),
                 child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: <Widget>[
                     if (widget.controls == PiInputNumberControls.split)
                       _buildSplitButton(
@@ -215,9 +227,10 @@ class _PiInputNumberState extends State<PiInputNumber> {
                       ),
                     if (widget.prefix != null)
                       Padding(
-                        padding: const EdgeInsets.only(left: 10),
+                        padding: const EdgeInsets.only(left: PiSpacing.md),
                         child: Text(
                           widget.prefix!,
+                          textHeightBehavior: piNormalizedTextHeightBehavior,
                           style: theme.typography.caption.copyWith(
                             color: c.textMuted,
                           ),
@@ -225,7 +238,9 @@ class _PiInputNumberState extends State<PiInputNumber> {
                       ),
                     Expanded(
                       child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: PiSpacing.md,
+                        ),
                         child: EditableText(
                           controller: _controller,
                           focusNode: _focusNode,
@@ -234,6 +249,7 @@ class _PiInputNumberState extends State<PiInputNumber> {
                               : TextAlign.start,
                           style: theme.typography.code.copyWith(
                             fontSize: widget.size == PiInputSize.sm ? 13 : 14,
+                            height: 1.25,
                             color: widget.disabled ? c.textDisabled : c.text,
                           ),
                           cursorColor: c.primary,
@@ -250,9 +266,10 @@ class _PiInputNumberState extends State<PiInputNumber> {
                     ),
                     if (widget.suffix != null)
                       Padding(
-                        padding: const EdgeInsets.only(right: 10),
+                        padding: const EdgeInsets.only(right: PiSpacing.md),
                         child: Text(
                           widget.suffix!,
+                          textHeightBehavior: piNormalizedTextHeightBehavior,
                           style: theme.typography.caption.copyWith(
                             color: c.textMuted,
                           ),
@@ -314,6 +331,17 @@ class _PiInputNumberState extends State<PiInputNumber> {
             ),
           ),
         ),
+        if (hasError ||
+            (widget.hintText != null && widget.hintText!.isNotEmpty)) ...<Widget>[
+          SizedBox(height: theme.spacing(1)),
+          Text(
+            hasError ? widget.errorText! : widget.hintText!,
+            textHeightBehavior: piNormalizedTextHeightBehavior,
+            style: theme.typography.caption.copyWith(
+              color: hasError ? c.errorText : c.textMuted,
+            ),
+          ),
+        ],
       ],
     );
   }

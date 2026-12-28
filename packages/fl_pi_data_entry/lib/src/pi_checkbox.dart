@@ -128,45 +128,50 @@ class _PiCheckboxState extends State<PiCheckbox> {
                 ? CrossAxisAlignment.start
                 : CrossAxisAlignment.center,
             children: <Widget>[
-              AnimatedContainer(
-                duration: PiMotion.fast,
-                width: widget.size.boxSize,
-                height: widget.size.boxSize,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: bg,
-                  borderRadius: BorderRadius.circular(radius),
-                  border: Border.all(
-                    color: border,
-                    width: theme.isPixel ? theme.borders.thin : 1.5,
+              Padding(
+                padding: EdgeInsets.only(top: widget.description != null ? 2 : 0),
+                child: AnimatedContainer(
+                  duration: theme.motion.fast,
+                  curve: theme.motion.easeOut,
+                  width: widget.size.boxSize,
+                  height: widget.size.boxSize,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: bg,
+                    borderRadius: BorderRadius.circular(radius),
+                    border: Border.all(
+                      color: border,
+                      width: theme.isPixel ? theme.borders.thin : 1.5,
+                    ),
+                    boxShadow: _focused && interactive
+                        ? <BoxShadow>[
+                            BoxShadow(
+                              color: c.primary.withValues(alpha: 0.28),
+                              spreadRadius: 2,
+                            ),
+                          ]
+                        : const <BoxShadow>[],
                   ),
-                  boxShadow: _focused && interactive
-                      ? <BoxShadow>[
-                          BoxShadow(
-                            color: c.primary.withValues(alpha: 0.28),
-                            spreadRadius: 2,
-                          ),
-                        ]
-                      : const <BoxShadow>[],
-                ),
-                child: widget.indeterminate
-                    ? PiIcon(
-                        PiIcons.minus,
+                  child: AnimatedScale(
+                    scale: isActive ? 1.0 : 0.0,
+                    duration: theme.motion.fast,
+                    curve: theme.motion.easeOut,
+                    child: AnimatedOpacity(
+                      opacity: isActive ? 1.0 : 0.0,
+                      duration: theme.motion.fast,
+                      curve: theme.motion.easeOut,
+                      child: PiIcon(
+                        widget.indeterminate ? PiIcons.minus : PiIcons.check,
                         size: widget.size.iconSize,
                         color: iconColor,
                         strokeWidth: 2.8,
-                      )
-                    : (widget.checked
-                        ? PiIcon(
-                            PiIcons.check,
-                            size: widget.size.iconSize,
-                            color: iconColor,
-                            strokeWidth: 2.8,
-                          )
-                        : null),
+                      ),
+                    ),
+                  ),
+                ),
               ),
               if (widget.label != null || widget.description != null) ...<Widget>[
-                SizedBox(width: widget.size == PiCheckboxSize.sm ? 8 : 10),
+                const SizedBox(width: PiSpacing.sm),
                 Flexible(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
@@ -175,6 +180,7 @@ class _PiCheckboxState extends State<PiCheckbox> {
                       if (widget.label != null)
                         Text(
                           widget.label!,
+                          textHeightBehavior: piNormalizedTextHeightBehavior,
                           style: theme.typography.body.copyWith(
                             fontSize: widget.size == PiCheckboxSize.sm ? 13 : 14,
                             fontWeight: FontWeight.w500,
@@ -184,6 +190,7 @@ class _PiCheckboxState extends State<PiCheckbox> {
                       if (widget.description != null)
                         Text(
                           widget.description!,
+                          textHeightBehavior: piNormalizedTextHeightBehavior,
                           style: theme.typography.caption.copyWith(
                             color: widget.disabled ? c.textDisabled : c.textMuted,
                           ),

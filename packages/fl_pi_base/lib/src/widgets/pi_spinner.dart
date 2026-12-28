@@ -110,6 +110,7 @@ class _PiSpinnerState extends State<PiSpinner>
             SizedBox(height: theme.spacing(2)),
             Text(
               widget.tip!,
+              textHeightBehavior: piNormalizedTextHeightBehavior,
               style: theme.typography.caption.copyWith(
                 color: theme.colors.textSecondary,
               ),
@@ -129,7 +130,8 @@ class _PiSpinnerState extends State<PiSpinner>
         IgnorePointer(
           ignoring: widget.loading,
           child: AnimatedOpacity(
-            duration: PiMotion.fast,
+            duration: theme.motion.fast,
+            curve: theme.motion.easeOut,
             opacity: widget.loading ? 0.55 : 1,
             child: widget.child!,
           ),

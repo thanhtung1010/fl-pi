@@ -36,7 +36,9 @@ class PiBadge extends StatelessWidget {
       theme.isPixel ? theme.radii.xs : theme.radii.full,
     );
 
-    return DecoratedBox(
+    return AnimatedContainer(
+      duration: theme.motion.fast,
+      curve: theme.motion.easeOut,
       decoration: BoxDecoration(
         color: visuals.background,
         borderRadius: radius,
@@ -46,36 +48,37 @@ class PiBadge extends StatelessWidget {
         ),
         boxShadow: theme.isPixel ? theme.shadows.sm : const <BoxShadow>[],
       ),
-      child: Padding(
-        padding: EdgeInsets.symmetric(
-          horizontal: theme.spacing(2.5),
-          vertical: theme.spacing(1),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            if (showDot) ...<Widget>[
-              Container(
-                width: theme.spacing(1.5),
-                height: theme.spacing(1.5),
-                decoration: BoxDecoration(
-                  color: visuals.dotColor,
-                  borderRadius: BorderRadius.circular(
-                    theme.isPixel ? 0 : theme.radii.full,
-                  ),
+      padding: const EdgeInsets.symmetric(
+        horizontal: PiSpacing.sm,
+        vertical: PiSpacing.xs,
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: <Widget>[
+          if (showDot) ...<Widget>[
+            Container(
+              width: 6,
+              height: 6,
+              decoration: BoxDecoration(
+                color: visuals.dotColor,
+                borderRadius: BorderRadius.circular(
+                  theme.isPixel ? 0 : theme.radii.full,
                 ),
               ),
-              SizedBox(width: theme.spacing(1.5)),
-            ],
-            Text(
-              label,
-              style: theme.typography.caption.copyWith(
-                color: visuals.foreground,
-                fontWeight: FontWeight.w600,
-              ),
             ),
+            const SizedBox(width: PiSpacing.xs),
           ],
-        ),
+          Text(
+            label,
+            textHeightBehavior: piNormalizedTextHeightBehavior,
+            style: theme.typography.caption.copyWith(
+              color: visuals.foreground,
+              fontWeight: FontWeight.w600,
+              height: 1.15,
+            ),
+          ),
+        ],
       ),
     );
   }

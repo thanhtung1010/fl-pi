@@ -56,12 +56,10 @@ class _PiOverlayState extends State<PiOverlay>
   final GlobalKey _overlayKey = GlobalKey();
 
   late final AnimationController _animController;
-  late final Animation<double> _fadeAnimation;
-  late final Animation<double> _scaleAnimation;
-
   OverlayEntry? _entry;
   Size _measuredOverlaySize = Size.zero;
   bool _keyHandlerRegistered = false;
+  bool _isClosing = false;
 
   @override
   void initState() {
@@ -70,22 +68,19 @@ class _PiOverlayState extends State<PiOverlay>
       vsync: this,
       duration: PiMotion.fast,
     );
-    _fadeAnimation = CurvedAnimation(
-      parent: _animController,
-      curve: PiMotion.standardCurve,
-    );
-    _scaleAnimation = Tween<double>(begin: 0.96, end: 1.0).animate(
-      CurvedAnimation(
-        parent: _animController,
-        curve: PiMotion.standardCurve,
-      ),
-    );
+    _animController.addStatusListener(_handleAnimationStatus);
     if (widget.open) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted && widget.open) {
           _showEntry();
         }
       });
+    }
+  }
+
+  void _handleAnimationStatus(AnimationStatus status) {
+    if (status == AnimationStatus.dismissed && _isClosing && mounted) {
+      _removeEntry();
     }
   }
 
@@ -101,7 +96,7 @@ class _PiOverlayState extends State<PiOverlay>
     } else if (!widget.open && oldWidget.open) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted && !widget.open) {
-          _removeEntry();
+          _beginClose();
         }
       });
     } else if (widget.open && _entry != null) {
@@ -115,6 +110,7 @@ class _PiOverlayState extends State<PiOverlay>
 
   @override
   void dispose() {
+    _animController.removeStatusListener(_handleAnimationStatus);
     _removeEntry(disposing: true);
     _animController.dispose();
     super.dispose();
@@ -163,11 +159,19 @@ class _PiOverlayState extends State<PiOverlay>
     if (!mounted) {
       return;
     }
-    final OverlayState? overlayState = Overlay.maybeOf(context, rootOverlay: true);
+    final OverlayState? overlayState =
+        Overlay.maybeOf(context, rootOverlay: true);
     if (overlayState == null) {
       return;
     }
+    final PiMotionTokens motion = context.piTheme.motion;
+    _animController.duration = motion.fast;
+    _animController.reverseDuration = motion.fast;
+    _isClosing = false;
+
     if (_entry != null) {
+      _registerKeyHandler();
+      _animController.forward();
       _entry!.markNeedsBuild();
       return;
     }
@@ -184,6 +188,22 @@ class _PiOverlayState extends State<PiOverlay>
     });
   }
 
+  void _beginClose() {
+    if (_entry == null) {
+      return;
+    }
+    _unregisterKeyHandler();
+    _isClosing = true;
+    final PiMotionTokens motion = context.piTheme.motion;
+    _animController.reverseDuration = motion.fast;
+    _entry?.markNeedsBuild();
+    if (_animController.status == AnimationStatus.dismissed) {
+      _removeEntry();
+    } else {
+      _animController.reverse();
+    }
+  }
+
   void _syncMeasuredSize() {
     final Rect? overlayRect = _measureRect(_overlayKey);
     if (overlayRect != null && overlayRect.size != _measuredOverlaySize) {
@@ -194,6 +214,7 @@ class _PiOverlayState extends State<PiOverlay>
 
   void _removeEntry({bool disposing = false}) {
     _unregisterKeyHandler();
+    _isClosing = false;
     _entry?.remove();
     _entry = null;
     _measuredOverlaySize = Size.zero;
@@ -268,17 +289,35 @@ class _PiOverlayState extends State<PiOverlay>
       ),
     );
 
-    if (widget.overlayPointerPassThrough) {
+    if (widget.overlayPointerPassThrough || _isClosing) {
       overlayContent = IgnorePointer(child: overlayContent);
     }
+
+    final Alignment scaleAlignment = switch (computed.placement) {
+      PiOverlayPlacement.top => Alignment.bottomCenter,
+      PiOverlayPlacement.topStart => Alignment.bottomLeft,
+      PiOverlayPlacement.topEnd => Alignment.bottomRight,
+      PiOverlayPlacement.bottom => Alignment.topCenter,
+      PiOverlayPlacement.bottomStart => Alignment.topLeft,
+      PiOverlayPlacement.bottomEnd => Alignment.topRight,
+      PiOverlayPlacement.left => Alignment.centerRight,
+      PiOverlayPlacement.leftStart => Alignment.topRight,
+      PiOverlayPlacement.leftEnd => Alignment.bottomRight,
+      PiOverlayPlacement.right => Alignment.centerLeft,
+      PiOverlayPlacement.rightStart => Alignment.topLeft,
+      PiOverlayPlacement.rightEnd => Alignment.bottomLeft,
+    };
+
+    final PiMotionTokens motion = theme.motion;
 
     return PiThemeScope(
       theme: theme,
       child: DefaultTextStyle(
         style: theme.typography.body.copyWith(color: theme.colors.text),
+        textHeightBehavior: piNormalizedTextHeightBehavior,
         child: Stack(
           children: <Widget>[
-            if (widget.dismissOnOutsideTap)
+            if (widget.dismissOnOutsideTap && !_isClosing)
               Positioned.fill(
                 child: Listener(
                   behavior: HitTestBehavior.translucent,
@@ -289,12 +328,24 @@ class _PiOverlayState extends State<PiOverlay>
             Positioned(
               left: computed.offset.dx,
               top: computed.offset.dy,
-              child: FadeTransition(
-                opacity: _fadeAnimation,
-                child: ScaleTransition(
-                  scale: _scaleAnimation,
-                  child: overlayContent,
-                ),
+              child: AnimatedBuilder(
+                animation: _animController,
+                builder: (BuildContext ctx, Widget? child) {
+                  final double t = motion.easeOut.transform(
+                    _animController.value,
+                  );
+                  final double scale = motion.overlayEnterScale +
+                      (1.0 - motion.overlayEnterScale) * t;
+                  return Opacity(
+                    opacity: t.clamp(0.0, 1.0),
+                    child: Transform.scale(
+                      scale: scale,
+                      alignment: scaleAlignment,
+                      child: child,
+                    ),
+                  );
+                },
+                child: overlayContent,
               ),
             ),
           ],

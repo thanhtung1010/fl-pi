@@ -166,85 +166,100 @@ class _PiDataDisplayViewState extends State<PiDataDisplayView> {
           ),
         ),
         const SizedBox(height: PiSpacing.xl),
-        Wrap(
-          spacing: PiSpacing.xl,
-          runSpacing: PiSpacing.xl,
-          children: <Widget>[
-            SizedBox(
-              width: 480,
-              child: PiCard(
-                title: 'PiCollapse / Accordion',
-                extra: PiSwitch(
-                  checked: _accordionMode,
-                  size: PiSwitchSize.sm,
-                  label: 'Accordion',
-                  onChanged: (bool v) => setState(() => _accordionMode = v),
-                ),
-                body: PiCollapse(
-                  accordion: _accordionMode,
-                  initialExpandedIds: const <String>{'arch'},
-                  items: const <PiCollapseItem>[
-                    PiCollapseItem(
-                      id: 'arch',
-                      header: 'Widget Layer Independence',
-                      extra: 'Core',
-                      icon: PiIcons.layers,
-                      body: PiText(
-                        'Every widget is built directly on package:flutter/widgets.dart so Modern and Pixel presets render identically on iOS, Android, macOS, Windows, Linux, and Web.',
-                      ),
+        LayoutBuilder(
+          builder: (BuildContext context, BoxConstraints constraints) {
+            final Widget collapseCard = PiCard(
+              title: 'PiCollapse / Accordion',
+              extra: PiSwitch(
+                checked: _accordionMode,
+                size: PiSwitchSize.sm,
+                label: 'Accordion',
+                onChanged: (bool v) => setState(() => _accordionMode = v),
+              ),
+              body: PiCollapse(
+                accordion: _accordionMode,
+                initialExpandedIds: const <String>{'arch'},
+                items: const <PiCollapseItem>[
+                  PiCollapseItem(
+                    id: 'arch',
+                    header: 'Widget Layer Independence',
+                    extra: 'Core',
+                    icon: PiIcons.layers,
+                    body: PiText(
+                      'Every widget is built directly on package:flutter/widgets.dart so Modern and Pixel presets render identically on iOS, Android, macOS, Windows, Linux, and Web.',
                     ),
-                    PiCollapseItem(
-                      id: 'tokens',
-                      header: '4px Grid & Density Scaling',
-                      extra: 'Tokens',
-                      icon: PiIcons.palette,
-                      body: PiText(
-                        'Spacing scales dynamically across Compact (3.5px), Default (4.0px), and Comfortable (4.5px).',
-                      ),
+                  ),
+                  PiCollapseItem(
+                    id: 'tokens',
+                    header: '4px Grid & Density Scaling',
+                    extra: 'Tokens',
+                    icon: PiIcons.palette,
+                    body: PiText(
+                      'Spacing scales dynamically across Compact (3.5px), Default (4.0px), and Comfortable (4.5px).',
                     ),
-                    PiCollapseItem(
-                      id: 'disabled',
-                      header: 'Legacy Preset (Disabled)',
-                      disabled: true,
-                      body: PiText('Not expandable.'),
-                    ),
+                  ),
+                  PiCollapseItem(
+                    id: 'disabled',
+                    header: 'Legacy Preset (Disabled)',
+                    disabled: true,
+                    body: PiText('Not expandable.'),
+                  ),
+                ],
+              ),
+            );
+
+            const Widget timelineCard = PiCard(
+              title: 'PiTimeline',
+              body: PiTimeline(
+                items: <PiTimelineItem>[
+                  PiTimelineItem(
+                    title: 'Design tokens synced from @ng-pi',
+                    timestamp: '09:15',
+                    description:
+                        'Color palettes, radii, shadows, and density metrics verified.',
+                    tone: PiTimelineTone.success,
+                    status: PiTimelineStatus.finish,
+                    icon: PiIcons.check,
+                  ),
+                  PiTimelineItem(
+                    title: 'Core 5 category packages built',
+                    timestamp: '11:40',
+                    description:
+                        'Navigation, Data Entry, Data Display, Feedback, and Geo.',
+                    tone: PiTimelineTone.primary,
+                    status: PiTimelineStatus.process,
+                  ),
+                  PiTimelineItem(
+                    title: 'Publish v1.0 release',
+                    timestamp: 'Pending',
+                    status: PiTimelineStatus.wait,
+                  ),
+                ],
+              ),
+            );
+
+            if (constraints.maxWidth >= 760) {
+              return IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    Expanded(child: collapseCard),
+                    const SizedBox(width: PiSpacing.xl),
+                    const Expanded(child: timelineCard),
                   ],
                 ),
-              ),
-            ),
-            const SizedBox(
-              width: 480,
-              child: PiCard(
-                title: 'PiTimeline',
-                body: PiTimeline(
-                  items: <PiTimelineItem>[
-                    PiTimelineItem(
-                      title: 'Design tokens synced from @ng-pi',
-                      timestamp: '09:15',
-                      description:
-                          'Color palettes, radii, shadows, and density metrics verified.',
-                      tone: PiTimelineTone.success,
-                      status: PiTimelineStatus.finish,
-                      icon: PiIcons.check,
-                    ),
-                    PiTimelineItem(
-                      title: 'Core 5 category packages built',
-                      timestamp: '11:40',
-                      description:
-                          'Navigation, Data Entry, Data Display, Feedback, and Geo.',
-                      tone: PiTimelineTone.primary,
-                      status: PiTimelineStatus.process,
-                    ),
-                    PiTimelineItem(
-                      title: 'Publish v1.0 release',
-                      timestamp: 'Pending',
-                      status: PiTimelineStatus.wait,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
+              );
+            }
+
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                collapseCard,
+                const SizedBox(height: PiSpacing.xl),
+                timelineCard,
+              ],
+            );
+          },
         ),
         const SizedBox(height: PiSpacing.xl),
         PiCard(
@@ -309,6 +324,7 @@ class _PiDataDisplayViewState extends State<PiDataDisplayView> {
                 key: 'widgets',
                 title: 'Widgets',
                 flex: 1,
+                isNumeric: true,
                 sortable: true,
                 sortCompare: (a, b) => a.widgets.compareTo(b.widgets),
                 cellBuilder: (_, row) => Text('${row.widgets}'),

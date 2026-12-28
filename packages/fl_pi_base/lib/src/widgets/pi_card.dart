@@ -61,12 +61,16 @@ class _PiCardState extends State<PiCard> {
         ? colors.borderHover
         : (theme.isPixel ? colors.borderStrong : colors.border);
 
+    final PiMotionTokens motion = theme.motion;
+
     final Widget content = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         if (widget._hasHeader)
-          Container(
+          AnimatedContainer(
+            duration: motion.normal,
+            curve: motion.easeOut,
             padding: EdgeInsets.symmetric(
               horizontal: metrics.cardPadding,
               vertical: metrics.cardHeaderVertical,
@@ -81,6 +85,7 @@ class _PiCardState extends State<PiCard> {
             ),
             child: widget.header ??
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: <Widget>[
                     if (widget.title != null)
                       Expanded(
@@ -88,6 +93,7 @@ class _PiCardState extends State<PiCard> {
                           widget.title!,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
+                          textHeightBehavior: piNormalizedTextHeightBehavior,
                           style: theme.typography.body.copyWith(
                             fontSize: 15,
                             fontWeight: FontWeight.w600,
@@ -106,11 +112,14 @@ class _PiCardState extends State<PiCard> {
           padding: widget.padding ?? EdgeInsets.all(metrics.cardPadding),
           child: DefaultTextStyle.merge(
             style: theme.typography.body.copyWith(color: colors.textSecondary),
+            textHeightBehavior: piNormalizedTextHeightBehavior,
             child: widget.body,
           ),
         ),
         if (widget.footer != null)
-          Container(
+          AnimatedContainer(
+            duration: motion.normal,
+            curve: motion.easeOut,
             padding: EdgeInsets.symmetric(
               horizontal: metrics.cardPadding,
               vertical: metrics.cardFooterVertical,
@@ -130,8 +139,8 @@ class _PiCardState extends State<PiCard> {
     );
 
     Widget card = AnimatedContainer(
-      duration: PiMotion.fast,
-      curve: PiMotion.standardCurve,
+      duration: motion.normal,
+      curve: motion.easeOut,
       decoration: BoxDecoration(
         color: colors.surface,
         borderRadius: borderRadius,

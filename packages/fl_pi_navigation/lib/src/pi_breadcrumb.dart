@@ -167,10 +167,11 @@ class _PiBreadcrumbState extends State<PiBreadcrumb> {
       child: GestureDetector(
         onTap: isInteractive ? item.onTap : null,
         child: AnimatedContainer(
-          duration: PiMotion.fast,
-          padding: EdgeInsets.symmetric(
-            horizontal: theme.spacing(2),
-            vertical: theme.spacing(1),
+          duration: theme.motion.fast,
+          curve: theme.motion.easeOut,
+          padding: const EdgeInsets.symmetric(
+            horizontal: PiSpacing.sm,
+            vertical: PiSpacing.xs,
           ),
           decoration: BoxDecoration(
             color: isLast || isHovered
@@ -180,6 +181,7 @@ class _PiBreadcrumbState extends State<PiBreadcrumb> {
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: <Widget>[
               if (item.icon != null) ...<Widget>[
                 PiIcon(
@@ -187,10 +189,11 @@ class _PiBreadcrumbState extends State<PiBreadcrumb> {
                   size: 14,
                   color: isLast ? c.primary : textColor,
                 ),
-                SizedBox(width: theme.spacing(1.5)),
+                const SizedBox(width: PiSpacing.xs),
               ],
               Text(
                 item.label,
+                textHeightBehavior: piNormalizedTextHeightBehavior,
                 style: theme.typography.body.copyWith(
                   fontSize: 13.5,
                   fontWeight: isLast ? FontWeight.w600 : FontWeight.w400,

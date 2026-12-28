@@ -104,7 +104,8 @@ class _PiFloatButtonState extends State<PiFloatButton> {
       clipBehavior: Clip.none,
       children: <Widget>[
         AnimatedContainer(
-          duration: PiMotion.fast,
+          duration: theme.motion.fast,
+          curve: theme.motion.easeOut,
           width: widget.size.dimension,
           height: widget.size.dimension,
           alignment: Alignment.center,
@@ -276,8 +277,8 @@ class _PiFloatButtonGroupState extends State<PiFloatButtonGroup> {
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
         AnimatedSize(
-          duration: PiMotion.normal,
-          curve: PiMotion.standardCurve,
+          duration: theme.motion.normal,
+          curve: theme.motion.easeOut,
           child: _open
               ? Padding(
                   padding: EdgeInsets.only(bottom: theme.spacing(2)),

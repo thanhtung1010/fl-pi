@@ -128,7 +128,7 @@ class _PiFeedbackViewState extends State<PiFeedbackView> {
                 type: PiAlertType.warning,
                 title: 'Density Changed',
                 description:
-                    'Compact mode reduces control heights to 28/32/36px.',
+                    'Control heights scale cleanly across 32px (Compact), 40px (Default), and 48px (Comfortable).',
                 closable: true,
               ),
               PiAlert(

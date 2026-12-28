@@ -144,9 +144,9 @@ class _PiButtonState extends State<PiButton> {
     };
 
     final double gap = switch (widget.size) {
-      PiButtonSize.sm => theme.spacing(1.5),
-      PiButtonSize.md => theme.spacing(2),
-      PiButtonSize.lg => theme.spacing(2),
+      PiButtonSize.sm => PiSpacing.xs,
+      PiButtonSize.md => PiSpacing.sm,
+      PiButtonSize.lg => PiSpacing.sm,
     };
 
     final double iconSize = switch (widget.size) {
@@ -190,6 +190,7 @@ class _PiButtonState extends State<PiButton> {
     final Widget content = Row(
       mainAxisSize: widget.expanded ? MainAxisSize.max : MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: <Widget>[
         if (widget.loading) ...<Widget>[
           PiSpinner(
@@ -216,9 +217,14 @@ class _PiButtonState extends State<PiButton> {
                 fontWeight: FontWeight.w600,
                 color: visuals.foreground,
               ),
+              textHeightBehavior: piNormalizedTextHeightBehavior,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              child: widget.child ?? Text(widget.label!),
+              child: widget.child ??
+                  Text(
+                    widget.label!,
+                    textHeightBehavior: piNormalizedTextHeightBehavior,
+                  ),
             ),
           ),
         if (widget.trailingIcon != null) ...<Widget>[
@@ -234,14 +240,14 @@ class _PiButtonState extends State<PiButton> {
       ],
     );
 
-    final double pressDx =
-        _isPressed && isInteractive && theme.isPixel ? 2 : 0;
-    final double pressDy =
-        _isPressed && isInteractive && theme.isPixel ? 2 : 0;
+    final PiMotionTokens motion = theme.motion;
+    final Offset pixelOffset = _isPressed && isInteractive && theme.isPixel
+        ? motion.pixelPressOffset
+        : Offset.zero;
 
     Widget buttonBody = AnimatedContainer(
-      duration: PiMotion.fast,
-      curve: PiMotion.standardCurve,
+      duration: motion.fast,
+      curve: motion.easeOut,
       width: widget.shape == PiButtonShape.circle ? height : null,
       height: height,
       padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
@@ -261,38 +267,57 @@ class _PiButtonState extends State<PiButton> {
     );
 
     if (theme.isPixel) {
-      if (pressDx != 0 || pressDy != 0) {
-        buttonBody = Transform.translate(
-          offset: Offset(pressDx, pressDy),
-          child: buttonBody,
-        );
-      }
+      buttonBody = TweenAnimationBuilder<Offset>(
+        tween: Tween<Offset>(end: pixelOffset),
+        duration: motion.fast,
+        curve: motion.easeOut,
+        builder: (BuildContext ctx, Offset offset, Widget? child) {
+          return Transform.translate(offset: offset, child: child);
+        },
+        child: buttonBody,
+      );
     } else {
       buttonBody = AnimatedScale(
-        scale: _isPressed && isInteractive ? 0.98 : 1.0,
-        duration: PiMotion.fast,
-        curve: PiMotion.standardCurve,
+        scale: _isPressed && isInteractive ? motion.buttonPressScale : 1.0,
+        duration: motion.fast,
+        curve: motion.easeOut,
         child: buttonBody,
       );
     }
 
-    // High-contrast keyboard focus ring wrapper (2px offset outside border).
-    final Widget focusRingWrapped = Container(
-      padding: EdgeInsets.all(theme.borders.focusRingOffset),
-      decoration: _isFocused
-          ? BoxDecoration(
-              borderRadius: BorderRadius.circular(
-                resolvedRadius == 0
-                    ? 0
-                    : resolvedRadius + theme.borders.focusRingOffset,
+    // High-contrast keyboard focus ring rendered outside layout box so button
+    // height aligns exactly with inputs, selects, and tabs.
+    final double ringOutset =
+        theme.borders.focusRingOffset + theme.borders.focusRingWidth;
+    final Widget focusRingWrapped = Stack(
+      clipBehavior: Clip.none,
+      children: <Widget>[
+        buttonBody,
+        Positioned(
+          left: -ringOutset,
+          right: -ringOutset,
+          top: -ringOutset,
+          bottom: -ringOutset,
+          child: IgnorePointer(
+            child: AnimatedOpacity(
+              opacity: _isFocused ? 1.0 : 0.0,
+              duration: motion.fast,
+              curve: motion.easeOut,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(
+                    resolvedRadius == 0 ? 0 : resolvedRadius + ringOutset,
+                  ),
+                  border: Border.all(
+                    color: colors.primary,
+                    width: theme.borders.focusRingWidth,
+                  ),
+                ),
               ),
-              border: Border.all(
-                color: colors.primary,
-                width: theme.borders.focusRingWidth,
-              ),
-            )
-          : null,
-      child: buttonBody,
+            ),
+          ),
+        ),
+      ],
     );
 
     return Semantics(

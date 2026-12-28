@@ -81,10 +81,12 @@ class _PiPopoverState extends State<PiPopover> {
                     ),
                   ),
                   child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: <Widget>[
                       Expanded(
                         child: Text(
                           widget.title!,
+                          textHeightBehavior: piNormalizedTextHeightBehavior,
                           style: theme.typography.body.copyWith(
                             fontWeight: FontWeight.w600,
                             color: c.text,
@@ -110,6 +112,7 @@ class _PiPopoverState extends State<PiPopover> {
                 child: widget.body ??
                     Text(
                       widget.content ?? '',
+                      textHeightBehavior: piNormalizedTextHeightBehavior,
                       style: theme.typography.body.copyWith(
                         fontSize: 13.5,
                         color: c.textSecondary,

@@ -85,10 +85,12 @@ class PiDrawer extends StatelessWidget {
                 ),
                 child: header ??
                     Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
                       children: <Widget>[
                         Expanded(
                           child: Text(
                             title!,
+                            textHeightBehavior: piNormalizedTextHeightBehavior,
                             style: theme.typography.h3.copyWith(
                               fontSize: 17,
                               color: c.text,
@@ -155,6 +157,7 @@ Future<T?> showPiDrawer<T>({
   bool barrierDismissible = true,
 }) {
   final PiTheme theme = context.piTheme;
+  final PiMotionTokens motion = theme.motion;
 
   final Alignment alignment = switch (placement) {
     PiDrawerPlacement.left => Alignment.centerLeft,
@@ -176,8 +179,8 @@ Future<T?> showPiDrawer<T>({
       barrierDismissible: barrierDismissible,
       barrierColor: theme.colors.scrim,
       barrierLabel: 'Dismiss drawer',
-      transitionDuration: PiMotion.slow,
-      reverseTransitionDuration: PiMotion.normal,
+      transitionDuration: motion.slow,
+      reverseTransitionDuration: motion.normal,
       pageBuilder: (
         BuildContext routeContext,
         Animation<double> animation,
@@ -187,6 +190,7 @@ Future<T?> showPiDrawer<T>({
           theme: theme,
           child: DefaultTextStyle(
             style: theme.typography.body.copyWith(color: theme.colors.text),
+            textHeightBehavior: piNormalizedTextHeightBehavior,
             child: _PiDrawerEscapeHost(
               dismissible: barrierDismissible,
               onDismiss: () => Navigator.of(routeContext).maybePop(),
@@ -204,16 +208,19 @@ Future<T?> showPiDrawer<T>({
         Animation<double> secondaryAnimation,
         Widget child,
       ) {
+        final Animation<double> curved = CurvedAnimation(
+          parent: animation,
+          curve: motion.easeOut,
+          reverseCurve: motion.easeInOut,
+        );
         final Animation<Offset> slide = Tween<Offset>(
           begin: beginOffset,
           end: Offset.zero,
-        ).animate(
-          CurvedAnimation(
-            parent: animation,
-            curve: PiMotion.standardCurve,
-          ),
+        ).animate(curved);
+        return FadeTransition(
+          opacity: Tween<double>(begin: 0.4, end: 1.0).animate(curved),
+          child: SlideTransition(position: slide, child: child),
         );
-        return SlideTransition(position: slide, child: child);
       },
     ),
   );

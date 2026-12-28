@@ -22,13 +22,13 @@ enum PiPreset {
 /// Mirrors `@ng-pi` `PI_THEME_DENSITY` (`compact`, `default`, `comfortable`).
 /// Named [standard] instead of `default` because `default` is a Dart keyword.
 enum PiDensity {
-  /// Tight spacing (3.5px base unit, 28/32/36px control heights).
+  /// Tight spacing (3.5px base unit, 32px standard control height).
   compact('Compact'),
 
-  /// Default 4px grid (4.0px base unit, 32/36/40px control heights).
+  /// Default 4px grid (4.0px base unit, 40px standard control height).
   standard('Default'),
 
-  /// Generous spacing (4.5px base unit, 36/40/44px control heights).
+  /// Generous spacing (4.5px base unit, 48px standard control height).
   comfortable('Comfortable');
 
   const PiDensity(this.label);
@@ -52,12 +52,100 @@ abstract final class PiSpacing {
   static const double x64 = 64;
 }
 
-/// Motion duration and curve tokens shared across primitives.
+/// Normalized [TextHeightBehavior] eliminating vertical ascent/descent drift
+/// so icons and text align optically on the 4px grid.
+const TextHeightBehavior piNormalizedTextHeightBehavior = TextHeightBehavior(
+  applyHeightToFirstAscent: false,
+  applyHeightToLastDescent: false,
+);
+
+/// Preset-aware motion durations, easing curves, and tactile transform offsets.
+@immutable
+class PiMotionTokens {
+  const PiMotionTokens({
+    required this.fast,
+    required this.normal,
+    required this.slow,
+    required this.easeOut,
+    required this.easeInOut,
+    required this.overlayEnterScale,
+    required this.buttonPressScale,
+    required this.pixelPressOffset,
+  });
+
+  final Duration fast;
+  final Duration normal;
+  final Duration slow;
+  final Curve easeOut;
+  final Curve easeInOut;
+  final double overlayEnterScale;
+  final double buttonPressScale;
+  final Offset pixelPressOffset;
+
+  /// Linearly interpolates between two [PiMotionTokens].
+  static PiMotionTokens lerp(PiMotionTokens a, PiMotionTokens b, double t) {
+    Duration lerpDuration(Duration x, Duration y) {
+      final int ms =
+          (x.inMilliseconds + (y.inMilliseconds - x.inMilliseconds) * t)
+              .round();
+      return Duration(milliseconds: ms);
+    }
+
+    double lerpDouble(double x, double y) => x + (y - x) * t;
+
+    return PiMotionTokens(
+      fast: lerpDuration(a.fast, b.fast),
+      normal: lerpDuration(a.normal, b.normal),
+      slow: lerpDuration(a.slow, b.slow),
+      easeOut: t < 0.5 ? a.easeOut : b.easeOut,
+      easeInOut: t < 0.5 ? a.easeInOut : b.easeInOut,
+      overlayEnterScale: lerpDouble(a.overlayEnterScale, b.overlayEnterScale),
+      buttonPressScale: lerpDouble(a.buttonPressScale, b.buttonPressScale),
+      pixelPressOffset:
+          Offset.lerp(a.pixelPressOffset, b.pixelPressOffset, t) ??
+              b.pixelPressOffset,
+    );
+  }
+}
+
+/// Motion tokens for [PiPreset.modern].
+const PiMotionTokens piModernMotion = PiMotionTokens(
+  fast: Duration(milliseconds: 140),
+  normal: Duration(milliseconds: 200),
+  slow: Duration(milliseconds: 280),
+  easeOut: Curves.easeOutCubic,
+  easeInOut: Curves.easeInOutCubic,
+  overlayEnterScale: 0.96,
+  buttonPressScale: 0.98,
+  pixelPressOffset: Offset.zero,
+);
+
+/// Motion tokens for [PiPreset.pixel].
+const PiMotionTokens piPixelMotion = PiMotionTokens(
+  fast: Duration(milliseconds: 70),
+  normal: Duration(milliseconds: 110),
+  slow: Duration(milliseconds: 150),
+  easeOut: Curves.easeOut,
+  easeInOut: Curves.linear,
+  overlayEnterScale: 0.96,
+  buttonPressScale: 1.0,
+  pixelPressOffset: Offset(2, 2),
+);
+
+/// Default static motion duration and curve tokens shared across primitives.
+///
+/// Prefer reading preset-aware tokens from `context.piTheme.motion` inside
+/// widget `build()` methods.
 abstract final class PiMotion {
-  static const Duration fast = Duration(milliseconds: 120);
-  static const Duration normal = Duration(milliseconds: 150);
-  static const Duration slow = Duration(milliseconds: 220);
+  static const Duration fast = Duration(milliseconds: 140);
+  static const Duration normal = Duration(milliseconds: 200);
+  static const Duration slow = Duration(milliseconds: 280);
   static const Curve standardCurve = Curves.easeOutCubic;
+  static const Curve easeOut = Curves.easeOutCubic;
+  static const Curve easeInOut = Curves.easeInOutCubic;
+  static const double overlayEnterScale = 0.96;
+  static const double buttonPressScale = 0.98;
+  static const Offset pixelPressOffset = Offset(2, 2);
 }
 
 /// Font family constants matching `@ng-pi`.
@@ -108,6 +196,10 @@ class PiDensityMetrics {
   final double cardHeaderVertical;
   final double cardFooterVertical;
 
+  /// Canonical control height (`compact`: 32, `standard`: 40, `comfortable`: 48)
+  /// shared by default-sized buttons, inputs, selects, and tabs.
+  double get controlHeight => controlMd;
+
   /// Linearly interpolates between two [PiDensityMetrics].
   static PiDensityMetrics lerp(
     PiDensityMetrics a,
@@ -131,7 +223,9 @@ class PiDensityMetrics {
   }
 }
 
-/// Density metrics lookup table matching `@ng-pi` `PI_DENSITY_TOKEN_MAP`.
+/// Density metrics lookup table ensuring horizontal control alignment across
+/// buttons, inputs, selects, and tabs (`compact`: 32, `standard`: 40,
+/// `comfortable`: 48).
 const Map<PiDensity, PiDensityMetrics> piDensityMetricsMap =
     <PiDensity, PiDensityMetrics>{
   PiDensity.compact: PiDensityMetrics(
@@ -139,37 +233,37 @@ const Map<PiDensity, PiDensityMetrics> piDensityMetricsMap =
     controlSm: 28,
     controlMd: 32,
     controlLg: 36,
-    inputHeight: 36,
+    inputHeight: 32,
     buttonPaddingSm: 10,
-    buttonPaddingMd: 14,
-    buttonPaddingLg: 18,
-    cardPadding: 14,
+    buttonPaddingMd: 12,
+    buttonPaddingLg: 16,
+    cardPadding: 12,
     cardHeaderVertical: 10,
     cardFooterVertical: 10,
   ),
   PiDensity.standard: PiDensityMetrics(
     spacingUnit: 4.0,
     controlSm: 32,
-    controlMd: 36,
-    controlLg: 40,
+    controlMd: 40,
+    controlLg: 48,
     inputHeight: 40,
     buttonPaddingSm: 12,
     buttonPaddingMd: 16,
     buttonPaddingLg: 20,
-    cardPadding: 20,
-    cardHeaderVertical: 14,
+    cardPadding: 16,
+    cardHeaderVertical: 12,
     cardFooterVertical: 12,
   ),
   PiDensity.comfortable: PiDensityMetrics(
     spacingUnit: 4.5,
-    controlSm: 36,
-    controlMd: 40,
-    controlLg: 44,
-    inputHeight: 44,
+    controlSm: 40,
+    controlMd: 48,
+    controlLg: 56,
+    inputHeight: 48,
     buttonPaddingSm: 14,
-    buttonPaddingMd: 18,
-    buttonPaddingLg: 22,
-    cardPadding: 24,
+    buttonPaddingMd: 20,
+    buttonPaddingLg: 24,
+    cardPadding: 20,
     cardHeaderVertical: 16,
     cardFooterVertical: 14,
   ),

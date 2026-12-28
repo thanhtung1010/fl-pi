@@ -44,8 +44,58 @@ class PiDropdown extends StatefulWidget {
   final double menuWidth;
   final bool closeOnSelect;
 
+  /// Returns whether the nearest enclosing [PiDropdown] is currently open.
+  static bool isOpenOf(BuildContext context) {
+    return context
+            .dependOnInheritedWidgetOfExactType<_PiDropdownScope>()
+            ?.isOpen ??
+        false;
+  }
+
   @override
   State<PiDropdown> createState() => _PiDropdownState();
+}
+
+/// Rotating chevron icon that automatically animates (`0` to `0.5` turns) when
+/// placed inside a [PiDropdown] trigger.
+class PiDropdownChevron extends StatelessWidget {
+  const PiDropdownChevron({
+    super.key,
+    this.size,
+    this.color,
+  });
+
+  final double? size;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final PiTheme theme = context.piTheme;
+    final bool isOpen = PiDropdown.isOpenOf(context);
+    return AnimatedRotation(
+      duration: theme.motion.fast,
+      curve: theme.motion.easeOut,
+      turns: isOpen ? 0.5 : 0.0,
+      child: PiIcon(
+        PiIcons.chevronDown,
+        size: size,
+        color: color,
+      ),
+    );
+  }
+}
+
+class _PiDropdownScope extends InheritedWidget {
+  const _PiDropdownScope({
+    required this.isOpen,
+    required super.child,
+  });
+
+  final bool isOpen;
+
+  @override
+  bool updateShouldNotify(_PiDropdownScope oldWidget) =>
+      isOpen != oldWidget.isOpen;
 }
 
 class _PiDropdownState extends State<PiDropdown> {
@@ -197,13 +247,16 @@ class _PiDropdownState extends State<PiDropdown> {
           ),
         );
       },
-      child: Focus(
-        focusNode: _triggerFocusNode,
-        onKeyEvent: _handleKeyEvent,
-        child: Listener(
-          behavior: HitTestBehavior.translucent,
-          onPointerUp: (_) => _toggle(),
-          child: widget.child,
+      child: _PiDropdownScope(
+        isOpen: _open,
+        child: Focus(
+          focusNode: _triggerFocusNode,
+          onKeyEvent: _handleKeyEvent,
+          child: Listener(
+            behavior: HitTestBehavior.translucent,
+            onPointerUp: (_) => _toggle(),
+            child: widget.child,
+          ),
         ),
       ),
     );
@@ -237,7 +290,8 @@ class _PiDropdownState extends State<PiDropdown> {
         behavior: HitTestBehavior.opaque,
         onTap: item.disabled ? null : () => _selectItem(item),
         child: AnimatedContainer(
-          duration: PiMotion.fast,
+          duration: theme.motion.fast,
+          curve: theme.motion.easeOut,
           height: 32,
           padding: const EdgeInsets.symmetric(horizontal: 10),
           decoration: BoxDecoration(
@@ -245,16 +299,18 @@ class _PiDropdownState extends State<PiDropdown> {
             borderRadius: BorderRadius.circular(theme.radii.sm),
           ),
           child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: <Widget>[
               if (item.icon != null) ...<Widget>[
                 PiIcon(item.icon!, size: 14, color: fg),
-                const SizedBox(width: 8),
+                const SizedBox(width: PiSpacing.sm),
               ],
               Expanded(
                 child: Text(
                   item.label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
+                  textHeightBehavior: piNormalizedTextHeightBehavior,
                   style: theme.typography.body.copyWith(
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
@@ -262,14 +318,17 @@ class _PiDropdownState extends State<PiDropdown> {
                   ),
                 ),
               ),
-              if (item.shortcut != null)
+              if (item.shortcut != null) ...<Widget>[
+                const SizedBox(width: PiSpacing.sm),
                 Text(
                   item.shortcut!,
+                  textHeightBehavior: piNormalizedTextHeightBehavior,
                   style: theme.typography.code.copyWith(
                     fontSize: 11,
                     color: fg.withValues(alpha: 0.7),
                   ),
                 ),
+              ],
             ],
           ),
         ),

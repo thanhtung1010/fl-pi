@@ -144,6 +144,7 @@ class _PiComponentsViewState extends State<PiComponentsView> {
           ),
           footer: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: <Widget>[
               const Expanded(
                 child: PiText(
@@ -325,6 +326,7 @@ class _PiComponentsViewState extends State<PiComponentsView> {
           ),
           footer: Row(
             mainAxisAlignment: MainAxisAlignment.end,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: <Widget>[
               PiButton(
                 label: 'Cancel',

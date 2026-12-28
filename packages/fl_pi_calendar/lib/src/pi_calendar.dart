@@ -42,6 +42,7 @@ class _PiCalendarState extends State<PiCalendar> {
   late DateTime _focusedDate;
   PiCalendarViewMode _viewMode = PiCalendarViewMode.month;
   DateTime? _hoveredDate;
+  int? _hoveredMonth;
 
   @override
   void initState() {
@@ -263,9 +264,16 @@ class _PiCalendarState extends State<PiCalendar> {
               const PiDivider(),
               Padding(
                 padding: const EdgeInsets.all(12),
-                child: _viewMode == PiCalendarViewMode.year
-                    ? _buildYearGrid(theme)
-                    : _buildMonthGrid(theme, weekdays, today),
+                child: AnimatedSwitcher(
+                  duration: theme.motion.normal,
+                  switchInCurve: theme.motion.easeOut,
+                  child: KeyedSubtree(
+                    key: ValueKey<PiCalendarViewMode>(_viewMode),
+                    child: _viewMode == PiCalendarViewMode.year
+                        ? _buildYearGrid(theme)
+                        : _buildMonthGrid(theme, weekdays, today),
+                  ),
+                ),
               ),
             ],
           ),
@@ -288,8 +296,15 @@ class _PiCalendarState extends State<PiCalendar> {
                     builder: (BuildContext ctx) {
                       final int month = row * 3 + col + 1;
                       final bool active = month == _viewMonth.month;
+                      final bool hovered = _hoveredMonth == month;
                       return MouseRegion(
                         cursor: SystemMouseCursors.click,
+                        onEnter: (_) => setState(() => _hoveredMonth = month),
+                        onExit: (_) => setState(() {
+                          if (_hoveredMonth == month) {
+                            _hoveredMonth = null;
+                          }
+                        }),
                         child: GestureDetector(
                           onTap: () {
                             final DateTime clamped = piClampDateInMonth(
@@ -303,20 +318,29 @@ class _PiCalendarState extends State<PiCalendar> {
                               _viewMode = PiCalendarViewMode.month;
                             });
                           },
-                          child: Container(
+                          child: AnimatedContainer(
+                            duration: theme.motion.fast,
+                            curve: theme.motion.easeOut,
                             height: 44,
                             alignment: Alignment.center,
                             decoration: BoxDecoration(
-                              color: active ? c.bgSelected : c.bgSubtle,
+                              color: active
+                                  ? c.bgSelected
+                                  : (hovered ? c.surfaceHover : c.bgSubtle),
                               borderRadius:
                                   BorderRadius.circular(theme.radii.md),
                               border: Border.all(
-                                color: active ? c.primary : c.border,
+                                color: active
+                                    ? c.primary
+                                    : (hovered ? c.borderHover : c.border),
                                 width: theme.borders.thin,
                               ),
                             ),
                             child: Text(
                               piCalendarMonthShortNames[month - 1],
+                              textAlign: TextAlign.center,
+                              textHeightBehavior:
+                                  piNormalizedTextHeightBehavior,
                               style: theme.typography.body.copyWith(
                                 fontWeight:
                                     active ? FontWeight.w700 : FontWeight.w500,
@@ -441,12 +465,17 @@ class _PiCalendarState extends State<PiCalendar> {
         effEnd != null &&
         day.isAfter(effStart) &&
         day.isBefore(effEnd);
+    final bool isHovered = !disabled && piIsSameDay(day, _hoveredDate);
 
     final Color cellBg = isSelected
         ? c.primary
         : (inRange
             ? c.sweet
-            : (disabled ? c.bgDisabled : c.surface.withValues(alpha: 0)));
+            : (disabled
+                ? c.bgDisabled
+                : (isHovered
+                    ? c.surfaceHover
+                    : c.surface.withValues(alpha: 0))));
 
     final Color textColor = disabled
         ? c.textDisabled
@@ -459,10 +488,7 @@ class _PiCalendarState extends State<PiCalendar> {
     return MouseRegion(
       cursor: disabled ? SystemMouseCursors.forbidden : SystemMouseCursors.click,
       onEnter: (_) {
-        if (!disabled &&
-            widget.selectionMode == PiCalendarSelectionMode.range &&
-            widget.selectedRange?.start != null &&
-            widget.selectedRange?.end == null) {
+        if (!disabled) {
           setState(() => _hoveredDate = day);
         }
       },
@@ -474,7 +500,9 @@ class _PiCalendarState extends State<PiCalendar> {
                 _gridFocusNode.requestFocus();
                 _selectDate(day);
               },
-        child: Container(
+        child: AnimatedContainer(
+          duration: theme.motion.fast,
+          curve: theme.motion.easeOut,
           height: widget.compact ? 36 : 44,
           margin: const EdgeInsets.all(2),
           alignment: Alignment.center,
@@ -492,8 +520,11 @@ class _PiCalendarState extends State<PiCalendar> {
           ),
           child: Text(
             '${day.day}',
+            textAlign: TextAlign.center,
+            textHeightBehavior: piNormalizedTextHeightBehavior,
             style: theme.typography.body.copyWith(
               fontSize: 13,
+              height: 1.0,
               fontWeight: isSelected || isToday
                   ? FontWeight.w700
                   : FontWeight.w500,

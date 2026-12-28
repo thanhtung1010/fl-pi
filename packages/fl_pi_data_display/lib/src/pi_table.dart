@@ -21,8 +21,9 @@ class PiTableColumn<T> {
     this.sortable = false,
     this.sortCompare,
     this.flex = 1,
-    this.alignment = Alignment.centerLeft,
-  });
+    this.isNumeric = false,
+    Alignment? alignment,
+  }) : _alignment = alignment;
 
   final String key;
   final String title;
@@ -30,7 +31,14 @@ class PiTableColumn<T> {
   final bool sortable;
   final int Function(T a, T b)? sortCompare;
   final int flex;
-  final Alignment alignment;
+  final bool isNumeric;
+  final Alignment? _alignment;
+
+  /// Resolved alignment: explicit override, or `Alignment.centerRight` for
+  /// numeric columns and `Alignment.centerLeft` for text columns.
+  Alignment get alignment =>
+      _alignment ??
+      (isNumeric ? Alignment.centerRight : Alignment.centerLeft);
 }
 
 /// Data table with sortable columns, striped/bordered row styling, loading
@@ -272,7 +280,10 @@ class _PiTableState<T> extends State<PiTable<T>> {
         behavior: HitTestBehavior.opaque,
         onTap: col.sortable ? () => _cycleSort(col) : null,
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+          padding: const EdgeInsets.symmetric(
+            horizontal: PiSpacing.lg,
+            vertical: PiSpacing.md,
+          ),
           decoration: widget.bordered && !isLast
               ? BoxDecoration(
                   border: Border(
@@ -287,12 +298,14 @@ class _PiTableState<T> extends State<PiTable<T>> {
             alignment: col.alignment,
             child: Row(
               mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: <Widget>[
                 Flexible(
                   child: Text(
                     col.title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
+                    textHeightBehavior: piNormalizedTextHeightBehavior,
                     style: theme.typography.caption.copyWith(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
@@ -301,7 +314,7 @@ class _PiTableState<T> extends State<PiTable<T>> {
                   ),
                 ),
                 if (col.sortable) ...<Widget>[
-                  const SizedBox(width: 4),
+                  const SizedBox(width: PiSpacing.xs),
                   PiIcon(
                     sortIcon,
                     size: 13,
@@ -342,17 +355,19 @@ class _PiTableState<T> extends State<PiTable<T>> {
         behavior: HitTestBehavior.opaque,
         onTap: widget.onRowTap != null ? () => widget.onRowTap!(row) : null,
         child: AnimatedContainer(
-          duration: PiMotion.fast,
+          duration: theme.motion.fast,
+          curve: theme.motion.easeOut,
           color: bg,
           child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: <Widget>[
               for (int i = 0; i < widget.columns.length; i++)
                 Expanded(
                   flex: widget.columns[i].flex,
                   child: Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 11,
+                      horizontal: PiSpacing.lg,
+                      vertical: PiSpacing.md,
                     ),
                     decoration: widget.bordered && i < widget.columns.length - 1
                         ? BoxDecoration(
@@ -371,6 +386,7 @@ class _PiTableState<T> extends State<PiTable<T>> {
                           fontSize: 13.5,
                           color: c.text,
                         ),
+                        textHeightBehavior: piNormalizedTextHeightBehavior,
                         child: widget.columns[i].cellBuilder(context, row),
                       ),
                     ),

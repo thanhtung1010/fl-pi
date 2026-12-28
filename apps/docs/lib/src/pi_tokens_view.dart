@@ -186,6 +186,7 @@ class _PiTokensViewState extends State<PiTokensView> {
               for (final ({String token, double value}) entry
                   in piDocsSpacingEntries) ...<Widget>[
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: <Widget>[
                     SizedBox(
                       width: 96,
@@ -213,17 +214,19 @@ class _PiTokensViewState extends State<PiTokensView> {
                 ),
                 const SizedBox(height: PiSpacing.sm),
               ],
-              const PiDivider(label: 'Control Heights'),
+              const PiDivider(label: 'Control Heights & Motion Tokens'),
               const SizedBox(height: PiSpacing.md),
               Wrap(
                 spacing: PiSpacing.md,
                 runSpacing: PiSpacing.sm,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: <Widget>[
                   PiBadge(
                     label: 'SM: ${theme.densityMetrics.controlSm.toInt()}px',
                   ),
                   PiBadge(
                     label: 'MD: ${theme.densityMetrics.controlMd.toInt()}px',
+                    variant: PiBadgeVariant.primary,
                   ),
                   PiBadge(
                     label: 'LG: ${theme.densityMetrics.controlLg.toInt()}px',
@@ -231,6 +234,11 @@ class _PiTokensViewState extends State<PiTokensView> {
                   PiBadge(
                     label:
                         'Input: ${theme.densityMetrics.inputHeight.toInt()}px',
+                    variant: PiBadgeVariant.outline,
+                  ),
+                  PiBadge(
+                    label:
+                        'Motion: ${theme.motion.fast.inMilliseconds}/${theme.motion.normal.inMilliseconds}/${theme.motion.slow.inMilliseconds}ms',
                     variant: PiBadgeVariant.outline,
                   ),
                 ],
@@ -276,32 +284,58 @@ class _PiTokensViewState extends State<PiTokensView> {
             label: theme.preset.label,
             variant: PiBadgeVariant.primary,
           ),
-          body: Wrap(
-            spacing: PiSpacing.lg,
-            runSpacing: PiSpacing.lg,
-            children: <Widget>[
-              _buildSurfacePreview(
-                context: context,
-                title: 'Shadow SM',
-                subtitle: 'Radius: ${theme.radii.sm.toInt()}px',
-                radius: theme.radii.sm,
-                shadows: theme.shadows.sm,
-              ),
-              _buildSurfacePreview(
-                context: context,
-                title: 'Shadow MD',
-                subtitle: 'Radius: ${theme.radii.md.toInt()}px',
-                radius: theme.radii.md,
-                shadows: theme.shadows.md,
-              ),
-              _buildSurfacePreview(
-                context: context,
-                title: 'Shadow LG',
-                subtitle: 'Radius: ${theme.radii.lg.toInt()}px',
-                radius: theme.radii.lg,
-                shadows: theme.shadows.lg,
-              ),
-            ],
+          body: LayoutBuilder(
+            builder: (BuildContext context, BoxConstraints constraints) {
+              final List<Widget> previews = <Widget>[
+                _buildSurfacePreview(
+                  context: context,
+                  title: 'Shadow SM',
+                  subtitle: 'Radius: ${theme.radii.sm.toInt()}px',
+                  radius: theme.radii.sm,
+                  shadows: theme.shadows.sm,
+                ),
+                _buildSurfacePreview(
+                  context: context,
+                  title: 'Shadow MD',
+                  subtitle: 'Radius: ${theme.radii.md.toInt()}px',
+                  radius: theme.radii.md,
+                  shadows: theme.shadows.md,
+                ),
+                _buildSurfacePreview(
+                  context: context,
+                  title: 'Shadow LG',
+                  subtitle: 'Radius: ${theme.radii.lg.toInt()}px',
+                  radius: theme.radii.lg,
+                  shadows: theme.shadows.lg,
+                ),
+              ];
+
+              if (constraints.maxWidth >= 600) {
+                return IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      Expanded(child: previews[0]),
+                      const SizedBox(width: PiSpacing.lg),
+                      Expanded(child: previews[1]),
+                      const SizedBox(width: PiSpacing.lg),
+                      Expanded(child: previews[2]),
+                    ],
+                  ),
+                );
+              }
+
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  previews[0],
+                  const SizedBox(height: PiSpacing.md),
+                  previews[1],
+                  const SizedBox(height: PiSpacing.md),
+                  previews[2],
+                ],
+              );
+            },
           ),
         ),
       ],
@@ -316,8 +350,9 @@ class _PiTokensViewState extends State<PiTokensView> {
     required List<BoxShadow> shadows,
   }) {
     final PiTheme theme = context.piTheme;
-    return Container(
-      width: 180,
+    return AnimatedContainer(
+      duration: theme.motion.normal,
+      curve: theme.motion.easeOut,
       padding: const EdgeInsets.all(PiSpacing.lg),
       decoration: BoxDecoration(
         color: theme.colors.surface,

@@ -145,6 +145,7 @@ class _PiTextareaState extends State<PiTextarea> {
         if (widget.label != null && widget.label!.isNotEmpty) ...<Widget>[
           Text(
             widget.label!,
+            textHeightBehavior: piNormalizedTextHeightBehavior,
             style: theme.typography.caption.copyWith(
               fontSize: 13,
               fontWeight: FontWeight.w600,
@@ -163,13 +164,14 @@ class _PiTextareaState extends State<PiTextarea> {
             behavior: HitTestBehavior.opaque,
             onTap: widget.disabled ? null : () => _focusNode.requestFocus(),
             child: AnimatedContainer(
-              duration: PiMotion.fast,
+              duration: theme.motion.fast,
+              curve: theme.motion.easeOut,
               constraints: BoxConstraints(minHeight: minHeight),
               padding: EdgeInsets.fromLTRB(
-                14,
-                10,
-                14,
-                widget.showCount ? 26 : 10,
+                PiSpacing.md,
+                PiSpacing.sm,
+                PiSpacing.md,
+                widget.showCount ? 26 : PiSpacing.sm,
               ),
               decoration: BoxDecoration(
                 color: widget.disabled ? c.bgDisabled : c.surface,
@@ -239,6 +241,7 @@ class _PiTextareaState extends State<PiTextarea> {
             widget.errorText != null && widget.errorText!.isNotEmpty
                 ? widget.errorText!
                 : widget.hintText!,
+            textHeightBehavior: piNormalizedTextHeightBehavior,
             style: theme.typography.caption.copyWith(
               color: effectiveStatus == PiInputStatus.error
                   ? c.errorText

@@ -45,7 +45,6 @@ class PiCollapse extends StatefulWidget {
 
 class _PiCollapseState extends State<PiCollapse> {
   late Set<String> _expanded;
-  String? _hoveredId;
 
   @override
   void initState() {
@@ -76,7 +75,9 @@ class _PiCollapseState extends State<PiCollapse> {
     final PiTheme theme = context.piTheme;
     final PiColorPalette c = theme.colors;
 
-    return DecoratedBox(
+    return AnimatedContainer(
+      duration: theme.motion.normal,
+      curve: theme.motion.easeOut,
       decoration: widget.ghost
           ? const BoxDecoration()
           : BoxDecoration(
@@ -94,7 +95,13 @@ class _PiCollapseState extends State<PiCollapse> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             for (int i = 0; i < widget.items.length; i++) ...<Widget>[
-              _buildPanel(theme: theme, item: widget.items[i]),
+              _PiCollapsePanel(
+                key: ValueKey<String>(widget.items[i].id),
+                item: widget.items[i],
+                isOpen: _expanded.contains(widget.items[i].id),
+                ghost: widget.ghost,
+                onToggle: () => _toggle(widget.items[i]),
+              ),
               if (i < widget.items.length - 1) const PiDivider(),
             ],
           ],
@@ -102,14 +109,86 @@ class _PiCollapseState extends State<PiCollapse> {
       ),
     );
   }
+}
 
-  Widget _buildPanel({
-    required PiTheme theme,
-    required PiCollapseItem item,
-  }) {
+class _PiCollapsePanel extends StatefulWidget {
+  const _PiCollapsePanel({
+    super.key,
+    required this.item,
+    required this.isOpen,
+    required this.ghost,
+    required this.onToggle,
+  });
+
+  final PiCollapseItem item;
+  final bool isOpen;
+  final bool ghost;
+  final VoidCallback onToggle;
+
+  @override
+  State<_PiCollapsePanel> createState() => _PiCollapsePanelState();
+}
+
+class _PiCollapsePanelState extends State<_PiCollapsePanel>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  bool _hovered = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: PiMotion.normal,
+      value: widget.isOpen ? 1.0 : 0.0,
+    );
+    _controller.addStatusListener(_onStatusChanged);
+  }
+
+  void _onStatusChanged(AnimationStatus status) {
+    if (mounted &&
+        (status == AnimationStatus.dismissed ||
+            status == AnimationStatus.completed)) {
+      setState(() {});
+    }
+  }
+
+  @override
+  void didUpdateWidget(_PiCollapsePanel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.isOpen != widget.isOpen) {
+      final PiMotionTokens motion = context.piTheme.motion;
+      _controller.duration = motion.normal;
+      _controller.reverseDuration = motion.normal;
+      if (widget.isOpen) {
+        _controller.forward();
+      } else {
+        _controller.reverse();
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.removeStatusListener(_onStatusChanged);
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final PiTheme theme = context.piTheme;
     final PiColorPalette c = theme.colors;
-    final bool isOpen = _expanded.contains(item.id);
-    final bool isHovered = _hoveredId == item.id && !item.disabled;
+    final PiMotionTokens motion = theme.motion;
+    final PiCollapseItem item = widget.item;
+    final bool isHovered = _hovered && !item.disabled;
+    final bool showBody = widget.isOpen || !_controller.isDismissed;
+
+    final Animation<double> curved = CurvedAnimation(
+      parent: _controller,
+      curve: motion.easeOut,
+      reverseCurve: motion.easeInOut,
+    );
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -119,79 +198,93 @@ class _PiCollapseState extends State<PiCollapse> {
           cursor: item.disabled
               ? SystemMouseCursors.forbidden
               : SystemMouseCursors.click,
-          onEnter: (_) => setState(() => _hoveredId = item.id),
-          onExit: (_) => setState(() {
-            if (_hoveredId == item.id) {
-              _hoveredId = null;
-            }
-          }),
+          onEnter: (_) => setState(() => _hovered = true),
+          onExit: (_) => setState(() => _hovered = false),
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
-            onTap: item.disabled ? null : () => _toggle(item),
+            onTap: item.disabled ? null : widget.onToggle,
             child: AnimatedContainer(
-              duration: PiMotion.fast,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              duration: motion.fast,
+              curve: motion.easeOut,
+              padding: const EdgeInsets.symmetric(
+                horizontal: PiSpacing.lg,
+                vertical: PiSpacing.md,
+              ),
               color: isHovered
                   ? c.surfaceHover.withValues(alpha: 0.6)
-                  : (widget.ghost ? c.surface.withValues(alpha: 0) : c.surface),
+                  : (widget.ghost
+                      ? c.surface.withValues(alpha: 0)
+                      : c.surface),
               child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: <Widget>[
                   AnimatedRotation(
-                    duration: PiMotion.fast,
-                    turns: isOpen ? 0.25 : 0,
+                    duration: motion.normal,
+                    curve: motion.easeOut,
+                    turns: widget.isOpen ? 0.5 : 0.0,
                     child: PiIcon(
-                      PiIcons.chevronRight,
+                      PiIcons.chevronDown,
                       size: 15,
                       color: item.disabled ? c.textDisabled : c.textMuted,
                     ),
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: PiSpacing.sm),
                   if (item.icon != null) ...<Widget>[
                     PiIcon(
                       item.icon!,
                       size: 16,
                       color: item.disabled ? c.textDisabled : c.primary,
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: PiSpacing.sm),
                   ],
                   Expanded(
                     child: Text(
                       item.header,
+                      textHeightBehavior: piNormalizedTextHeightBehavior,
                       style: theme.typography.body.copyWith(
                         fontWeight: FontWeight.w600,
                         color: item.disabled ? c.textDisabled : c.text,
                       ),
                     ),
                   ),
-                  if (item.extra != null)
+                  if (item.extra != null) ...<Widget>[
+                    const SizedBox(width: PiSpacing.sm),
                     Text(
                       item.extra!,
+                      textHeightBehavior: piNormalizedTextHeightBehavior,
                       style: theme.typography.caption.copyWith(
                         color: c.textMuted,
                       ),
                     ),
+                  ],
                 ],
               ),
             ),
           ),
         ),
-        AnimatedSize(
-          duration: PiMotion.normal,
-          curve: PiMotion.standardCurve,
-          alignment: Alignment.topCenter,
-          child: isOpen
-              ? Container(
-                  padding: const EdgeInsets.fromLTRB(40, 0, 16, 16),
-                  color: widget.ghost ? null : c.bgSubtle.withValues(alpha: 0.4),
+        if (showBody)
+          ClipRect(
+            child: SizeTransition(
+              sizeFactor: curved,
+              alignment: AlignmentDirectional.topCenter,
+              child: FadeTransition(
+                opacity: curved,
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.fromLTRB(40, 8, 16, 16),
+                  color:
+                      widget.ghost ? null : c.bgSubtle.withValues(alpha: 0.4),
                   child: DefaultTextStyle.merge(
                     style: theme.typography.body.copyWith(
                       color: c.textSecondary,
                     ),
+                    textHeightBehavior: piNormalizedTextHeightBehavior,
                     child: item.body,
                   ),
-                )
-              : const SizedBox.shrink(),
-        ),
+                ),
+              ),
+            ),
+          ),
       ],
     );
   }

@@ -42,12 +42,35 @@ void main() {
       final PiTheme standard = PiTheme.light(density: PiDensity.standard);
       final PiTheme comfortable = PiTheme.light(density: PiDensity.comfortable);
 
-      expect(compact.densityMetrics.controlMd, 32);
-      expect(standard.densityMetrics.controlMd, 36);
-      expect(comfortable.densityMetrics.controlMd, 40);
+      expect(compact.densityMetrics.controlMd, 32.0);
+      expect(compact.densityMetrics.inputHeight, 32.0);
+      expect(standard.densityMetrics.controlMd, 40.0);
+      expect(standard.densityMetrics.inputHeight, 40.0);
+      expect(comfortable.densityMetrics.controlMd, 48.0);
+      expect(comfortable.densityMetrics.inputHeight, 48.0);
       expect(compact.spacing(4), 14);
       expect(standard.spacing(4), 16);
       expect(comfortable.spacing(4), 18);
+    });
+
+    test('exposes preset-aware motion tokens for modern and pixel', () {
+      final PiTheme modern = PiTheme.light(preset: PiPreset.modern);
+      final PiTheme pixel = PiTheme.light(preset: PiPreset.pixel);
+
+      expect(modern.motion.fast, const Duration(milliseconds: 140));
+      expect(modern.motion.normal, const Duration(milliseconds: 200));
+      expect(modern.motion.slow, const Duration(milliseconds: 280));
+      expect(modern.motion.easeOut, Curves.easeOutCubic);
+      expect(modern.motion.easeInOut, Curves.easeInOutCubic);
+      expect(modern.motion.overlayEnterScale, 0.96);
+      expect(modern.motion.buttonPressScale, 0.98);
+
+      expect(pixel.motion.fast, const Duration(milliseconds: 70));
+      expect(pixel.motion.normal, const Duration(milliseconds: 110));
+      expect(pixel.motion.slow, const Duration(milliseconds: 150));
+      expect(pixel.motion.easeOut, Curves.easeOut);
+      expect(pixel.motion.easeInOut, Curves.linear);
+      expect(pixel.motion.pixelPressOffset, const Offset(2, 2));
     });
 
     test('supports copyWith and lerp', () {
@@ -200,6 +223,15 @@ void main() {
 
       expect(find.text('Heading 1'), findsOneWidget);
       expect(find.text('context.piTheme'), findsOneWidget);
+
+      final Text heading = tester.widget<Text>(find.text('Heading 1'));
+      expect(
+        heading.textHeightBehavior,
+        const TextHeightBehavior(
+          applyHeightToFirstAscent: false,
+          applyHeightToLastDescent: false,
+        ),
+      );
     });
 
     testWidgets('PiIcon renders vector icons and SVG path parser works', (

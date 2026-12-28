@@ -21,6 +21,7 @@ class PiTheme extends ThemeExtension<PiTheme> {
     required this.shadows,
     required this.densityMetrics,
     required this.typography,
+    this.motion = piModernMotion,
   });
 
   /// Creates a Light [PiTheme] for the requested [preset] and [density].
@@ -39,6 +40,7 @@ class PiTheme extends ThemeExtension<PiTheme> {
       shadows: isPixel ? piPixelLightShadows : piModernLightShadows,
       densityMetrics: piDensityMetricsMap[density]!,
       typography: PiTypography.forPreset(preset),
+      motion: isPixel ? piPixelMotion : piModernMotion,
     );
   }
 
@@ -58,6 +60,7 @@ class PiTheme extends ThemeExtension<PiTheme> {
       shadows: isPixel ? piPixelDarkShadows : piModernDarkShadows,
       densityMetrics: piDensityMetricsMap[density]!,
       typography: PiTypography.forPreset(preset),
+      motion: isPixel ? piPixelMotion : piModernMotion,
     );
   }
 
@@ -70,6 +73,7 @@ class PiTheme extends ThemeExtension<PiTheme> {
   final PiShadows shadows;
   final PiDensityMetrics densityMetrics;
   final PiTypography typography;
+  final PiMotionTokens motion;
 
   /// Whether the active theme uses dark brightness.
   bool get isDark => brightness == Brightness.dark;
@@ -91,6 +95,7 @@ class PiTheme extends ThemeExtension<PiTheme> {
     PiShadows? shadows,
     PiDensityMetrics? densityMetrics,
     PiTypography? typography,
+    PiMotionTokens? motion,
   }) {
     return PiTheme(
       brightness: brightness ?? this.brightness,
@@ -102,6 +107,7 @@ class PiTheme extends ThemeExtension<PiTheme> {
       shadows: shadows ?? this.shadows,
       densityMetrics: densityMetrics ?? this.densityMetrics,
       typography: typography ?? this.typography,
+      motion: motion ?? this.motion,
     );
   }
 
@@ -124,6 +130,7 @@ class PiTheme extends ThemeExtension<PiTheme> {
         t,
       ),
       typography: PiTypography.lerp(typography, other.typography, t),
+      motion: PiMotionTokens.lerp(motion, other.motion, t),
     );
   }
 }

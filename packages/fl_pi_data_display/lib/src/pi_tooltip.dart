@@ -81,6 +81,7 @@ class _PiTooltipState extends State<PiTooltip> {
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
             child: Text(
               widget.message,
+              textHeightBehavior: piNormalizedTextHeightBehavior,
               style: theme.typography.caption.copyWith(
                 color: c.tooltipFg,
               ),

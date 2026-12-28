@@ -73,10 +73,13 @@ class PiModal extends StatelessWidget {
                   ),
                   child: header ??
                       Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
                         children: <Widget>[
                           Expanded(
                             child: Text(
                               title!,
+                              textHeightBehavior:
+                                  piNormalizedTextHeightBehavior,
                               style: theme.typography.h3.copyWith(
                                 fontSize: 17,
                                 color: c.text,
@@ -167,6 +170,7 @@ Future<T?> showPiDialog<T>({
   String barrierLabel = 'Dismiss dialog',
 }) {
   final PiTheme theme = context.piTheme;
+  final PiMotionTokens motion = theme.motion;
 
   return Navigator.of(context, rootNavigator: true).push<T>(
     PageRouteBuilder<T>(
@@ -174,8 +178,8 @@ Future<T?> showPiDialog<T>({
       barrierDismissible: barrierDismissible,
       barrierColor: theme.colors.scrim,
       barrierLabel: barrierLabel,
-      transitionDuration: PiMotion.normal,
-      reverseTransitionDuration: PiMotion.fast,
+      transitionDuration: motion.normal,
+      reverseTransitionDuration: motion.fast,
       pageBuilder: (
         BuildContext routeContext,
         Animation<double> animation,
@@ -185,6 +189,7 @@ Future<T?> showPiDialog<T>({
           theme: theme,
           child: DefaultTextStyle(
             style: theme.typography.body.copyWith(color: theme.colors.text),
+            textHeightBehavior: piNormalizedTextHeightBehavior,
             child: _PiDialogTrapHost(
               dismissible: barrierDismissible,
               onDismiss: () => Navigator.of(routeContext).maybePop(),
@@ -208,12 +213,16 @@ Future<T?> showPiDialog<T>({
       ) {
         final Animation<double> curved = CurvedAnimation(
           parent: animation,
-          curve: PiMotion.standardCurve,
+          curve: motion.easeOut,
+          reverseCurve: motion.easeInOut,
         );
         return FadeTransition(
           opacity: curved,
           child: ScaleTransition(
-            scale: Tween<double>(begin: 0.94, end: 1.0).animate(curved),
+            scale: Tween<double>(
+              begin: motion.overlayEnterScale,
+              end: 1.0,
+            ).animate(curved),
             child: child,
           ),
         );

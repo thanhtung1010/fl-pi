@@ -384,7 +384,8 @@ class _PiSliderState extends State<PiSlider> {
             ),
           AnimatedScale(
             scale: isActive ? 1.15 : 1.0,
-            duration: PiMotion.fast,
+            duration: theme.motion.fast,
+            curve: theme.motion.easeOut,
             child: Container(
               width: thumbSize,
               height: thumbSize,

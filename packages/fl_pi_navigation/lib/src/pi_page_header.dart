@@ -65,6 +65,7 @@ class PiPageHeader extends StatelessWidget {
                   children: <Widget>[
                     Row(
                       mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.center,
                       children: <Widget>[
                         if (showBack) ...<Widget>[
                           PiButton(

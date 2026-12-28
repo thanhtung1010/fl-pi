@@ -102,7 +102,10 @@ class _PiAlertState extends State<PiAlert> {
           boxShadow: theme.isPixel ? theme.shadows.sm : const <BoxShadow>[],
         ),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          padding: const EdgeInsets.symmetric(
+            horizontal: PiSpacing.lg,
+            vertical: PiSpacing.md,
+          ),
           child: Row(
             crossAxisAlignment: hasDescription
                 ? CrossAxisAlignment.start
@@ -117,7 +120,7 @@ class _PiAlertState extends State<PiAlert> {
                     color: iconColor,
                   ),
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: PiSpacing.sm),
               ],
               Expanded(
                 child: Column(
@@ -126,6 +129,7 @@ class _PiAlertState extends State<PiAlert> {
                   children: <Widget>[
                     Text(
                       widget.title,
+                      textHeightBehavior: piNormalizedTextHeightBehavior,
                       style: theme.typography.body.copyWith(
                         fontSize: 13.5,
                         fontWeight: FontWeight.w600,
@@ -133,9 +137,10 @@ class _PiAlertState extends State<PiAlert> {
                       ),
                     ),
                     if (hasDescription) ...<Widget>[
-                      const SizedBox(height: 4),
+                      const SizedBox(height: PiSpacing.xs),
                       Text(
                         widget.description!,
+                        textHeightBehavior: piNormalizedTextHeightBehavior,
                         style: theme.typography.body.copyWith(
                           fontSize: 13,
                           color: fg.withValues(alpha: 0.9),
@@ -146,11 +151,11 @@ class _PiAlertState extends State<PiAlert> {
                 ),
               ),
               if (widget.action != null) ...<Widget>[
-                const SizedBox(width: 10),
+                const SizedBox(width: PiSpacing.sm),
                 widget.action!,
               ],
               if (widget.closable) ...<Widget>[
-                const SizedBox(width: 8),
+                const SizedBox(width: PiSpacing.sm),
                 MouseRegion(
                   cursor: SystemMouseCursors.click,
                   child: GestureDetector(

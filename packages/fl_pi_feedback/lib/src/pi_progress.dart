@@ -132,9 +132,11 @@ class _PiProgressState extends State<PiProgress>
         if (widget.label != null && widget.label!.isNotEmpty) ...<Widget>[
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: <Widget>[
               Text(
                 widget.label!,
+                textHeightBehavior: piNormalizedTextHeightBehavior,
                 style: theme.typography.caption.copyWith(
                   color: colors.textSecondary,
                   fontWeight: FontWeight.w600,
@@ -143,15 +145,17 @@ class _PiProgressState extends State<PiProgress>
               if (widget.showInfo && !widget.indeterminate)
                 Text(
                   '${clamped.round()}%',
+                  textHeightBehavior: piNormalizedTextHeightBehavior,
                   style: theme.typography.code.copyWith(
                     color: fillColor,
                   ),
                 ),
             ],
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: PiSpacing.sm),
         ],
         Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: <Widget>[
             Expanded(
               child: ClipRRect(
@@ -197,8 +201,8 @@ class _PiProgressState extends State<PiProgress>
                       return Align(
                         alignment: Alignment.centerLeft,
                         child: AnimatedContainer(
-                          duration: PiMotion.slow,
-                          curve: PiMotion.standardCurve,
+                          duration: theme.motion.slow,
+                          curve: theme.motion.easeOut,
                           width: maxW * (clamped / 100),
                           height: height,
                           decoration: BoxDecoration(
@@ -215,12 +219,13 @@ class _PiProgressState extends State<PiProgress>
             if (widget.showInfo &&
                 (widget.label == null || widget.label!.isEmpty) &&
                 !widget.indeterminate) ...<Widget>[
-              const SizedBox(width: 10),
+              const SizedBox(width: PiSpacing.sm),
               SizedBox(
-                width: 38,
+                width: 40,
                 child: Text(
                   '${clamped.round()}%',
                   textAlign: TextAlign.right,
+                  textHeightBehavior: piNormalizedTextHeightBehavior,
                   style: theme.typography.code.copyWith(
                     color: colors.textSecondary,
                   ),
@@ -246,44 +251,58 @@ class _PiProgressState extends State<PiProgress>
       PiProgressSize.lg => (116.0, 9.0, 26.0),
     };
 
-    Widget centerInfo;
-    if (widget.indeterminate) {
-      centerInfo = Text(
-        '...',
-        style: theme.typography.caption.copyWith(color: colors.textMuted),
-      );
-    } else if (widget.status == PiProgressStatus.success) {
-      centerInfo = PiIcon(PiIcons.check, size: iconSize, color: fillColor);
-    } else if (widget.status == PiProgressStatus.danger) {
-      centerInfo = PiIcon(PiIcons.close, size: iconSize, color: fillColor);
-    } else {
-      centerInfo = Text(
-        '${clamped.round()}%',
-        style: theme.typography.code.copyWith(
-          fontSize: diameter * 0.19,
-          fontWeight: FontWeight.w700,
-          color: colors.text,
-        ),
-      );
-    }
-
     return SizedBox(
       width: diameter,
       height: diameter,
-      child: AnimatedBuilder(
-        animation: _controller,
-        builder: (BuildContext context, Widget? child) {
-          return CustomPaint(
-            painter: _PiCircularProgressPainter(
-              percent: clamped,
-              indeterminate: widget.indeterminate,
-              animationValue: _controller.value,
-              trackColor: colors.bgMuted,
-              fillColor: fillColor,
-              strokeWidth: strokeWidth,
-              isPixel: theme.isPixel,
-            ),
-            child: widget.showInfo ? Center(child: centerInfo) : null,
+      child: TweenAnimationBuilder<double>(
+        tween: Tween<double>(end: clamped),
+        duration: theme.motion.slow,
+        curve: theme.motion.easeOut,
+        builder: (BuildContext context, double animatedPercent, Widget? child) {
+          Widget centerInfo;
+          if (widget.indeterminate) {
+            centerInfo = Text(
+              '...',
+              textAlign: TextAlign.center,
+              textHeightBehavior: piNormalizedTextHeightBehavior,
+              style: theme.typography.caption.copyWith(color: colors.textMuted),
+            );
+          } else if (widget.status == PiProgressStatus.success) {
+            centerInfo =
+                PiIcon(PiIcons.check, size: iconSize, color: fillColor);
+          } else if (widget.status == PiProgressStatus.danger) {
+            centerInfo =
+                PiIcon(PiIcons.close, size: iconSize, color: fillColor);
+          } else {
+            centerInfo = Text(
+              '${animatedPercent.round()}%',
+              textAlign: TextAlign.center,
+              textHeightBehavior: piNormalizedTextHeightBehavior,
+              style: theme.typography.code.copyWith(
+                fontSize: diameter * 0.19,
+                height: 1.0,
+                fontWeight: FontWeight.w700,
+                color: colors.text,
+              ),
+            );
+          }
+
+          return AnimatedBuilder(
+            animation: _controller,
+            builder: (BuildContext context, Widget? child) {
+              return CustomPaint(
+                painter: _PiCircularProgressPainter(
+                  percent: animatedPercent,
+                  indeterminate: widget.indeterminate,
+                  animationValue: _controller.value,
+                  trackColor: colors.bgMuted,
+                  fillColor: fillColor,
+                  strokeWidth: strokeWidth,
+                  isPixel: theme.isPixel,
+                ),
+                child: widget.showInfo ? Center(child: centerInfo) : null,
+              );
+            },
           );
         },
       ),

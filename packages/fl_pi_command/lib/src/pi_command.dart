@@ -354,13 +354,18 @@ class _PiCommandPaletteState extends State<PiCommandPalette> {
         behavior: HitTestBehavior.opaque,
         onTap: item.disabled ? null : () => _execute(item),
         child: AnimatedContainer(
-          duration: PiMotion.fast,
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          duration: theme.motion.fast,
+          curve: theme.motion.easeOut,
+          padding: const EdgeInsets.symmetric(
+            horizontal: PiSpacing.md,
+            vertical: PiSpacing.sm,
+          ),
           decoration: BoxDecoration(
             color: bg,
             borderRadius: BorderRadius.circular(theme.radii.md),
           ),
           child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: <Widget>[
               if (item.icon != null) ...<Widget>[
                 PiIcon(
@@ -370,7 +375,7 @@ class _PiCommandPaletteState extends State<PiCommandPalette> {
                       ? c.textDisabled
                       : (isActive ? c.highlight : c.textMuted),
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: PiSpacing.sm),
               ],
               Expanded(
                 child: Column(
@@ -381,6 +386,7 @@ class _PiCommandPaletteState extends State<PiCommandPalette> {
                       item.label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
+                      textHeightBehavior: piNormalizedTextHeightBehavior,
                       style: theme.typography.body.copyWith(
                         fontSize: 13.5,
                         fontWeight:
@@ -394,6 +400,7 @@ class _PiCommandPaletteState extends State<PiCommandPalette> {
                         item.description!,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
+                        textHeightBehavior: piNormalizedTextHeightBehavior,
                         style: theme.typography.caption.copyWith(
                           color: item.disabled ? c.textDisabled : c.textMuted,
                         ),
@@ -402,7 +409,7 @@ class _PiCommandPaletteState extends State<PiCommandPalette> {
                 ),
               ),
               if (item.shortcut != null) ...<Widget>[
-                const SizedBox(width: 8),
+                const SizedBox(width: PiSpacing.sm),
                 _buildKeyCap(theme, item.shortcut!),
               ],
             ],
@@ -465,6 +472,7 @@ Future<PiCommandItem?> showPiCommandPalette({
   bool closeOnSelect = true,
 }) {
   final PiTheme theme = context.piTheme;
+  final PiMotionTokens motion = theme.motion;
 
   return Navigator.of(context, rootNavigator: true).push<PiCommandItem>(
     PageRouteBuilder<PiCommandItem>(
@@ -472,8 +480,8 @@ Future<PiCommandItem?> showPiCommandPalette({
       barrierDismissible: true,
       barrierColor: theme.colors.scrim,
       barrierLabel: 'Close command palette',
-      transitionDuration: PiMotion.fast,
-      reverseTransitionDuration: PiMotion.fast,
+      transitionDuration: motion.normal,
+      reverseTransitionDuration: motion.fast,
       pageBuilder: (
         BuildContext routeContext,
         Animation<double> animation,
@@ -483,6 +491,7 @@ Future<PiCommandItem?> showPiCommandPalette({
           theme: theme,
           child: DefaultTextStyle(
             style: theme.typography.body.copyWith(color: theme.colors.text),
+            textHeightBehavior: piNormalizedTextHeightBehavior,
             child: SafeArea(
               child: Align(
                 alignment: const Alignment(0, -0.55),
@@ -517,13 +526,23 @@ Future<PiCommandItem?> showPiCommandPalette({
       ) {
         final Animation<double> curved = CurvedAnimation(
           parent: animation,
-          curve: PiMotion.standardCurve,
+          curve: motion.easeOut,
+          reverseCurve: motion.easeInOut,
         );
         return FadeTransition(
           opacity: curved,
-          child: ScaleTransition(
-            scale: Tween<double>(begin: 0.96, end: 1.0).animate(curved),
-            child: child,
+          child: SlideTransition(
+            position: Tween<Offset>(
+              begin: const Offset(0, -0.04),
+              end: Offset.zero,
+            ).animate(curved),
+            child: ScaleTransition(
+              scale: Tween<double>(
+                begin: motion.overlayEnterScale,
+                end: 1.0,
+              ).animate(curved),
+              child: child,
+            ),
           ),
         );
       },

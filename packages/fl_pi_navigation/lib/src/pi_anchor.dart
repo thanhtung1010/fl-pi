@@ -135,7 +135,8 @@ class _PiAnchorState extends State<PiAnchor> {
           alignment: Alignment.centerLeft,
           children: <Widget>[
             AnimatedContainer(
-              duration: PiMotion.fast,
+              duration: theme.motion.fast,
+              curve: theme.motion.easeOut,
               height: 32,
               alignment: Alignment.centerLeft,
               padding: EdgeInsets.only(
@@ -154,6 +155,7 @@ class _PiAnchorState extends State<PiAnchor> {
                 item.title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
+                textHeightBehavior: piNormalizedTextHeightBehavior,
                 style: theme.typography.body.copyWith(
                   fontSize: isChild ? 12 : 13,
                   fontWeight: isActive ? FontWeight.w600 : FontWeight.w500,
@@ -211,7 +213,8 @@ class _PiAnchorState extends State<PiAnchor> {
         behavior: HitTestBehavior.opaque,
         onTap: () => widget.onSelect(item.id),
         child: AnimatedContainer(
-          duration: PiMotion.fast,
+          duration: theme.motion.fast,
+          curve: theme.motion.easeOut,
           height: 32,
           alignment: Alignment.center,
           padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -233,6 +236,7 @@ class _PiAnchorState extends State<PiAnchor> {
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: <Widget>[
               if (widget.variant == PiAnchorVariant.dot && isActive) ...<Widget>[
                 Container(
@@ -245,10 +249,11 @@ class _PiAnchorState extends State<PiAnchor> {
                     ),
                   ),
                 ),
-                const SizedBox(width: 6),
+                const SizedBox(width: PiSpacing.xs),
               ],
               Text(
                 item.title,
+                textHeightBehavior: piNormalizedTextHeightBehavior,
                 style: theme.typography.body.copyWith(
                   fontSize: 13,
                   fontWeight: isActive ? FontWeight.w600 : FontWeight.w500,

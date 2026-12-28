@@ -104,42 +104,47 @@ class _PiRadioState<T> extends State<PiRadio<T>> {
                 ? CrossAxisAlignment.start
                 : CrossAxisAlignment.center,
             children: <Widget>[
-              AnimatedContainer(
-                duration: PiMotion.fast,
-                width: 20,
-                height: 20,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: bg,
-                  borderRadius: BorderRadius.circular(radius),
-                  border: Border.all(
-                    color: border,
-                    width: theme.isPixel ? theme.borders.thin : 1.5,
+              Padding(
+                padding: EdgeInsets.only(top: widget.description != null ? 2 : 0),
+                child: AnimatedContainer(
+                  duration: theme.motion.fast,
+                  curve: theme.motion.easeOut,
+                  width: 20,
+                  height: 20,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: bg,
+                    borderRadius: BorderRadius.circular(radius),
+                    border: Border.all(
+                      color: border,
+                      width: theme.isPixel ? theme.borders.thin : 1.5,
+                    ),
+                    boxShadow: _focused && interactive
+                        ? <BoxShadow>[
+                            BoxShadow(
+                              color: c.primary.withValues(alpha: 0.28),
+                              spreadRadius: 2,
+                            ),
+                          ]
+                        : const <BoxShadow>[],
                   ),
-                  boxShadow: _focused && interactive
-                      ? <BoxShadow>[
-                          BoxShadow(
-                            color: c.primary.withValues(alpha: 0.28),
-                            spreadRadius: 2,
-                          ),
-                        ]
-                      : const <BoxShadow>[],
-                ),
-                child: AnimatedScale(
-                  scale: selected ? 1.0 : 0.0,
-                  duration: PiMotion.fast,
-                  child: Container(
-                    width: 8,
-                    height: 8,
-                    decoration: BoxDecoration(
-                      color: dotColor,
-                      borderRadius: BorderRadius.circular(radius),
+                  child: AnimatedScale(
+                    scale: selected ? 1.0 : 0.0,
+                    duration: theme.motion.fast,
+                    curve: theme.motion.easeOut,
+                    child: Container(
+                      width: 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: dotColor,
+                        borderRadius: BorderRadius.circular(radius),
+                      ),
                     ),
                   ),
                 ),
               ),
               if (widget.label != null || widget.description != null) ...<Widget>[
-                const SizedBox(width: 10),
+                const SizedBox(width: PiSpacing.sm),
                 Flexible(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
@@ -148,6 +153,7 @@ class _PiRadioState<T> extends State<PiRadio<T>> {
                       if (widget.label != null)
                         Text(
                           widget.label!,
+                          textHeightBehavior: piNormalizedTextHeightBehavior,
                           style: theme.typography.body.copyWith(
                             fontSize: 14,
                             fontWeight: FontWeight.w500,
@@ -157,6 +163,7 @@ class _PiRadioState<T> extends State<PiRadio<T>> {
                       if (widget.description != null)
                         Text(
                           widget.description!,
+                          textHeightBehavior: piNormalizedTextHeightBehavior,
                           style: theme.typography.caption.copyWith(
                             color: widget.disabled ? c.textDisabled : c.textMuted,
                           ),

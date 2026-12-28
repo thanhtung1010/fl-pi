@@ -190,7 +190,7 @@ class _PiNavigationViewState extends State<PiNavigationView> {
                 child: PiButton(
                   label: 'Actions Menu',
                   variant: PiButtonVariant.outline,
-                  trailingIcon: const PiIcon(PiIcons.chevronDown),
+                  trailingIcon: const PiDropdownChevron(),
                   onPressed: () {},
                 ),
               ),
@@ -237,93 +237,108 @@ class _PiNavigationViewState extends State<PiNavigationView> {
           ),
         ),
         const SizedBox(height: PiSpacing.xl),
-        Wrap(
-          spacing: PiSpacing.xl,
-          runSpacing: PiSpacing.xl,
-          children: <Widget>[
-            SizedBox(
-              width: 340,
-              child: PiCard(
-                title: 'PiMenu (Collapsible)',
-                extra: PiSwitch(
-                  checked: _menuCollapsed,
-                  size: PiSwitchSize.sm,
-                  label: 'Collapse',
-                  onChanged: (bool v) => setState(() => _menuCollapsed = v),
-                ),
-                body: PiMenu(
-                  collapsed: _menuCollapsed,
-                  selectedId: _selectedMenu,
-                  onSelect: (String id) => setState(() => _selectedMenu = id),
-                  items: const <PiMenuItem>[
-                    PiMenuItem(
-                      id: 'dashboard',
-                      label: 'Dashboard',
-                      icon: PiIcons.home,
-                    ),
-                    PiMenuItem(
-                      id: 'components',
-                      label: 'Components',
-                      icon: PiIcons.layers,
-                      badge: '34',
-                      children: <PiMenuItem>[
-                        PiMenuItem(id: 'buttons', label: 'Buttons'),
-                        PiMenuItem(id: 'overlays', label: 'Overlays'),
-                      ],
-                    ),
-                    PiMenuItem(
-                      id: 'team',
-                      label: 'Team',
-                      icon: PiIcons.users,
-                    ),
-                  ],
-                ),
+        LayoutBuilder(
+          builder: (BuildContext context, BoxConstraints constraints) {
+            final Widget menuCard = PiCard(
+              title: 'PiMenu (Collapsible)',
+              extra: PiSwitch(
+                checked: _menuCollapsed,
+                size: PiSwitchSize.sm,
+                label: 'Collapse',
+                onChanged: (bool v) => setState(() => _menuCollapsed = v),
               ),
-            ),
-            SizedBox(
-              width: 340,
-              child: PiCard(
-                title: 'PiAnchor',
-                extra: PiRadioGroup<PiAnchorVariant>(
-                  style: PiRadioGroupStyle.button,
-                  value: _anchorVariant,
-                  onChanged: (PiAnchorVariant v) =>
-                      setState(() => _anchorVariant = v),
-                  options: const <PiRadioOption<PiAnchorVariant>>[
-                    PiRadioOption<PiAnchorVariant>(
-                      value: PiAnchorVariant.line,
-                      label: 'Line',
-                    ),
-                    PiRadioOption<PiAnchorVariant>(
-                      value: PiAnchorVariant.pill,
-                      label: 'Pill',
-                    ),
-                    PiRadioOption<PiAnchorVariant>(
-                      value: PiAnchorVariant.dot,
-                      label: 'Dot',
-                    ),
-                  ],
-                ),
-                body: PiAnchor(
-                  variant: _anchorVariant,
-                  activeId: _activeAnchor,
-                  onSelect: (String id) => setState(() => _activeAnchor = id),
-                  items: const <PiAnchorItem>[
-                    PiAnchorItem(
-                      id: 'getting-started',
-                      title: 'Getting Started',
-                      children: <PiAnchorItem>[
-                        PiAnchorItem(id: 'install', title: 'Installation'),
-                        PiAnchorItem(id: 'theme', title: 'Theme Setup'),
-                      ],
-                    ),
-                    PiAnchorItem(id: 'tokens', title: 'Design Tokens'),
-                    PiAnchorItem(id: 'accessibility', title: 'Accessibility'),
-                  ],
-                ),
+              body: PiMenu(
+                collapsed: _menuCollapsed,
+                selectedId: _selectedMenu,
+                onSelect: (String id) => setState(() => _selectedMenu = id),
+                items: const <PiMenuItem>[
+                  PiMenuItem(
+                    id: 'dashboard',
+                    label: 'Dashboard',
+                    icon: PiIcons.home,
+                  ),
+                  PiMenuItem(
+                    id: 'components',
+                    label: 'Components',
+                    icon: PiIcons.layers,
+                    badge: '34',
+                    children: <PiMenuItem>[
+                      PiMenuItem(id: 'buttons', label: 'Buttons'),
+                      PiMenuItem(id: 'overlays', label: 'Overlays'),
+                    ],
+                  ),
+                  PiMenuItem(
+                    id: 'team',
+                    label: 'Team',
+                    icon: PiIcons.users,
+                  ),
+                ],
               ),
-            ),
-          ],
+            );
+
+            final Widget anchorCard = PiCard(
+              title: 'PiAnchor',
+              extra: PiRadioGroup<PiAnchorVariant>(
+                style: PiRadioGroupStyle.button,
+                value: _anchorVariant,
+                onChanged: (PiAnchorVariant v) =>
+                    setState(() => _anchorVariant = v),
+                options: const <PiRadioOption<PiAnchorVariant>>[
+                  PiRadioOption<PiAnchorVariant>(
+                    value: PiAnchorVariant.line,
+                    label: 'Line',
+                  ),
+                  PiRadioOption<PiAnchorVariant>(
+                    value: PiAnchorVariant.pill,
+                    label: 'Pill',
+                  ),
+                  PiRadioOption<PiAnchorVariant>(
+                    value: PiAnchorVariant.dot,
+                    label: 'Dot',
+                  ),
+                ],
+              ),
+              body: PiAnchor(
+                variant: _anchorVariant,
+                activeId: _activeAnchor,
+                onSelect: (String id) => setState(() => _activeAnchor = id),
+                items: const <PiAnchorItem>[
+                  PiAnchorItem(
+                    id: 'getting-started',
+                    title: 'Getting Started',
+                    children: <PiAnchorItem>[
+                      PiAnchorItem(id: 'install', title: 'Installation'),
+                      PiAnchorItem(id: 'theme', title: 'Theme Setup'),
+                    ],
+                  ),
+                  PiAnchorItem(id: 'tokens', title: 'Design Tokens'),
+                  PiAnchorItem(id: 'accessibility', title: 'Accessibility'),
+                ],
+              ),
+            );
+
+            if (constraints.maxWidth >= 720) {
+              return IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    Expanded(child: menuCard),
+                    const SizedBox(width: PiSpacing.xl),
+                    Expanded(child: anchorCard),
+                  ],
+                ),
+              );
+            }
+
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                menuCard,
+                const SizedBox(height: PiSpacing.xl),
+                anchorCard,
+              ],
+            );
+          },
         ),
       ],
     );

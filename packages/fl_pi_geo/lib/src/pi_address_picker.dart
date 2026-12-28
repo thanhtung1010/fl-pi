@@ -125,9 +125,10 @@ class _PiCascaderState extends State<PiCascader> {
                   _draftPath = List<String>.from(widget.valuePath);
                 }),
         child: AnimatedContainer(
-          duration: PiMotion.fast,
-          height: theme.densityMetrics.controlMd,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
+          duration: theme.motion.fast,
+          curve: theme.motion.easeOut,
+          height: theme.densityMetrics.inputHeight,
+          padding: const EdgeInsets.symmetric(horizontal: PiSpacing.md),
           decoration: BoxDecoration(
             color: widget.disabled ? c.bgDisabled : c.surface,
             borderRadius: BorderRadius.circular(theme.radii.md),
@@ -139,27 +140,42 @@ class _PiCascaderState extends State<PiCascader> {
                       : (_hovered ? c.borderHover : c.borderStrong)),
               width: theme.borders.thin,
             ),
+            boxShadow: _open && !widget.disabled
+                ? <BoxShadow>[
+                    BoxShadow(
+                      color: c.primary.withValues(alpha: 0.22),
+                      spreadRadius: 2,
+                    ),
+                  ]
+                : const <BoxShadow>[],
           ),
           child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: <Widget>[
               PiIcon(PiIcons.mapPin, size: 15, color: c.textMuted),
-              const SizedBox(width: 8),
+              const SizedBox(width: PiSpacing.sm),
               Expanded(
                 child: Text(
                   display.isNotEmpty ? display : widget.placeholder,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
+                  textHeightBehavior: piNormalizedTextHeightBehavior,
                   style: theme.typography.body.copyWith(
                     fontSize: 13.5,
                     color: display.isNotEmpty ? c.text : c.textMuted,
                   ),
                 ),
               ),
-              const SizedBox(width: 6),
-              PiIcon(
-                PiIcons.chevronDown,
-                size: 15,
-                color: c.textMuted,
+              const SizedBox(width: PiSpacing.sm),
+              AnimatedRotation(
+                duration: theme.motion.fast,
+                curve: theme.motion.easeOut,
+                turns: _open ? 0.5 : 0.0,
+                child: PiIcon(
+                  PiIcons.chevronDown,
+                  size: 15,
+                  color: c.textMuted,
+                ),
               ),
             ],
           ),
@@ -259,7 +275,9 @@ class _PiCascaderState extends State<PiCascader> {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: option.disabled ? null : onTap,
-        child: Container(
+        child: AnimatedContainer(
+          duration: theme.motion.fast,
+          curve: theme.motion.easeOut,
           height: 32,
           padding: const EdgeInsets.symmetric(horizontal: 10),
           decoration: BoxDecoration(
@@ -267,12 +285,14 @@ class _PiCascaderState extends State<PiCascader> {
             borderRadius: BorderRadius.circular(theme.radii.sm),
           ),
           child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: <Widget>[
               Expanded(
                 child: Text(
                   option.label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
+                  textHeightBehavior: piNormalizedTextHeightBehavior,
                   style: theme.typography.body.copyWith(
                     fontSize: 13,
                     fontWeight: selected ? FontWeight.w600 : FontWeight.w400,

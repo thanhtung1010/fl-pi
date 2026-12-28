@@ -95,10 +95,10 @@ class _PiMenuState extends State<PiMenu> {
     final PiColorPalette c = theme.colors;
 
     return AnimatedContainer(
-      duration: PiMotion.slow,
-      curve: PiMotion.standardCurve,
+      duration: theme.motion.slow,
+      curve: theme.motion.easeOut,
       width: widget.collapsed ? widget.collapsedWidth : widget.expandedWidth,
-      padding: EdgeInsets.all(widget.collapsed ? 6 : 10),
+      padding: EdgeInsets.all(widget.collapsed ? 6 : 8),
       decoration: BoxDecoration(
         color: c.bgSubtle,
         borderRadius: BorderRadius.circular(theme.radii.xl),
@@ -167,12 +167,13 @@ class _PiMenuState extends State<PiMenu> {
                     }
                   },
             child: AnimatedContainer(
-              duration: PiMotion.fast,
+              duration: theme.motion.fast,
+              curve: theme.motion.easeOut,
               height: height,
-              margin: const EdgeInsets.symmetric(vertical: 1.5),
+              margin: const EdgeInsets.symmetric(vertical: 2),
               padding: EdgeInsets.only(
-                left: widget.collapsed ? 0 : (depth == 0 ? 10 : 28),
-                right: widget.collapsed ? 0 : 10,
+                left: widget.collapsed ? 0 : (depth == 0 ? 12 : 28),
+                right: widget.collapsed ? 0 : 12,
               ),
               decoration: BoxDecoration(
                 color: bg,
@@ -184,8 +185,8 @@ class _PiMenuState extends State<PiMenu> {
                   if (isSelected)
                     Positioned(
                       left: widget.collapsed ? 2 : 0,
-                      top: 7,
-                      bottom: 7,
+                      top: 8,
+                      bottom: 8,
                       child: Container(
                         width: 3,
                         decoration: BoxDecoration(
@@ -198,23 +199,25 @@ class _PiMenuState extends State<PiMenu> {
                     mainAxisAlignment: widget.collapsed
                         ? MainAxisAlignment.center
                         : MainAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: <Widget>[
                       if (item.icon != null)
                         Padding(
                           padding: EdgeInsets.only(
-                            left: widget.collapsed ? 0 : 4,
-                            right: widget.collapsed ? 0 : 10,
+                            left: widget.collapsed ? 0 : PiSpacing.xs,
+                            right: widget.collapsed ? 0 : PiSpacing.sm,
                           ),
                           child: PiIcon(item.icon!, size: 16, color: fg),
                         )
                       else if (!widget.collapsed && depth > 0)
-                        const SizedBox(width: 4),
+                        const SizedBox(width: PiSpacing.xs),
                       if (!widget.collapsed) ...<Widget>[
                         Expanded(
                           child: Text(
                             item.label,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
+                            textHeightBehavior: piNormalizedTextHeightBehavior,
                             style: theme.typography.body.copyWith(
                               fontSize: depth == 0 ? 13 : 12.5,
                               fontWeight: isSelected
@@ -225,7 +228,7 @@ class _PiMenuState extends State<PiMenu> {
                           ),
                         ),
                         if (item.badge != null) ...<Widget>[
-                          const SizedBox(width: 6),
+                          const SizedBox(width: PiSpacing.sm),
                           DecoratedBox(
                             decoration: BoxDecoration(
                               color: isSelected ? c.primary : c.bgMuted,
@@ -236,12 +239,15 @@ class _PiMenuState extends State<PiMenu> {
                             child: Padding(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 6,
-                                vertical: 1,
+                                vertical: 2,
                               ),
                               child: Text(
                                 item.badge!,
+                                textHeightBehavior:
+                                    piNormalizedTextHeightBehavior,
                                 style: theme.typography.caption.copyWith(
                                   fontSize: 10.5,
+                                  height: 1.0,
                                   fontWeight: FontWeight.w600,
                                   color: isSelected
                                       ? c.primaryFg
@@ -252,12 +258,13 @@ class _PiMenuState extends State<PiMenu> {
                           ),
                         ],
                         if (item.hasChildren) ...<Widget>[
-                          const SizedBox(width: 4),
+                          const SizedBox(width: PiSpacing.xs),
                           AnimatedRotation(
-                            duration: PiMotion.fast,
-                            turns: isExpanded ? 0.25 : 0,
+                            duration: theme.motion.normal,
+                            curve: theme.motion.easeOut,
+                            turns: isExpanded ? 0.5 : 0.0,
                             child: PiIcon(
-                              PiIcons.chevronRight,
+                              PiIcons.chevronDown,
                               size: 14,
                               color: c.textMuted,
                             ),
@@ -273,8 +280,8 @@ class _PiMenuState extends State<PiMenu> {
         ),
         if (item.hasChildren && !widget.collapsed)
           AnimatedSize(
-            duration: PiMotion.normal,
-            curve: PiMotion.standardCurve,
+            duration: theme.motion.normal,
+            curve: theme.motion.easeOut,
             alignment: Alignment.topCenter,
             child: isExpanded
                 ? Column(

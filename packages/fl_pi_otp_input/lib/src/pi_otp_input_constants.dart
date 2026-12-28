@@ -23,6 +23,7 @@ abstract final class PiOtpInputConstants {
   static const int minLength = 1;
   static const int maxLength = 12;
   static const int defaultLength = 6;
+  static const Duration caretBlinkDuration = Duration(milliseconds: 560);
 }
 
 /// Strips non-digit characters for [PiOtpInputType.numeric].

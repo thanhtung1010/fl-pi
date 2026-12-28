@@ -81,12 +81,15 @@ class _PiSwitchState extends State<PiSwitch> {
     final Color borderColor =
         widget.checked ? trackColor : (widget.disabled ? c.border : c.borderStrong);
 
+    final PiMotionTokens motion = theme.motion;
+
     final Widget track = AnimatedOpacity(
-      duration: PiMotion.fast,
+      duration: motion.fast,
+      curve: motion.easeOut,
       opacity: widget.loading ? 0.8 : 1,
       child: AnimatedContainer(
-        duration: PiMotion.normal,
-        curve: PiMotion.standardCurve,
+        duration: motion.normal,
+        curve: motion.easeInOut,
         width: width,
         height: height,
         padding: const EdgeInsets.all(2),
@@ -113,7 +116,9 @@ class _PiSwitchState extends State<PiSwitch> {
               Positioned.fill(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 6),
-                  child: Align(
+                  child: AnimatedAlign(
+                    duration: motion.normal,
+                    curve: motion.easeOut,
                     alignment: widget.checked
                         ? Alignment.centerLeft
                         : Alignment.centerRight,
@@ -121,8 +126,10 @@ class _PiSwitchState extends State<PiSwitch> {
                       widget.checked
                           ? (widget.checkedLabel ?? '')
                           : (widget.uncheckedLabel ?? ''),
+                      textHeightBehavior: piNormalizedTextHeightBehavior,
                       style: theme.typography.caption.copyWith(
                         fontSize: 9.5,
+                        height: 1.0,
                         fontWeight: FontWeight.w700,
                         color: widget.checked ? c.primaryFg : c.textSecondary,
                       ),
@@ -131,8 +138,8 @@ class _PiSwitchState extends State<PiSwitch> {
                 ),
               ),
             AnimatedAlign(
-              duration: PiMotion.normal,
-              curve: PiMotion.standardCurve,
+              duration: motion.normal,
+              curve: motion.easeInOut,
               alignment:
                   widget.checked ? Alignment.centerRight : Alignment.centerLeft,
               child: Container(
@@ -188,7 +195,7 @@ class _PiSwitchState extends State<PiSwitch> {
             children: <Widget>[
               track,
               if (widget.label != null || widget.description != null) ...<Widget>[
-                const SizedBox(width: 10),
+                const SizedBox(width: PiSpacing.sm),
                 Flexible(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
@@ -197,6 +204,7 @@ class _PiSwitchState extends State<PiSwitch> {
                       if (widget.label != null)
                         Text(
                           widget.label!,
+                          textHeightBehavior: piNormalizedTextHeightBehavior,
                           style: theme.typography.body.copyWith(
                             fontSize: 14,
                             fontWeight: FontWeight.w500,
@@ -206,6 +214,7 @@ class _PiSwitchState extends State<PiSwitch> {
                       if (widget.description != null)
                         Text(
                           widget.description!,
+                          textHeightBehavior: piNormalizedTextHeightBehavior,
                           style: theme.typography.caption.copyWith(
                             color: widget.disabled ? c.textDisabled : c.textMuted,
                           ),

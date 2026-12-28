@@ -171,11 +171,11 @@ class _PiInputState extends State<PiInput> {
 
     final double height = switch (widget.size) {
       PiInputSize.sm => theme.densityMetrics.controlSm,
-      PiInputSize.md => theme.densityMetrics.controlMd,
+      PiInputSize.md => theme.densityMetrics.inputHeight,
       PiInputSize.lg => theme.densityMetrics.controlLg,
     };
 
-    final double hPad = widget.size == PiInputSize.sm ? 10 : 12;
+    final double hPad = widget.size == PiInputSize.sm ? PiSpacing.sm : PiSpacing.md;
 
     final Color statusColor = switch (effectiveStatus) {
       PiInputStatus.error => c.error,
@@ -245,6 +245,7 @@ class _PiInputState extends State<PiInput> {
 
     final TextStyle textStyle = theme.typography.body.copyWith(
       fontSize: widget.size == PiInputSize.sm ? 13 : 14,
+      height: 1.25,
       color: widget.disabled ? c.textDisabled : c.text,
     );
 
@@ -255,6 +256,7 @@ class _PiInputState extends State<PiInput> {
         if (widget.label != null && widget.label!.isNotEmpty) ...<Widget>[
           Text(
             widget.label!,
+            textHeightBehavior: piNormalizedTextHeightBehavior,
             style: theme.typography.caption.copyWith(
               fontSize: 13,
               fontWeight: FontWeight.w600,
@@ -273,7 +275,8 @@ class _PiInputState extends State<PiInput> {
             behavior: HitTestBehavior.opaque,
             onTap: widget.disabled ? null : () => _focusNode.requestFocus(),
             child: AnimatedContainer(
-              duration: PiMotion.fast,
+              duration: theme.motion.fast,
+              curve: theme.motion.easeOut,
               height: height,
               padding: EdgeInsets.symmetric(horizontal: hPad),
               decoration: BoxDecoration(
@@ -286,17 +289,18 @@ class _PiInputState extends State<PiInput> {
                 boxShadow: focusRing,
               ),
               child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: <Widget>[
                   if (widget.prefix != null) ...<Widget>[
                     widget.prefix!,
-                    const SizedBox(width: 8),
+                    const SizedBox(width: PiSpacing.sm),
                   ] else if (widget.prefixIcon != null) ...<Widget>[
                     PiIcon(
                       widget.prefixIcon!,
-                      size: 15,
+                      size: 16,
                       color: widget.disabled ? c.textDisabled : c.textMuted,
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: PiSpacing.sm),
                   ],
                   Expanded(
                     child: Stack(
@@ -309,6 +313,7 @@ class _PiInputState extends State<PiInput> {
                               widget.placeholder!,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
+                              textHeightBehavior: piNormalizedTextHeightBehavior,
                               style: textStyle.copyWith(color: c.textMuted),
                             ),
                           ),
@@ -332,7 +337,7 @@ class _PiInputState extends State<PiInput> {
                     ),
                   ),
                   if (showClearButton) ...<Widget>[
-                    const SizedBox(width: 6),
+                    const SizedBox(width: PiSpacing.xs),
                     MouseRegion(
                       cursor: SystemMouseCursors.click,
                       child: GestureDetector(
@@ -347,7 +352,7 @@ class _PiInputState extends State<PiInput> {
                     ),
                   ],
                   if (showPasswordToggle) ...<Widget>[
-                    const SizedBox(width: 6),
+                    const SizedBox(width: PiSpacing.xs),
                     MouseRegion(
                       cursor: SystemMouseCursors.click,
                       child: GestureDetector(
@@ -363,11 +368,12 @@ class _PiInputState extends State<PiInput> {
                     ),
                   ],
                   if (widget.showCount) ...<Widget>[
-                    const SizedBox(width: 8),
+                    const SizedBox(width: PiSpacing.sm),
                     Text(
                       widget.maxLength != null
                           ? '${_controller.text.length}/${widget.maxLength}'
                           : '${_controller.text.length}',
+                      textHeightBehavior: piNormalizedTextHeightBehavior,
                       style: theme.typography.caption.copyWith(
                         fontSize: 11,
                         color: c.textMuted,
@@ -375,13 +381,13 @@ class _PiInputState extends State<PiInput> {
                     ),
                   ],
                   if (widget.suffix != null) ...<Widget>[
-                    const SizedBox(width: 8),
+                    const SizedBox(width: PiSpacing.sm),
                     widget.suffix!,
                   ] else if (widget.suffixIcon != null) ...<Widget>[
-                    const SizedBox(width: 8),
+                    const SizedBox(width: PiSpacing.sm),
                     PiIcon(
                       widget.suffixIcon!,
-                      size: 15,
+                      size: 16,
                       color: widget.disabled ? c.textDisabled : c.textMuted,
                     ),
                   ],
@@ -397,6 +403,7 @@ class _PiInputState extends State<PiInput> {
             widget.errorText != null && widget.errorText!.isNotEmpty
                 ? widget.errorText!
                 : widget.hintText!,
+            textHeightBehavior: piNormalizedTextHeightBehavior,
             style: theme.typography.caption.copyWith(
               color: effectiveStatus == PiInputStatus.error
                   ? c.errorText
