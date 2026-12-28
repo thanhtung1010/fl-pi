@@ -3,7 +3,7 @@ name: Deploy Docs to Cloudflare
 on:
   push:
     branches:
-      - main
+      - master
   workflow_dispatch:
 
 concurrency:

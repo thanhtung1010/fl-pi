@@ -1,7 +1,7 @@
 name: fl_pi_data_entry
 description: Data entry controls for the fl-pi Flutter design system (PiInput, PiTextarea, PiInputNumber, PiSelect, PiCheckbox, PiRadio, PiSwitch, PiSlider).
 version: 0.1.0
-repository: https://github.com/trinhthanhtung1010/fl-pi
+repository: https://github.com/thanhtung1010/fl-pi
 resolution: workspace
 
 environment:
