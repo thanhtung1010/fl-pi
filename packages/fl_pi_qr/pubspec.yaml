@@ -1,14 +1,13 @@
 name: fl_pi_qr
 description: Pure-Flutter QR code matrix generator and CustomPainter renderer for the fl-pi Flutter design system.
 version: 0.1.0
-publisher: tfe.id.vn
 homepage: https://fl-pi.tfe.id.vn
 repository: https://github.com/thanhtung1010/fl-pi
 resolution: workspace
 
 environment:
   sdk: ^3.14.0
-  flutter: ^3.50.0
+  flutter: ">=3.50.0"
 
 dependencies:
   fl_pi_base: ^0.1.0
