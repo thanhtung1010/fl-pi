@@ -4,7 +4,7 @@
   "start_url": ".",
   "display": "standalone",
   "background_color": "#F8F9FA",
-  "theme_color": "#6366F1",
+  "theme_color": "#6622CC",
   "description": "Platform-independent Flutter Design System with Modern & Pixel presets, 4px density grid, and 10 modular packages.",
   "orientation": "portrait-primary",
   "prefer_related_applications": false,

@@ -45,6 +45,157 @@
   <link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
   <link rel="manifest" href="manifest.json">
 
+  <style>
+    :root {
+      color-scheme: light dark;
+      --pi-bg-light: #F8F9FA;
+      --pi-bg-dark: #09090B;
+      --pi-surface-light: #FFFFFF;
+      --pi-surface-dark: #141418;
+      --pi-text-light: #131A22;
+      --pi-text-dark: #F8F9FA;
+      --pi-text-secondary-light: #4B5563;
+      --pi-text-secondary-dark: #D1D5DB;
+      --pi-text-muted-light: #6B7280;
+      --pi-text-muted-dark: #9CA3AF;
+      --pi-primary-light: #6622CC;
+      --pi-primary-dark: #7C3AED;
+      --pi-border-light: #E5E7EB;
+      --pi-border-dark: #27272A;
+      --pi-track-light: #E5E7EB;
+      --pi-track-dark: #22222A;
+
+      --pi-bg: var(--pi-bg-light);
+      --pi-surface: var(--pi-surface-light);
+      --pi-text: var(--pi-text-light);
+      --pi-text-secondary: var(--pi-text-secondary-light);
+      --pi-text-muted: var(--pi-text-muted-light);
+      --pi-primary: var(--pi-primary-light);
+      --pi-border: var(--pi-border-light);
+      --pi-track: var(--pi-track-light);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --pi-bg: var(--pi-bg-dark);
+        --pi-surface: var(--pi-surface-dark);
+        --pi-text: var(--pi-text-dark);
+        --pi-text-secondary: var(--pi-text-secondary-dark);
+        --pi-text-muted: var(--pi-text-muted-dark);
+        --pi-primary: var(--pi-primary-dark);
+        --pi-border: var(--pi-border-dark);
+        --pi-track: var(--pi-track-dark);
+      }
+    }
+
+    @supports (color: light-dark(white, black)) {
+      :root {
+        --pi-bg: light-dark(var(--pi-bg-light), var(--pi-bg-dark));
+        --pi-surface: light-dark(var(--pi-surface-light), var(--pi-surface-dark));
+        --pi-text: light-dark(var(--pi-text-light), var(--pi-text-dark));
+        --pi-text-secondary: light-dark(var(--pi-text-secondary-light), var(--pi-text-secondary-dark));
+        --pi-text-muted: light-dark(var(--pi-text-muted-light), var(--pi-text-muted-dark));
+        --pi-primary: light-dark(var(--pi-primary-light), var(--pi-primary-dark));
+        --pi-border: light-dark(var(--pi-border-light), var(--pi-border-dark));
+        --pi-track: light-dark(var(--pi-track-light), var(--pi-track-dark));
+      }
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background-color: var(--pi-bg);
+      color: var(--pi-text);
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    #fl-pi-boot {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background-color: var(--pi-bg);
+      color: var(--pi-text);
+      pointer-events: none;
+      contain: layout style paint;
+    }
+
+    .fl-pi-boot-card {
+      width: 100%;
+      max-width: 560px;
+      padding: 32px;
+      border-radius: 12px;
+      background-color: var(--pi-surface);
+      border: 1px solid var(--pi-border);
+      box-sizing: border-box;
+    }
+
+    .fl-pi-boot-title {
+      margin: 0 0 12px;
+      font-size: 28px;
+      line-height: 1.28;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--pi-text);
+    }
+
+    .fl-pi-boot-subtitle {
+      margin: 0 0 24px;
+      font-size: 15px;
+      line-height: 1.55;
+      color: var(--pi-text-secondary);
+    }
+
+    .fl-pi-boot-loader {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 13px;
+      line-height: 1.4;
+      color: var(--pi-text-muted);
+    }
+
+    .fl-pi-boot-bar {
+      position: relative;
+      flex: 1;
+      height: 4px;
+      border-radius: 9999px;
+      background-color: var(--pi-track);
+      overflow: hidden;
+    }
+
+    .fl-pi-boot-bar::after {
+      content: "";
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 36%;
+      border-radius: 9999px;
+      background-color: var(--pi-primary);
+      animation: fl-pi-boot-slide 1.2s ease-in-out infinite;
+    }
+
+    @keyframes fl-pi-boot-slide {
+      0% {
+        transform: translateX(-100%);
+      }
+      100% {
+        transform: translateX(300%);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .fl-pi-boot-bar::after {
+        animation: none;
+        width: 48%;
+      }
+    }
+  </style>
+
   <!-- Structured Data (JSON-LD) -->
   <script type="application/ld+json">
     {
@@ -76,7 +227,20 @@
   </script>
 </head>
 <body>
+  <div id="fl-pi-boot" role="status" aria-live="polite" aria-label="Loading fl-pi documentation">
+    <div class="fl-pi-boot-card">
+      <h1 class="fl-pi-boot-title">fl-pi — Platform-Independent Flutter Design System</h1>
+      <p class="fl-pi-boot-subtitle">
+        10 modular Flutter widget packages built directly on package:flutter/widgets.dart with Modern &amp; Pixel presets, a strict 4px density grid, and Vietnamese geo pickers.
+      </p>
+      <div class="fl-pi-boot-loader">
+        <span class="fl-pi-boot-bar" aria-hidden="true"></span>
+        <span>Loading interactive docs&hellip;</span>
+      </div>
+    </div>
+  </div>
   <noscript>
+    <style>#fl-pi-boot { display: none !important; }</style>
     <main style="max-width:880px;margin:2rem auto;padding:0 1.25rem;font-family:system-ui,-apple-system,sans-serif;line-height:1.6;color:#131A22;">
       <header>
         <h1>fl-pi — Platform-Independent Flutter Design System</h1>
@@ -119,6 +283,20 @@
       <p>Enable JavaScript to launch the interactive Flutter Web documentation playground.</p>
     </main>
   </noscript>
+  <script>
+    (function () {
+      var removed = false;
+      function removeBootShell() {
+        if (removed) return;
+        removed = true;
+        var el = document.getElementById('fl-pi-boot');
+        if (el && el.parentNode) {
+          el.parentNode.removeChild(el);
+        }
+      }
+      window.addEventListener('flutter-first-frame', removeBootShell, { once: true });
+    })();
+  </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>
