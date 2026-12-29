@@ -3,6 +3,12 @@ description: Dual-list searchable item transfer control for the fl-pi Flutter de
 version: 0.1.1
 homepage: https://fl-pi.tfe.id.vn
 repository: https://github.com/thanhtung1010/fl-pi
+topics:
+  - transfer
+  - list
+  - selection
+  - ui
+  - widgets
 resolution: workspace
 
 environment:

@@ -3,6 +3,12 @@ description: Umbrella package re-exporting fl_pi_base, all 5 core category packa
 version: 0.1.1
 homepage: https://fl-pi.tfe.id.vn
 repository: https://github.com/thanhtung1010/fl-pi
+topics:
+  - design-system
+  - ui
+  - widgets
+  - theme
+  - flutter
 resolution: workspace
 
 environment:

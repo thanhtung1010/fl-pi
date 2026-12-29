@@ -3,6 +3,12 @@ description: Core design tokens, theme engine, and UI primitives for the fl-pi F
 version: 0.1.1
 homepage: https://fl-pi.tfe.id.vn
 repository: https://github.com/thanhtung1010/fl-pi
+topics:
+  - design-system
+  - theme
+  - ui
+  - widgets
+  - icons
 resolution: workspace
 
 environment:

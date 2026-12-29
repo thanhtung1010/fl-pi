@@ -3,6 +3,12 @@ description: Navigation widgets for the fl-pi Flutter design system (PiTabs, PiB
 version: 0.1.1
 homepage: https://fl-pi.tfe.id.vn
 repository: https://github.com/thanhtung1010/fl-pi
+topics:
+  - navigation
+  - menu
+  - tabs
+  - ui
+  - widgets
 resolution: workspace
 
 environment:

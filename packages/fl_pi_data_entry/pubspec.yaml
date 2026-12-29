@@ -3,6 +3,12 @@ description: Data entry controls for the fl-pi Flutter design system (PiInput, P
 version: 0.1.1
 homepage: https://fl-pi.tfe.id.vn
 repository: https://github.com/thanhtung1010/fl-pi
+topics:
+  - forms
+  - input
+  - editor
+  - otp
+  - widgets
 resolution: workspace
 
 environment:

@@ -3,6 +3,12 @@ description: Feedback widgets for the fl-pi Flutter design system (PiAlert, PiTo
 version: 0.1.1
 homepage: https://fl-pi.tfe.id.vn
 repository: https://github.com/thanhtung1010/fl-pi
+topics:
+  - dialog
+  - toast
+  - drawer
+  - alert
+  - widgets
 resolution: workspace
 
 environment:

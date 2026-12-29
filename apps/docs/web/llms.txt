@@ -1,0 +1,90 @@
+# fl-pi
+
+> Platform-independent Flutter Design System consisting of 10 modular `pub.dev` packages built directly on `package:flutter/widgets.dart` (zero Material/Cupertino lock-in), featuring Light & Dark modes, **Modern** and **Pixel** visual presets, a strict `4px` density grid (`compact` 3.5px, `standard` 4.0px, `comfortable` 4.5px), and Vietnamese post-2025 2-tier & legacy 3-tier geographic pickers.
+
+Install the umbrella package (`flutter pub add fl_pi`) or pick only the modular packages you need (`fl_pi_base`, `fl_pi_navigation`, `fl_pi_data_entry`, `fl_pi_data_display`, `fl_pi_feedback`, `fl_pi_geo`, `fl_pi_command`, `fl_pi_transfer`, `fl_pi_tour`). Wrap your app in `PiThemeScope(theme: PiTheme.light(preset: PiPreset.modern, density: PiDensity.standard), child: ...)` and read tokens via `context.piTheme`. Do NOT import `package:flutter/material.dart` for `fl-pi` widgets, and do NOT import removed (`fl_pi_calculator`, `fl_pi_calendar`) or deprecated standalone packages (`fl_pi_qr`, `fl_pi_editor`, `fl_pi_otp_input`, `fl_pi_rate`, `fl_pi_watermark`, `fl_pi_schedule`).
+
+- Full LLM Widget API Reference: [llms-full.txt](https://fl-pi.tfe.id.vn/llms-full.txt)
+- Agentic Resource Discovery (ARD): [ard.json](https://fl-pi.tfe.id.vn/.well-known/ard.json)
+- AI Agent Skill (`npx skills add thanhtung1010/fl-pi-skills`): [fl-pi-skills](https://github.com/thanhtung1010/fl-pi-skills)
+- Source Repository: [github.com/thanhtung1010/fl-pi](https://github.com/thanhtung1010/fl-pi)
+
+## Docs
+
+- [Overview](https://fl-pi.tfe.id.vn/docs/overview): Architecture overview, 10 modular packages, `WidgetsApp` independence, Modern/Pixel presets, and 4px density grid (`fl_pi`).
+- [Getting Started](https://fl-pi.tfe.id.vn/docs/getting-started): Installation via `pubspec.yaml`, package matrix, `PiThemeScope` bootstrap, and first widgets (`fl_pi`).
+- [Theme & Density](https://fl-pi.tfe.id.vn/docs/theme): `PiTheme`, `PiThemeScope`, `PiPreset.modern` vs `PiPreset.pixel`, `PiDensity` (`compact`, `standard`, `comfortable`), and `PiColorPalette` tokens (`fl_pi_base`).
+- [Localization (i18n)](https://fl-pi.tfe.id.vn/docs/i18n): EN/VI `PiCurrencyInput` presets and `PiGeoLocale` Vietnamese administrative labels (`fl_pi_geo`).
+- [Changelog](https://fl-pi.tfe.id.vn/docs/changelog): Release history across all 10 `fl-pi` packages (`v0.1.1`).
+
+## General & Layout (`fl_pi_base`, `fl_pi_navigation`)
+
+- [Button](https://fl-pi.tfe.id.vn/widgets/button): `PiButton` with 7 variants, 3 density-scaled sizes, shapes, icons, loading spinner, and keyboard activation (`fl_pi_base`).
+- [Icon](https://fl-pi.tfe.id.vn/widgets/icon): `PiIcon` and `PiIcons` pure-Flutter cached SVG `CustomPainter` vector glyphs (`fl_pi_base`).
+- [Typography](https://fl-pi.tfe.id.vn/widgets/typography): `PiText` 4px-grid ramp (`h1`–`h5`, `s1`–`s3`, `b1`–`b3`, `c1`–`c2`, `code`) with preset font switching (`fl_pi_base`).
+- [Float Button](https://fl-pi.tfe.id.vn/widgets/float-button): `PiFloatButton` and expandable `PiFloatButtonGroup` speed-dial (`fl_pi_navigation`).
+- [Divider](https://fl-pi.tfe.id.vn/widgets/divider): `PiDivider` horizontal/vertical solid, dashed, or dotted separators (`fl_pi_base`).
+- [Flex](https://fl-pi.tfe.id.vn/widgets/flex): `PiFlex` 4px-grid row/column layout container with density gaps (`fl_pi_base`).
+- [Grid](https://fl-pi.tfe.id.vn/widgets/grid): `PiGrid` responsive multi-column breakpoint grid (`fl_pi_base`).
+- [Space](https://fl-pi.tfe.id.vn/widgets/space): `PiSpace` spacing wrapper with optional split dividers and `PiSpaceCompact` joined groups (`fl_pi_base`).
+- [Card](https://fl-pi.tfe.id.vn/widgets/card): `PiCard` surface container with cover, header, extra, body, and footer slots (`fl_pi_base`).
+
+## Navigation (`fl_pi_navigation`)
+
+- [Tabs](https://fl-pi.tfe.id.vn/widgets/tabs): `PiTabs` horizontal/vertical underline and pill tabs with keyboard arrow navigation.
+- [Breadcrumb](https://fl-pi.tfe.id.vn/widgets/breadcrumb): `PiBreadcrumb` hierarchical trail with icons and `maxItems` overflow collapsing.
+- [Dropdown](https://fl-pi.tfe.id.vn/widgets/dropdown): `PiDropdown` anchored action menu with shortcuts, dividers, and danger actions.
+- [Menu](https://fl-pi.tfe.id.vn/widgets/menu): `PiMenu` collapsible sidebar tree navigation with groups, dividers, badges, and icon-rail mode.
+- [Page Header](https://fl-pi.tfe.id.vn/widgets/page-header): `PiPageHeader` title bar with back button, breadcrumbs, tags, actions, and footer.
+- [Anchor](https://fl-pi.tfe.id.vn/widgets/anchor): `PiAnchor` in-page section outline in `line`, `pill`, or `dot` variants.
+
+## Data Entry (`fl_pi_data_entry`)
+
+- [Input](https://fl-pi.tfe.id.vn/widgets/input): `PiInput` pure-Flutter `EditableText` field with variants, password toggle, clear button, and validation rings.
+- [Textarea](https://fl-pi.tfe.id.vn/widgets/textarea): `PiTextarea` multi-line field with auto-resize and character count.
+- [Input Number](https://fl-pi.tfe.id.vn/widgets/input-number): `PiInputNumber` numeric stepper with stacked/split controls and clamping.
+- [Currency Input](https://fl-pi.tfe.id.vn/widgets/currency-input): `PiCurrencyInput` & `PiCurrencyFormatter` supporting VND, USD, EUR, JPY, KRW.
+- [Select](https://fl-pi.tfe.id.vn/widgets/select): `PiSelect` searchable single/multi-select dropdown with option groups and tag chips.
+- [Checkbox](https://fl-pi.tfe.id.vn/widgets/checkbox): `PiCheckbox` and `PiCheckboxGroup` with indeterminate tri-state.
+- [Radio](https://fl-pi.tfe.id.vn/widgets/radio): `PiRadio` and `PiRadioGroup` in standard or segmented button styles.
+- [Switch](https://fl-pi.tfe.id.vn/widgets/switch): `PiSwitch` animated binary toggle with labels and loading state.
+- [Slider](https://fl-pi.tfe.id.vn/widgets/slider): `PiSlider` single-thumb and dual-thumb range slider with step marks.
+- [Editor](https://fl-pi.tfe.id.vn/widgets/editor): `PiEditor` rich formatting editor with toolbar, safe `http`/`https` links, and HTML/block output.
+- [OTP Input](https://fl-pi.tfe.id.vn/widgets/otp-input): `PiOtpInput` multi-box PIN/OTP verification input with full-code paste splitting and masking.
+- [Rate](https://fl-pi.tfe.id.vn/widgets/rate): `PiRate` star/icon rating control with half-star precision and keyboard arrows.
+
+## Data Display (`fl_pi_data_display`, `fl_pi_base`)
+
+- [Avatar](https://fl-pi.tfe.id.vn/widgets/avatar): `PiAvatar` and `PiAvatarGroup` with initials, images, icons, and presence dots (`fl_pi_data_display`).
+- [Badge](https://fl-pi.tfe.id.vn/widgets/badge): `PiBadge` semantic pills, `99+` counters, and corner notification dots (`fl_pi_base`).
+- [Tag](https://fl-pi.tfe.id.vn/widgets/tag): `PiTag` semantic, closable, and checkable filter chips (`fl_pi_data_display`).
+- [Tooltip](https://fl-pi.tfe.id.vn/widgets/tooltip): `PiTooltip` hover/focus tooltip with directional pointer arrow (`fl_pi_data_display`).
+- [Popover](https://fl-pi.tfe.id.vn/widgets/popover): `PiPopover` floating surface card with title, body, footer, and Escape dismissal (`fl_pi_data_display`).
+- [Collapse](https://fl-pi.tfe.id.vn/widgets/collapse): `PiCollapse` animated accordion and multi-expand panels (`fl_pi_data_display`).
+- [Timeline](https://fl-pi.tfe.id.vn/widgets/timeline): `PiTimeline` chronological event feed with semantic tones and statuses (`fl_pi_data_display`).
+- [Table](https://fl-pi.tfe.id.vn/widgets/table): `PiTable<T>` sortable, paginated data table with loading skeletons and empty state (`fl_pi_data_display`).
+- [Empty](https://fl-pi.tfe.id.vn/widgets/empty): `PiEmpty` zero-data placeholder with recovery action slot (`fl_pi_data_display`).
+- [QR Code](https://fl-pi.tfe.id.vn/widgets/qr-code): `PiQr` pure-Flutter ISO/IEC 18004 QR renderer with Modern rounded & Pixel square modules (`fl_pi_data_display`).
+- [Schedule](https://fl-pi.tfe.id.vn/widgets/schedule): `PiSchedule` Day/Week/Month/Agenda event grid with column packing and live time line (`fl_pi_data_display`).
+- [Watermark](https://fl-pi.tfe.id.vn/widgets/watermark): `PiWatermark` click-through diagonal repeating `CustomPainter` watermark overlay (`fl_pi_data_display`).
+
+## Feedback (`fl_pi_feedback`, `fl_pi_base`)
+
+- [Alert](https://fl-pi.tfe.id.vn/widgets/alert): `PiAlert` inline feedback banner in info, success, warning, and danger tones (`fl_pi_feedback`).
+- [Toast](https://fl-pi.tfe.id.vn/widgets/toast): `PiToast` & `PiNotification` imperative overlay queue with pause-on-hover (`fl_pi_feedback`).
+- [Dialog](https://fl-pi.tfe.id.vn/widgets/dialog): `PiModal`/`PiDialog`, `showPiDialog`, and `showPiConfirmDialog` (`fl_pi_feedback`).
+- [Drawer](https://fl-pi.tfe.id.vn/widgets/drawer): `PiDrawer` & `showPiDrawer` multi-edge slide-in panels (`fl_pi_feedback`).
+- [Progress](https://fl-pi.tfe.id.vn/widgets/progress): `PiProgress` linear and circular progress indicators (`fl_pi_feedback`).
+- [Popconfirm](https://fl-pi.tfe.id.vn/widgets/popconfirm): `PiPopconfirm` anchored inline confirmation popover (`fl_pi_feedback`).
+- [Skeleton](https://fl-pi.tfe.id.vn/widgets/skeleton): `PiSkeleton` shimmer placeholders and `PiSpinner` loading indicator (`fl_pi_base`).
+
+## Geo (`fl_pi_geo`)
+
+- [Address Picker (VN)](https://fl-pi.tfe.id.vn/widgets/address-picker): `PiAddressPicker` post-2025 Vietnam 2-tier picker, `PiVnAddressConverter` 3-tier → 2-tier converter, and `PiCascader`.
+- [Geo Picker](https://fl-pi.tfe.id.vn/widgets/geo-picker): `PiGeoPicker` interactive Vietnam WGS-84 coordinate selector with city presets.
+
+## Standalone Packages (`fl_pi_command`, `fl_pi_transfer`, `fl_pi_tour`)
+
+- [Command](https://fl-pi.tfe.id.vn/widgets/command): `PiCommandPalette`, `PiCommandShortcut`, and `showPiCommandPalette` (`Cmd+K` / `Ctrl+K`) (`fl_pi_command`).
+- [Transfer](https://fl-pi.tfe.id.vn/widgets/transfer): `PiTransfer` searchable dual-list shuttle widget (`fl_pi_transfer`).
+- [Tour](https://fl-pi.tfe.id.vn/widgets/tour): `PiTour` & `PiTourStep` spotlight cutout onboarding walkthrough (`fl_pi_tour`).

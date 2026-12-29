@@ -3,6 +3,12 @@ description: Guided onboarding spotlight tour with CustomPainter cutout mask for
 version: 0.1.1
 homepage: https://fl-pi.tfe.id.vn
 repository: https://github.com/thanhtung1010/fl-pi
+topics:
+  - onboarding
+  - tour
+  - spotlight
+  - tooltip
+  - widgets
 resolution: workspace
 
 environment:

@@ -3,6 +3,12 @@ description: Geographic & Vietnamese administrative address widgets for the fl-p
 version: 0.1.1
 homepage: https://fl-pi.tfe.id.vn
 repository: https://github.com/thanhtung1010/fl-pi
+topics:
+  - vietnam
+  - address
+  - geo
+  - cascader
+  - widgets
 resolution: workspace
 
 environment:

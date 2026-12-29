@@ -43,7 +43,11 @@ jobs:
 
       - name: Build release Flutter Web bundle
         working-directory: apps/docs
-        run: flutter build web --release
+        run: |
+          flutter build web --release
+          mkdir -p build/web/.well-known
+          cp -f web/.well-known/ard.json web/.well-known/ai-catalog.json build/web/.well-known/
+          cp -f web/_headers web/llms.txt web/llms-full.txt web/robots.txt web/sitemap.xml build/web/
 
       - name: Deploy to Cloudflare (fl-pi.tfe.id.vn)
         uses: cloudflare/wrangler-action@v3

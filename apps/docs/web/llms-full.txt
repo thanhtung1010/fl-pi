@@ -1,0 +1,381 @@
+# fl-pi — Complete Flutter Design System & Widget API Reference
+
+> Platform-independent Flutter Design System consisting of **10 modular `pub.dev` packages** (`v0.1.1`) built directly on `package:flutter/widgets.dart` with zero Material/Cupertino widget lock-in, Light & Dark modes, **Modern** and **Pixel** presets, a strict `4px` density grid, and Vietnamese administrative geographic pickers.
+>
+> Website: https://fl-pi.tfe.id.vn
+> Source: https://github.com/thanhtung1010/fl-pi
+> Agent Skill: https://github.com/thanhtung1010/fl-pi-skills (`npx skills add thanhtung1010/fl-pi-skills`)
+> ARD Catalog: https://fl-pi.tfe.id.vn/.well-known/ard.json
+
+---
+
+## Core Architecture & Guardrails
+
+1. **Zero Material/Cupertino Widget Lock-In:** Every `fl-pi` widget renders directly on `package:flutter/widgets.dart`. Do not import `package:flutter/material.dart` for `fl-pi` widgets (`PiTheme` extends `ThemeExtension<PiTheme>` only for optional interoperability with existing `MaterialApp` trees).
+2. **Flutter-Idiomatic Terminology:** Every building block is a Flutter **widget** (`StatelessWidget` / `StatefulWidget` / `InheritedWidget`).
+3. **10 Official Packages Only:**
+   - Umbrella: `fl_pi`
+   - Core (6): `fl_pi_base`, `fl_pi_navigation`, `fl_pi_data_entry`, `fl_pi_data_display`, `fl_pi_feedback`, `fl_pi_geo`
+   - Standalone (3): `fl_pi_command`, `fl_pi_transfer`, `fl_pi_tour`
+   - **Never import removed packages** (`fl_pi_calculator`, `fl_pi_calendar`) or **deprecated standalone packages** (`fl_pi_qr`, `fl_pi_editor`, `fl_pi_otp_input`, `fl_pi_rate`, `fl_pi_watermark`, `fl_pi_schedule`).
+     - `PiEditor`, `PiOtpInput`, `PiRate` live in `fl_pi_data_entry`.
+     - `PiQr`, `PiSchedule`, `PiWatermark` live in `fl_pi_data_display`.
+4. **SDK Requirements:** Dart `^3.14.0`, Flutter `>=3.50.0`.
+5. **Exact Naming Notes:**
+   - QR code widget class is `PiQr` (not `PiQrCode`).
+   - Default density enum value is `PiDensity.standard` (not `PiDensity.default`).
+   - Resolve all colors, radii, borders, shadows, typography, and motion via `context.piTheme`.
+
+---
+
+## 1. Umbrella Package (`fl_pi`)
+
+```yaml
+dependencies:
+  fl_pi: ^0.1.1
+```
+
+Re-exports all 9 sub-packages from `package:fl_pi/fl_pi.dart`.
+
+### Minimal `WidgetsApp` + `PiThemeScope` Bootstrap
+
+```dart
+import 'package:fl_pi/fl_pi.dart';
+import 'package:flutter/widgets.dart';
+
+void main() => runApp(const MyApp());
+
+class MyApp extends StatelessWidget {
+  const MyApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final PiTheme theme = PiTheme.light(
+      preset: PiPreset.modern, // PiPreset.modern | PiPreset.pixel
+      density: PiDensity.standard, // compact | standard | comfortable
+    );
+    return WidgetsApp(
+      title: 'fl-pi App',
+      color: theme.colors.primary,
+      pageRouteBuilder: <T>(RouteSettings settings, WidgetBuilder builder) =>
+          PageRouteBuilder<T>(
+            settings: settings,
+            pageBuilder: (_, __, ___) => builder(context),
+          ),
+      builder: (BuildContext context, Widget? child) => PiThemeScope(
+        theme: theme,
+        child: DefaultTextStyle(
+          style: theme.typography.body.copyWith(color: theme.colors.text),
+          child: ColoredBox(
+            color: theme.colors.bg,
+            child: child ?? const SizedBox.shrink(),
+          ),
+        ),
+      ),
+      home: const Center(
+        child: PiButton(label: 'Hello fl-pi', onPressed: _noop),
+      ),
+    );
+  }
+
+  static void _noop() {}
+}
+```
+
+---
+
+## 2. Base Theme Engine & Primitives (`fl_pi_base`)
+
+```dart
+import 'package:fl_pi_base/fl_pi_base.dart';
+```
+
+### Theme Engine (`PiTheme`, `PiThemeScope`, `context.piTheme`)
+- Factories: `PiTheme.light({PiPreset preset = PiPreset.modern, PiDensity density = PiDensity.standard})`, `PiTheme.dark({PiPreset preset = PiPreset.modern, PiDensity density = PiDensity.standard})`.
+- Properties: `brightness`, `preset`, `density`, `colors` (`PiColorPalette`), `radii` (`PiRadii`), `borders` (`PiBorders`), `shadows` (`PiShadows`), `densityMetrics` (`PiDensityMetrics`), `typography` (`PiTypography`), `motion` (`PiMotionTokens`), `isDark`, `isPixel`, `spacing(double multiplier)`.
+- `PiPreset`: `modern` (rounded radii 4–14, 1px hairline borders, soft shadows, Inter sans), `pixel` (0px sharp corners, 2px crisp borders, hard offset shadows, JetBrains Mono).
+- `PiDensity`:
+  - `compact`: `spacingUnit: 3.5`, `controlSm: 28`, `controlMd/inputHeight: 32`, `controlLg: 36`
+  - `standard`: `spacingUnit: 4.0`, `controlSm: 32`, `controlMd/inputHeight: 40`, `controlLg: 48`
+  - `comfortable`: `spacingUnit: 4.5`, `controlSm: 40`, `controlMd/inputHeight: 48`, `controlLg: 56`
+- `PiSpacing`: `none` (0), `xs` (4), `sm` (8), `md` (12), `lg` (16), `x20` (20), `xl` (24), `xxl` (32), `x40` (40), `x48` (48), `x64` (64).
+- `PiColorPalette` semantic tokens: `bg`, `surface`, `bgSubtle`, `bgMuted`, `surfaceHover`, `bgSelected`, `bgPressed`, `bgDisabled`, `primary`, `primaryHover`, `primaryActive`, `primarySubtle`, `primaryFg`, `sweet`, `sweetHover`, `sweetPressed`, `sweetBorder`, `onSweet`, `highlight`, `text`, `textSecondary`, `textMuted`, `textDisabled`, `border`, `borderStrong`, `borderHover`, `borderSubtle`, `success/Text/Bg/Border`, `warning/Text/Bg/Border`, `error/Hover/Active/Text/Bg/Border`, `info/Text/Bg/Border`, `tooltipBg`, `tooltipFg`, `skeletonBase`, `skeletonHighlight`, `scrim`.
+
+### `PiButton`
+- Enums: `PiButtonVariant` (`primary`, `secondary`, `outline`, `ghost`, `danger`, `dashed`, `link`), `PiButtonSize` (`sm`, `md`, `lg`), `PiButtonShape` (`standard`, `round`, `circle`).
+- Constructor: `PiButton({label, child, onPressed, variant, size, shape, danger, ghost, loading, disabled, expanded, leadingIcon, trailingIcon, focusNode, autofocus, semanticLabel})`.
+
+```dart
+PiButton(
+  label: 'Deploy Release',
+  variant: PiButtonVariant.primary,
+  size: PiButtonSize.md,
+  leadingIcon: const PiIcon(PiIcons.sparkles),
+  onPressed: () {},
+)
+```
+
+### `PiIcon` & `PiIcons`
+- `PiIcon(PiIconData icon, {size, color, strokeWidth, rotate = 0, semanticLabel})`.
+- Pure-Flutter `CustomPainter` Lucide vector registry with cached SVG path geometry.
+
+### `PiText`
+- Enums: `PiTextVariant` (`h1`, `h2`, `h3`, `h4`, `h5`, `s1`, `s2`, `s3`, `b1`, `b2`, `b3`, `c1`, `c2`, `body`, `caption`, `code`), `PiTextTone` (`primary`, `secondary`, `muted`, `disabled`, `highlight`, `success`, `warning`, `danger`).
+- Constructor: `PiText(String data, {variant, tone, fontWeight, color, textAlign, maxLines, overflow, softWrap})`.
+
+### `PiBadge`, `PiCard`, `PiDivider`, Layout & Loaders
+- `PiBadge({label, count, overflowCount = 99, showZero, dotOnly, showDot, child, variant: PiBadgeVariant.standard/primary/success/warning/danger/outline})`.
+- `PiCard({required body, cover, header, title, extra, footer, size: PiCardSize.sm/md, bordered, elevated, hoverable, onTap, padding})`.
+- `PiDivider({orientation: PiDividerOrientation.horizontal/vertical, variant: PiDividerVariant.solid/dashed/dotted, label, labelWidget, labelAlignment: start/center/end, thickness, verticalLength})`.
+- `PiSpace({required children, direction, gap = 2, spacing, runSpacing, split, wrap, mainAxisAlignment, crossAxisAlignment})`.
+- `PiSpaceCompact({required children, direction})`.
+- `PiFlex({required children, direction, gap = 3, spacing, wrap, padding, mainAxisAlignment, crossAxisAlignment})`.
+- `PiGrid({required children, columns = 1, smColumns, mdColumns, lgColumns, gap = 3, runGap, spacing, runSpacing, crossAxisAlignment})`.
+- `PiOverlay({required open, required overlayBuilder, required child, onDismiss, placement: PiOverlayPlacement, offset, viewportPadding})` & `PiPortal`.
+- `PiSkeleton({width, height, shape: PiSkeletonShape, animated})` & `PiSpinner({size: PiSpinnerSize.sm/md/lg, tip, loading, child})`.
+
+---
+
+## 3. Navigation (`fl_pi_navigation`)
+
+```dart
+import 'package:fl_pi_navigation/fl_pi_navigation.dart';
+```
+
+### `PiMenu`
+- Enums: `PiMenuItemType` (`item`, `group`, `divider`).
+- Model: `PiMenuItem({required id, required label, type = PiMenuItemType.item, icon, badge, disabled = false, children = const []})`.
+- Constructor: `PiMenu({required items, required selectedId, required onSelect, collapsed = false, inline = false, expandedWidth = 240, collapsedWidth = 56, initialExpandedIds, expandedIds, onExpandedIdsChanged, onCollapsedParentTap, bordered = true, transparent = false, padding})`.
+
+```dart
+PiMenu(
+  selectedId: activeId,
+  onSelect: (String id) => setState(() => activeId = id),
+  items: const <PiMenuItem>[
+    PiMenuItem(id: 'home', label: 'Dashboard', icon: PiIcons.home),
+    PiMenuItem(
+      id: 'analytics',
+      label: 'Analytics',
+      icon: PiIcons.layers,
+      children: <PiMenuItem>[
+        PiMenuItem(id: 'traffic', label: 'Traffic'),
+        PiMenuItem(id: 'conversions', label: 'Conversions', badge: 'New'),
+      ],
+    ),
+  ],
+)
+```
+
+### `PiTabs`, `PiBreadcrumb`, `PiDropdown`, `PiPageHeader`, `PiAnchor`, `PiFloatButton`
+- `PiTabs({required items: List<PiTabItem>, required activeId, required onChanged, variant: PiTabsVariant.underline/pill, size: PiTabsSize.sm/md/lg, orientation, contentPadding, showTrackBorder})`.
+- `PiBreadcrumb({required items: List<PiBreadcrumbItem>, separator: PiBreadcrumbSeparator.chevron/slash, customSeparator, maxItems})`.
+- `PiDropdown({required items: List<PiDropdownItem>, required onSelect, required child, placement, menuWidth = 224, closeOnSelect = true, disabled = false})`.
+- `PiPageHeader({required title, subTitle, showBack, onBack, breadcrumb, tags, extra, footer, bordered = true})`.
+- `PiAnchor({required items: List<PiAnchorItem>, required activeId, required onSelect, direction, variant: PiAnchorVariant.line/pill/dot})`.
+- `PiFloatButton({icon, type: PiFloatButtonType.standard/primary/sweet, shape: circle/square, size: sm/md, tooltip, badgeCount, showDot, onPressed})` & `PiFloatButtonGroup({required children, icon, closeIcon, type, shape, size, tooltip})`.
+
+---
+
+## 4. Data Entry (`fl_pi_data_entry`)
+
+```dart
+import 'package:fl_pi_data_entry/fl_pi_data_entry.dart';
+```
+
+### Standard Form Controls
+- `PiInput({controller, focusNode, initialValue, onChanged, onSubmitted, label, placeholder, hintText, errorText, size: PiInputSize.sm/md/lg, variant: PiInputVariant.outlined/filled/borderless, status: PiInputStatus.standard/error/warning, prefix, suffix, allowClear, obscureText, showPasswordToggle, maxLength, showCount, disabled, readOnly})`.
+- `PiTextarea({controller, focusNode, initialValue, onChanged, label, placeholder, hintText, errorText, minLines = 3, maxLines = 5, autoResize, showCount, maxLength})`.
+- `PiInputNumber({required value, required onChanged, min, max, step = 1, precision = 0, size, controls: PiInputNumberControls.stacked/split/none, prefix, suffix})`.
+- `PiCurrencyInput({value, onChanged, onSubmitted, currency = 'VND', locale, precision, display: PiCurrencyDisplay, showSymbol = true, formatOn: PiCurrencyFormatOn.input/blur})` & `PiCurrencyFormatter`.
+- `PiSelect<T>({required options: List<PiSelectOption<T>>, value, onChanged, multiple = false, values, onMultiChanged, label, placeholder, hintText, errorText, searchable, allowClear, disabled})`.
+- `PiCheckbox({required checked, required onChanged, indeterminate, label, description, size: PiCheckboxSize.sm/md, disabled, hasError})` & `PiCheckboxGroup<T>`.
+- `PiRadio<T>` & `PiRadioGroup<T>({required options, required value, required onChanged, direction, style: PiRadioGroupStyle.standard/button, disabled})`.
+- `PiSwitch({required checked, required onChanged, size: PiSwitchSize.sm/md, label, description, checkedLabel, uncheckedLabel, disabled, loading})`.
+- `PiSlider({value = 0, onChanged, range = false, rangeValues = (20, 80), onRangeChanged, min = 0, max = 100, step, marks: List<PiSliderMark>})`.
+- `PiSegmented<T>({required options: List<PiSegmentedOption<T>>, required value, required onChanged, size: PiSegmentedSize.sm/md/lg, expanded, block, disabled})`.
+
+### Rich Consolidated Controls (`PiEditor`, `PiOtpInput`, `PiRate`)
+- `PiEditor({initialValue = '', onChanged, onHtmlChanged, onBlocksChanged, placeholder, minHeight, disabled, readOnly, showOutputTabs = true, errorText})`. Helpers: `piEditorParseBlocks`, `piEditorToHtml`.
+- `PiOtpInput({value = '', onChanged, onCompleted, length = 6, type: PiOtpInputType.numeric/alphanumeric, size: PiOtpInputSize.sm/md/lg, status: PiOtpInputStatus.standard/error/warning, mask = false, disabled, readOnly, separatorIndex, errorText, label})`.
+- `PiRate({required value, onChanged, count = 5, allowHalf = false, allowClear = true, size: PiRateSize.sm/md/lg, icon = PiIcons.star, readOnly, disabled, tooltips, showLabel, onHoverChanged})`.
+
+```dart
+PiOtpInput(
+  length: 6,
+  separatorIndex: 3,
+  value: code,
+  onChanged: (String next) => setState(() => code = next),
+  onCompleted: (String verified) => submitOtp(verified),
+)
+```
+
+---
+
+## 5. Data Display (`fl_pi_data_display`)
+
+```dart
+import 'package:fl_pi_data_display/fl_pi_data_display.dart';
+```
+
+### Core Display Widgets
+- `PiAvatar({src, text, icon = PiIcons.user, size: PiAvatarSize.sm/md/lg/xl, shape: circle/square, tone: PiAvatarTone, status: PiAvatarStatus.online/busy/away/offline, semanticLabel})` & `PiAvatarGroup({required avatars, max = 4, size})`.
+- `PiTag({required label, variant: PiTagVariant.standard/primary/success/warning/danger/info, size: sm/md, bordered = true, icon, closable, onClose, checkable, checked, onCheckedChanged})`.
+- `PiTooltip({required message, required child, placement = PiOverlayPlacement.top})`.
+- `PiPopover({required child, title, content, body, footer, placement = PiOverlayPlacement.bottom, width = 280, offset = 8, padding, showCloseButton = true, open, onOpenChanged})`.
+- `PiCollapse({required items: List<PiCollapseItem>, initialExpandedIds, expandedIds, accordion = false, ghost = false, showDividers = true})`.
+- `PiTimeline({required items: List<PiTimelineItem>})` with `PiTimelineTone` and `PiTimelineStatus`.
+- `PiEmpty({title = 'No data available', description, icon = PiIcons.inbox, action, compact = false})`.
+- `PiTable<T>({required columns: List<PiTableColumn<T>>, required rows: List<T>, striped, bordered = true, loading, showPagination = true, pageSize = 5, emptyTitle, emptyDescription, onRowTap})`.
+
+```dart
+PiTable<Map<String, Object>> (
+  columns: <PiTableColumn<Map<String, Object>>>[
+    PiTableColumn<Map<String, Object>>(
+      key: 'name',
+      title: 'Package',
+      sortable: true,
+      sortCompare: (a, b) => (a['name']! as String).compareTo(b['name']! as String),
+      cellBuilder: (_, row) => PiText(row['name']! as String),
+    ),
+    PiTableColumn<Map<String, Object>>(
+      key: 'widgets',
+      title: 'Widgets',
+      isNumeric: true,
+      cellBuilder: (_, row) => PiText('${row['widgets']}'),
+    ),
+  ],
+  rows: const <Map<String, Object>>[
+    <String, Object>{'name': 'fl_pi_base', 'widgets': 11},
+    <String, Object>{'name': 'fl_pi_data_entry', 'widgets': 12},
+  ],
+)
+```
+
+### Consolidated Display Widgets (`PiQr`, `PiSchedule`, `PiWatermark`)
+- `PiQr({required value, size, errorCorrection: PiQrErrorCorrection.low/medium/quartile/high, quietZone, foregroundColor, backgroundColor, centerBadge, bordered = true, status: PiQrStatus.active/loading/expired/scanned, onRefresh})`.
+- `PiSchedule({required events: List<PiScheduleEvent>, initialDate, initialView: PiScheduleView.day/week/month/agenda, startHour, endHour, hourHeight, gridHeight = 440, showCurrentTime = true, onEventTap, onSlotTap})`.
+- `PiWatermark({required child, lines = const ['fl-pi Confidential'], angleDegrees, gapX, gapY, opacity, fontSize, fontWeight, color})`.
+
+```dart
+PiWatermark(
+  lines: const <String>['fl-pi', 'Confidential'],
+  child: PiCard(
+    title: 'QR Access Pass',
+    body: const PiQr(
+      value: 'https://fl-pi.tfe.id.vn',
+      size: 160,
+      errorCorrection: PiQrErrorCorrection.medium,
+    ),
+  ),
+)
+```
+
+---
+
+## 6. Feedback (`fl_pi_feedback`)
+
+```dart
+import 'package:fl_pi_feedback/fl_pi_feedback.dart';
+```
+
+- `PiAlert({required title, description, type: PiAlertType.info/success/warning/danger, showIcon = true, icon, closable, onClose, banner, action})`.
+- `PiToast`: `PiToast.show(context, title:, description:, type: PiToastType, placement: PiToastPlacement, duration:, closable:, actionLabel:, onAction:)`, plus `.info()`, `.success()`, `.warning()`, `.danger()`, `.loading()`, `.dismiss(id)`, `.dismissAll()`.
+- `PiNotification`: `.show()`, `.info()`, `.success()`, `.warning()`, `.danger()`, `.dismiss(id)`.
+- `PiModal` (`typedef PiDialog = PiModal`) + `showPiDialog<T>`, `showPiModal<T>`, `showPiConfirmDialog`.
+- `PiDrawer({required body, title, extra, header, footer, placement: PiDrawerPlacement.left/right/top/bottom, extent = 380, closable = true, onClose})` + `showPiDrawer<T>`.
+- `PiProgress({percent = 0, type: PiProgressType.linear/circular, status: PiProgressStatus.standard/success/warning/danger, size: sm/md/lg, indeterminate, showInfo = true, label})`.
+- `PiPopconfirm({required child, title = 'Are you sure?', description, okText = 'Confirm', cancelText = 'Cancel', danger = false, placement = PiOverlayPlacement.top, onConfirm, onCancel})`.
+
+```dart
+PiToast.success(
+  context,
+  'Saved',
+  description: 'Workspace configuration updated.',
+  placement: PiToastPlacement.topRight,
+);
+```
+
+---
+
+## 7. Geographic & Vietnam Administrative Widgets (`fl_pi_geo`)
+
+```dart
+import 'package:fl_pi_geo/fl_pi_geo.dart';
+```
+
+- `PiAddressPicker({required value: PiAddressValue, required onChanged, provinces = piVnNewProvinces, locale = PiGeoLocale.vi, showStreet = true, showFormattedPreview = true, disabled = false})`.
+- `PiVnAddressConverter({initialOldPath = const ['79', '760', '26734'], locale = PiGeoLocale.vi, onConverted})`.
+- `PiCascader({required options: List<PiCascaderOption>, required valuePath, required onChanged, label, placeholder, separator = ' / ', allowClear, disabled})`.
+- `PiGeoPicker({required coordinate: PiGeoCoordinate, required onCoordinateChanged, provinces = piVnNewProvinces, locale = PiGeoLocale.en, height = 240})`.
+- Helpers: `findPiVnProvince`, `formatPiAddressValue`, `findPiVnMapping`, `formatPiCoordinate`, `projectPiGeoCoordinate`, `unprojectPiGeoOffset`.
+
+```dart
+PiAddressPicker(
+  value: address,
+  locale: PiGeoLocale.vi,
+  onChanged: (PiAddressValue next) => setState(() => address = next),
+)
+```
+
+---
+
+## 8. Standalone Packages (`fl_pi_command`, `fl_pi_transfer`, `fl_pi_tour`)
+
+### `fl_pi_command` (`Cmd+K` / `Ctrl+K`)
+```dart
+import 'package:fl_pi_command/fl_pi_command.dart';
+
+PiCommandShortcut(
+  onTrigger: () => showPiCommandPalette(
+    context: context,
+    items: <PiCommandItem>[
+      PiCommandItem(
+        id: 'new-doc',
+        label: 'Create Document',
+        group: 'Actions',
+        shortcut: '⌘N',
+        icon: PiIcons.plus,
+        onSelect: () {},
+      ),
+    ],
+  ),
+  child: appBody,
+)
+```
+
+### `fl_pi_transfer` (Dual-List Shuttle)
+```dart
+import 'package:fl_pi_transfer/fl_pi_transfer.dart';
+
+PiTransfer(
+  dataSource: const <PiTransferItem>[
+    PiTransferItem(key: 'read', title: 'Read Access'),
+    PiTransferItem(key: 'write', title: 'Write Access'),
+    PiTransferItem(key: 'admin', title: 'Admin Access'),
+  ],
+  targetKeys: selectedKeys,
+  onChanged: (List<String> next) => setState(() => selectedKeys = next),
+)
+```
+
+### `fl_pi_tour` (Spotlight Onboarding Walkthrough)
+```dart
+import 'package:fl_pi_tour/fl_pi_tour.dart';
+
+PiTour(
+  open: showTour,
+  currentStep: stepIndex,
+  onStepChanged: (int i) => setState(() => stepIndex = i),
+  onClose: () => setState(() => showTour = false),
+  onFinish: () => setState(() => showTour = false),
+  steps: <PiTourStep>[
+    PiTourStep(
+      title: 'Quick Search',
+      description: 'Press Cmd+K or Ctrl+K anywhere to jump to a widget.',
+      targetKey: searchButtonKey,
+      placement: PiOverlayPlacement.bottom,
+    ),
+  ],
+  child: pageBody,
+)
+```

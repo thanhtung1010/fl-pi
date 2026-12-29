@@ -3,6 +3,12 @@ description: Command palette modal with Cmd+K/Ctrl+K shortcut and fuzzy search f
 version: 0.1.1
 homepage: https://fl-pi.tfe.id.vn
 repository: https://github.com/thanhtung1010/fl-pi
+topics:
+  - command-palette
+  - search
+  - shortcuts
+  - ui
+  - widgets
 resolution: workspace
 
 environment:

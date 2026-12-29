@@ -1,0 +1,108 @@
+{
+  "specVersion": "1.0",
+  "entries": [
+    {
+      "identifier": "urn:air:fl-pi.tfe.id.vn:content:llms",
+      "displayName": "fl-pi Documentation Index (llms.txt)",
+      "type": "text/plain",
+      "url": "https://fl-pi.tfe.id.vn/llms.txt",
+      "description": "Concise AI-readable overview and package map for all 10 modular fl-pi Flutter design system packages built directly on package:flutter/widgets.dart.",
+      "representativeQueries": [
+        "What packages are included in the fl-pi Flutter design system?",
+        "How do I install and bootstrap fl-pi with PiThemeScope without Material?",
+        "Overview of fl-pi Modern and Pixel presets and 4px density scaling",
+        "List all fl-pi Flutter widgets, Vietnamese geo pickers, and standalone overlays"
+      ]
+    },
+    {
+      "identifier": "urn:air:fl-pi.tfe.id.vn:content:llms-full",
+      "displayName": "fl-pi Full Widget API & Dart Reference (llms-full.txt)",
+      "type": "text/plain",
+      "url": "https://fl-pi.tfe.id.vn/llms-full.txt",
+      "description": "Complete machine-readable Flutter widget API reference covering constructors, enums, theme tokens, and copy-paste Dart snippets across all 10 fl-pi packages.",
+      "representativeQueries": [
+        "Show Flutter widget APIs, enums, and Dart code examples for fl-pi packages",
+        "How to use PiQr, PiSchedule, PiWatermark, PiEditor, PiOtpInput, and PiRate in fl-pi",
+        "Copy-paste Dart examples for PiMenu, PiTabs, PiTable, PiToast, and PiCommandPalette",
+        "How to use PiAddressPicker and PiVnAddressConverter in fl_pi_geo"
+      ]
+    },
+    {
+      "identifier": "urn:air:fl-pi.tfe.id.vn:skill:fl-pi",
+      "displayName": "fl-pi Official Agent Skill",
+      "type": "application/ai-skill+md",
+      "url": "https://raw.githubusercontent.com/thanhtung1010/fl-pi-skills/main/SKILL.md",
+      "description": "Official Agent Skill for building, theming, and refactoring platform-independent Flutter apps with the 10 modular fl-pi packages, PiThemeScope, Modern/Pixel presets, and strict anti-hallucination guardrails.",
+      "representativeQueries": [
+        "Install and use the official fl-pi agent skill for Flutter",
+        "Build a platform-independent Flutter UI without importing material.dart using fl-pi",
+        "Configure PiThemeScope with PiPreset.modern, PiPreset.pixel, and PiDensity",
+        "Verify correct consolidated fl-pi package imports for PiEditor, PiOtpInput, PiRate, PiQr, PiSchedule, and PiWatermark"
+      ]
+    },
+    {
+      "identifier": "urn:air:fl-pi.tfe.id.vn:skill:fl-pi-theme-and-presets",
+      "displayName": "fl-pi Theme, Presets & Tokens Skill Reference",
+      "type": "application/ai-skill+md",
+      "url": "https://raw.githubusercontent.com/thanhtung1010/fl-pi-skills/main/references/theme-and-presets.md",
+      "description": "Focused skill reference for PiTheme, PiThemeScope, context.piTheme, PiPreset.modern vs PiPreset.pixel, PiDensity scaling, PiSpacing, and PiColorPalette semantic color tokens.",
+      "representativeQueries": [
+        "How do PiPreset.modern and PiPreset.pixel differ in radii, borders, shadows, and typography?",
+        "How to switch Light/Dark mode and PiDensity (compact, standard, comfortable) with PiThemeScope",
+        "List all semantic color tokens available on context.piTheme.colors",
+        "How to attach PiTheme as a ThemeExtension in an existing MaterialApp"
+      ]
+    },
+    {
+      "identifier": "urn:air:fl-pi.tfe.id.vn:skill:fl-pi-base-and-navigation",
+      "displayName": "fl-pi Base Primitives & Navigation Skill Reference",
+      "type": "application/ai-skill+md",
+      "url": "https://raw.githubusercontent.com/thanhtung1010/fl-pi-skills/main/references/base-and-navigation.md",
+      "description": "Focused skill reference for fl_pi_base primitives (PiButton, PiIcon, PiText, PiCard, PiGrid, PiOverlay, PiSkeleton) and fl_pi_navigation widgets (PiMenu, PiTabs, PiDropdown, PiBreadcrumb, PiPageHeader, PiAnchor, PiFloatButton).",
+      "representativeQueries": [
+        "How to build a collapsible sidebar with PiMenu and PiMenuItem in fl_pi_navigation",
+        "How to use PiButton variants, PiIcon vector glyphs, PiText scale, and PiGrid responsive columns",
+        "Configure horizontal or vertical PiTabs and anchored PiDropdown action menus",
+        "How to position custom popovers with PiOverlay and PiOverlayPlacement"
+      ]
+    },
+    {
+      "identifier": "urn:air:fl-pi.tfe.id.vn:skill:fl-pi-data-entry-and-display",
+      "displayName": "fl-pi Data Entry & Data Display Skill Reference",
+      "type": "application/ai-skill+md",
+      "url": "https://raw.githubusercontent.com/thanhtung1010/fl-pi-skills/main/references/data-entry-and-display.md",
+      "description": "Focused skill reference for fl_pi_data_entry form controls (including PiEditor, PiOtpInput, PiRate, PiCurrencyInput) and fl_pi_data_display widgets (including PiTable, PiQr, PiSchedule, PiWatermark).",
+      "representativeQueries": [
+        "How to use PiInput, PiCurrencyInput, PiSelect, PiEditor, PiOtpInput, and PiRate from fl_pi_data_entry",
+        "How to render ISO QR codes with PiQr in Modern rounded and Pixel square styles",
+        "Build a sortable paginated PiTable or multi-view PiSchedule timetable in fl_pi_data_display",
+        "Add a theme-aware diagonal PiWatermark overlay in Flutter"
+      ]
+    },
+    {
+      "identifier": "urn:air:fl-pi.tfe.id.vn:skill:fl-pi-feedback-geo-overlays",
+      "displayName": "fl-pi Feedback, Vietnam Geo & Standalone Overlays Skill Reference",
+      "type": "application/ai-skill+md",
+      "url": "https://raw.githubusercontent.com/thanhtung1010/fl-pi-skills/main/references/feedback-geo-overlays.md",
+      "description": "Focused skill reference for fl_pi_feedback (PiAlert, PiToast, PiModal, PiDrawer, PiPopconfirm), fl_pi_geo (Vietnam 2-tier PiAddressPicker, PiVnAddressConverter, PiGeoPicker), fl_pi_command, fl_pi_transfer, and fl_pi_tour.",
+      "representativeQueries": [
+        "How to use PiAddressPicker and PiVnAddressConverter for Vietnam 2-tier and legacy 3-tier addresses",
+        "Show how to trigger PiToast, PiNotification, showPiConfirmDialog, and showPiDrawer",
+        "Add a Cmd+K / Ctrl+K PiCommandPalette with PiCommandShortcut in Flutter",
+        "Build a dual-list PiTransfer shuttle or spotlight PiTour onboarding flow"
+      ]
+    },
+    {
+      "identifier": "urn:air:fl-pi.tfe.id.vn:content:sitemap",
+      "displayName": "fl-pi Documentation Sitemap",
+      "type": "application/xml",
+      "url": "https://fl-pi.tfe.id.vn/sitemap.xml",
+      "description": "XML sitemap listing all documentation guides and 51 widget showcase routes on https://fl-pi.tfe.id.vn.",
+      "representativeQueries": [
+        "List all documentation guides and widget showcase URLs on fl-pi.tfe.id.vn",
+        "Find canonical routes for fl-pi Flutter widget pages and theme guides",
+        "Discover all fl-pi design system documentation pages for indexing"
+      ]
+    }
+  ]
+}
