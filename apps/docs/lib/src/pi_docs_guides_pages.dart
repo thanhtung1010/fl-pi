@@ -52,12 +52,12 @@ class PiDocsOverviewPage extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: PiSpacing.xl),
+        const SizedBox(height: PiSpacing.xxl),
         PiGrid(
           columns: 1,
           smColumns: 2,
           lgColumns: 4,
-          gap: 3,
+          gap: 4,
           children: <Widget>[
             _buildHighlightCard(
               context: context,
@@ -89,18 +89,18 @@ class PiDocsOverviewPage extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: PiSpacing.xl),
+        const SizedBox(height: PiSpacing.xxl),
         const PiAlert(
           type: PiAlertType.info,
           title: 'Full @ng-pi Design System Parity',
           description:
               'Every semantic color token, keyboard shortcut, overlay positioning guard, and standalone module mirrors @ng-pi while staying 100% idiomatic Flutter.',
         ),
-        const SizedBox(height: PiSpacing.xl),
+        const SizedBox(height: PiSpacing.xxl),
         const PiGrid(
           columns: 1,
           mdColumns: 2,
-          gap: 4,
+          gap: 5,
           children: <Widget>[
             PiCodeBlock(
               filename: 'pubspec.yaml',
@@ -126,31 +126,33 @@ class PiDocsOverviewPage extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: PiSpacing.xl),
+        const SizedBox(height: PiSpacing.xxl),
         const PiText('Widget Catalog', variant: PiTextVariant.h2),
-        const SizedBox(height: PiSpacing.xs),
+        const SizedBox(height: PiSpacing.sm),
         const PiText(
           'Jump straight to any of the 51 dedicated widget pages.',
           tone: PiTextTone.secondary,
         ),
-        const SizedBox(height: PiSpacing.lg),
+        const SizedBox(height: PiSpacing.x20),
         PiGrid(
           columns: 1,
           smColumns: 2,
           lgColumns: 3,
-          gap: 4,
+          gap: 5,
           children: <Widget>[
             for (final PiDocsCategory cat in widgetCategories)
               PiCard(
+                hoverable: true,
                 title: cat.label,
-                extra: PiBadge(
+                extra: PiTag(
                   label:
                       '${PiDocsPage.values.where((PiDocsPage p) => p.category == cat).length}',
-                  variant: PiBadgeVariant.success,
+                  size: PiTagSize.sm,
+                  variant: PiTagVariant.success,
                 ),
                 body: Wrap(
-                  spacing: PiSpacing.xs,
-                  runSpacing: PiSpacing.xs,
+                  spacing: PiSpacing.sm,
+                  runSpacing: PiSpacing.sm,
                   children: <Widget>[
                     for (final PiDocsPage p in PiDocsPage.values
                         .where((PiDocsPage page) => page.category == cat))
@@ -561,46 +563,35 @@ PiThemeScope(
                   ),
                 ],
               ),
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  color: c.surface,
-                  borderRadius: BorderRadius.circular(theme.radii.lg),
-                  border: Border.all(
-                    color: theme.isPixel ? c.borderStrong : c.border,
-                    width: theme.borders.thin,
-                  ),
-                  boxShadow: theme.shadows.md,
-                ),
-                child: Padding(
-                  padding: EdgeInsets.all(theme.densityMetrics.cardPadding),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: <Widget>[
-                      const PiInput(
-                        label: 'Sample Input',
-                        placeholder: 'Scales with active density...',
-                        prefixIcon: PiIcons.sparkles,
-                      ),
-                      const SizedBox(height: PiSpacing.md),
-                      PiSpace(
-                        wrap: true,
-                        gap: 2,
-                        children: <Widget>[
-                          PiButton(label: 'Primary', onPressed: () {}),
-                          PiButton(
-                            label: 'Outline',
-                            variant: PiButtonVariant.outline,
-                            onPressed: () {},
-                          ),
-                          PiButton(
-                            label: 'Dashed',
-                            variant: PiButtonVariant.dashed,
-                            onPressed: () {},
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
+              PiCard(
+                elevated: true,
+                body: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    const PiInput(
+                      label: 'Sample Input',
+                      placeholder: 'Scales with active density...',
+                      prefixIcon: PiIcons.sparkles,
+                    ),
+                    const SizedBox(height: PiSpacing.md),
+                    PiSpace(
+                      wrap: true,
+                      gap: 2,
+                      children: <Widget>[
+                        PiButton(label: 'Primary', onPressed: () {}),
+                        PiButton(
+                          label: 'Outline',
+                          variant: PiButtonVariant.outline,
+                          onPressed: () {},
+                        ),
+                        PiButton(
+                          label: 'Dashed',
+                          variant: PiButtonVariant.dashed,
+                          onPressed: () {},
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
               ),
             ],

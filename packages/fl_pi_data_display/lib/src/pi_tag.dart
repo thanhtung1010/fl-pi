@@ -51,6 +51,7 @@ class PiTag extends StatefulWidget {
 
 class _PiTagState extends State<PiTag> {
   bool _closed = false;
+  bool _hovered = false;
 
   @override
   Widget build(BuildContext context) {
@@ -62,9 +63,17 @@ class _PiTagState extends State<PiTag> {
     final PiColorPalette c = theme.colors;
 
     final (Color bg, Color fg, Color border) = widget.checkable && widget.checked
-        ? (c.primary, c.primaryFg, c.primary)
+        ? (
+            _hovered ? c.primaryHover : c.primary,
+            c.primaryFg,
+            _hovered ? c.primaryHover : c.primary,
+          )
         : switch (widget.variant) {
-            PiTagVariant.standard => (c.bgSubtle, c.text, c.borderStrong),
+            PiTagVariant.standard => (
+                _hovered && widget.checkable ? c.surfaceHover : c.bgSubtle,
+                c.text,
+                _hovered && widget.checkable ? c.borderHover : c.borderStrong,
+              ),
             PiTagVariant.primary => (c.primarySubtle, c.primary, c.sweetBorder),
             PiTagVariant.success => (c.successBg, c.successText, c.successBorder),
             PiTagVariant.warning => (c.warningBg, c.warningText, c.warningBorder),
@@ -137,6 +146,8 @@ class _PiTagState extends State<PiTag> {
 
     return MouseRegion(
       cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
       child: GestureDetector(
         onTap: () => widget.onCheckedChanged?.call(!widget.checked),
         child: pill,

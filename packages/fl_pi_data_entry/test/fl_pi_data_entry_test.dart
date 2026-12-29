@@ -199,4 +199,42 @@ void main() {
     expect(find.text('Price'), findsOneWidget);
     expect(find.text(r'$100,000.00'), findsOneWidget);
   });
+
+  testWidgets('PiSegmented selects options and respects disabled option', (
+    WidgetTester tester,
+  ) async {
+    String selected = 'modern';
+
+    await tester.pumpWidget(
+      _wrap(
+        StatefulBuilder(
+          builder: (BuildContext context, StateSetter setState) {
+            return PiSegmented<String>(
+              expanded: true,
+              value: selected,
+              onChanged: (String v) => setState(() => selected = v),
+              options: const <PiSegmentedOption<String>>[
+                PiSegmentedOption<String>(value: 'modern', label: 'Modern'),
+                PiSegmentedOption<String>(value: 'pixel', label: 'Pixel'),
+                PiSegmentedOption<String>(
+                  value: 'locked',
+                  label: 'Locked',
+                  disabled: true,
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Locked'));
+    await tester.pump();
+    expect(selected, 'modern');
+
+    await tester.tap(find.text('Pixel'));
+    await tester.pumpAndSettle();
+    expect(selected, 'pixel');
+  });
 }

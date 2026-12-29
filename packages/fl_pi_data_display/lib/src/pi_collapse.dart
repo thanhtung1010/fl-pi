@@ -28,15 +28,25 @@ class PiCollapse extends StatefulWidget {
     super.key,
     required this.items,
     this.initialExpandedIds = const <String>{},
+    this.expandedIds,
     this.accordion = false,
     this.ghost = false,
+    this.showDividers = true,
+    this.headerPadding,
+    this.bodyPadding,
+    this.headerTextStyle,
     this.onChanged,
   });
 
   final List<PiCollapseItem> items;
   final Set<String> initialExpandedIds;
+  final Set<String>? expandedIds;
   final bool accordion;
   final bool ghost;
+  final bool showDividers;
+  final EdgeInsetsGeometry? headerPadding;
+  final EdgeInsetsGeometry? bodyPadding;
+  final TextStyle? headerTextStyle;
   final ValueChanged<Set<String>>? onChanged;
 
   @override
@@ -46,34 +56,41 @@ class PiCollapse extends StatefulWidget {
 class _PiCollapseState extends State<PiCollapse> {
   late Set<String> _expanded;
 
+  Set<String> get _activeExpanded => widget.expandedIds ?? _expanded;
+
   @override
   void initState() {
     super.initState();
-    _expanded = Set<String>.from(widget.initialExpandedIds);
+    _expanded = Set<String>.from(widget.expandedIds ?? widget.initialExpandedIds);
   }
 
   void _toggle(PiCollapseItem item) {
     if (item.disabled) {
       return;
     }
-    setState(() {
-      if (_expanded.contains(item.id)) {
-        _expanded.remove(item.id);
+    final Set<String> next = Set<String>.from(_activeExpanded);
+    if (next.contains(item.id)) {
+      next.remove(item.id);
+    } else {
+      if (widget.accordion) {
+        next
+          ..clear()
+          ..add(item.id);
       } else {
-        if (widget.accordion) {
-          _expanded = <String>{item.id};
-        } else {
-          _expanded.add(item.id);
-        }
+        next.add(item.id);
       }
-    });
-    widget.onChanged?.call(Set<String>.unmodifiable(_expanded));
+    }
+    if (widget.expandedIds == null) {
+      setState(() => _expanded = next);
+    }
+    widget.onChanged?.call(Set<String>.unmodifiable(next));
   }
 
   @override
   Widget build(BuildContext context) {
     final PiTheme theme = context.piTheme;
     final PiColorPalette c = theme.colors;
+    final Set<String> active = _activeExpanded;
 
     return AnimatedContainer(
       duration: theme.motion.normal,
@@ -87,6 +104,7 @@ class _PiCollapseState extends State<PiCollapse> {
                 color: theme.isPixel ? c.borderStrong : c.border,
                 width: theme.borders.thin,
               ),
+              boxShadow: theme.isPixel ? theme.shadows.sm : const <BoxShadow>[],
             ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(widget.ghost ? 0 : theme.radii.lg),
@@ -98,11 +116,15 @@ class _PiCollapseState extends State<PiCollapse> {
               _PiCollapsePanel(
                 key: ValueKey<String>(widget.items[i].id),
                 item: widget.items[i],
-                isOpen: _expanded.contains(widget.items[i].id),
+                isOpen: active.contains(widget.items[i].id),
                 ghost: widget.ghost,
+                headerPadding: widget.headerPadding,
+                bodyPadding: widget.bodyPadding,
+                headerTextStyle: widget.headerTextStyle,
                 onToggle: () => _toggle(widget.items[i]),
               ),
-              if (i < widget.items.length - 1) const PiDivider(),
+              if (widget.showDividers && i < widget.items.length - 1)
+                const PiDivider(),
             ],
           ],
         ),
@@ -117,12 +139,18 @@ class _PiCollapsePanel extends StatefulWidget {
     required this.item,
     required this.isOpen,
     required this.ghost,
+    required this.headerPadding,
+    required this.bodyPadding,
+    required this.headerTextStyle,
     required this.onToggle,
   });
 
   final PiCollapseItem item;
   final bool isOpen;
   final bool ghost;
+  final EdgeInsetsGeometry? headerPadding;
+  final EdgeInsetsGeometry? bodyPadding;
+  final TextStyle? headerTextStyle;
   final VoidCallback onToggle;
 
   @override
@@ -134,6 +162,7 @@ class _PiCollapsePanelState extends State<_PiCollapsePanel>
   late final AnimationController _controller;
   late CurvedAnimation _curvedAnimation;
   bool _hovered = false;
+  bool _pressed = false;
   bool _focused = false;
 
   @override
@@ -226,19 +255,34 @@ class _PiCollapsePanelState extends State<_PiCollapsePanel>
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: item.disabled ? null : widget.onToggle,
+            onTapDown: item.disabled
+                ? null
+                : (_) => setState(() => _pressed = true),
+            onTapUp: item.disabled
+                ? null
+                : (_) => setState(() => _pressed = false),
+            onTapCancel: item.disabled
+                ? null
+                : () => setState(() => _pressed = false),
             child: AnimatedContainer(
               duration: motion.fast,
               curve: motion.easeOut,
-              padding: const EdgeInsets.symmetric(
-                horizontal: PiSpacing.lg,
-                vertical: PiSpacing.md,
-              ),
+              padding: widget.headerPadding ??
+                  const EdgeInsets.symmetric(
+                    horizontal: 18,
+                    vertical: 14,
+                  ),
               decoration: BoxDecoration(
-                color: isHovered
-                    ? c.surfaceHover.withValues(alpha: 0.6)
-                    : (widget.ghost
-                        ? c.surface.withValues(alpha: 0)
-                        : c.surface),
+                color: _pressed && !item.disabled
+                    ? c.bgPressed.withValues(alpha: 0.7)
+                    : (isHovered
+                        ? c.surfaceHover.withValues(alpha: 0.65)
+                        : (widget.ghost
+                            ? c.surface.withValues(alpha: 0)
+                            : c.surface)),
+                borderRadius: widget.ghost
+                    ? BorderRadius.circular(theme.radii.md)
+                    : null,
                 border: _focused && !item.disabled
                     ? Border.all(
                         color: c.primary,
@@ -272,19 +316,36 @@ class _PiCollapsePanelState extends State<_PiCollapsePanel>
                     child: Text(
                       item.header,
                       textHeightBehavior: piNormalizedTextHeightBehavior,
-                      style: theme.typography.body.copyWith(
-                        fontWeight: FontWeight.w600,
-                        color: item.disabled ? c.textDisabled : c.text,
-                      ),
+                      style: widget.headerTextStyle ??
+                          theme.typography.body.copyWith(
+                            fontWeight: FontWeight.w600,
+                            color: item.disabled ? c.textDisabled : c.text,
+                          ),
                     ),
                   ),
                   if (item.extra != null) ...<Widget>[
                     const SizedBox(width: PiSpacing.sm),
-                    Text(
-                      item.extra!,
-                      textHeightBehavior: piNormalizedTextHeightBehavior,
-                      style: theme.typography.caption.copyWith(
-                        color: c.textMuted,
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: c.bgSubtle,
+                        borderRadius: BorderRadius.circular(
+                          theme.isPixel ? 0 : theme.radii.full,
+                        ),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 7,
+                          vertical: 2,
+                        ),
+                        child: Text(
+                          item.extra!,
+                          textHeightBehavior: piNormalizedTextHeightBehavior,
+                          style: theme.typography.code.copyWith(
+                            fontSize: 10.5,
+                            height: 1.1,
+                            color: c.textMuted,
+                          ),
+                        ),
                       ),
                     ),
                   ],
@@ -302,7 +363,8 @@ class _PiCollapsePanelState extends State<_PiCollapsePanel>
                 opacity: _curvedAnimation,
                 child: Container(
                   width: double.infinity,
-                  padding: const EdgeInsets.fromLTRB(40, 8, 16, 16),
+                  padding: widget.bodyPadding ??
+                      const EdgeInsets.fromLTRB(44, 10, 18, 18),
                   color:
                       widget.ghost ? null : c.bgSubtle.withValues(alpha: 0.4),
                   child: DefaultTextStyle.merge(

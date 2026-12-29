@@ -42,6 +42,7 @@ class _PiCommandPaletteState extends State<PiCommandPalette> {
 
   String _query = '';
   int _activeIndex = 0;
+  int? _pressedIndex;
 
   @override
   void initState() {
@@ -85,7 +86,7 @@ class _PiCommandPaletteState extends State<PiCommandPalette> {
     if (!_scrollController.hasClients || index < 0) {
       return;
     }
-    const double estimatedRowHeight = 46;
+    const double estimatedRowHeight = 56;
     final double targetOffset = (index * estimatedRowHeight).clamp(
       0.0,
       _scrollController.position.maxScrollExtent,
@@ -236,7 +237,12 @@ class _PiCommandPaletteState extends State<PiCommandPalette> {
               children: <Widget>[
                 // Search header
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                  padding: const EdgeInsets.fromLTRB(
+                    PiSpacing.lg,
+                    PiSpacing.md,
+                    PiSpacing.lg,
+                    PiSpacing.md,
+                  ),
                   child: Row(
                     children: <Widget>[
                       Expanded(
@@ -258,7 +264,7 @@ class _PiCommandPaletteState extends State<PiCommandPalette> {
                           },
                         ),
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: PiSpacing.md),
                       _buildKeyCap(theme, 'ESC'),
                     ],
                   ),
@@ -269,18 +275,18 @@ class _PiCommandPaletteState extends State<PiCommandPalette> {
                   child: filtered.isEmpty
                       ? Padding(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 20,
-                            vertical: 36,
+                            horizontal: PiSpacing.xl,
+                            vertical: 44,
                           ),
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: <Widget>[
                               PiIcon(
                                 PiIcons.search,
-                                size: 24,
+                                size: 26,
                                 color: c.textMuted,
                               ),
-                              const SizedBox(height: 10),
+                              const SizedBox(height: PiSpacing.md),
                               Text(
                                 widget.emptyText,
                                 style: theme.typography.body.copyWith(
@@ -292,28 +298,38 @@ class _PiCommandPaletteState extends State<PiCommandPalette> {
                         )
                       : SingleChildScrollView(
                           controller: _scrollController,
-                          padding: const EdgeInsets.all(8),
+                          padding: const EdgeInsets.fromLTRB(
+                            PiSpacing.md,
+                            PiSpacing.sm,
+                            PiSpacing.md,
+                            PiSpacing.lg,
+                          ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: <Widget>[
-                              for (final MapEntry<
-                                  String,
-                                  List<({PiCommandItem item, int flatIndex})>>
-                                  entry in grouped.entries) ...<Widget>[
-                                if (entry.key.isNotEmpty)
+                              for (int gIndex = 0;
+                                  gIndex < grouped.entries.length;
+                                  gIndex++) ...<Widget>[
+                                if (grouped.entries
+                                    .elementAt(gIndex)
+                                    .key
+                                    .isNotEmpty)
                                   Padding(
-                                    padding: const EdgeInsets.fromLTRB(
-                                      10,
-                                      8,
-                                      10,
-                                      4,
+                                    padding: EdgeInsets.fromLTRB(
+                                      PiSpacing.md,
+                                      gIndex == 0 ? PiSpacing.sm : PiSpacing.lg,
+                                      PiSpacing.md,
+                                      PiSpacing.sm,
                                     ),
                                     child: Text(
-                                      entry.key.toUpperCase(),
+                                      grouped.entries
+                                          .elementAt(gIndex)
+                                          .key
+                                          .toUpperCase(),
                                       style: theme.typography.caption.copyWith(
-                                        fontSize: 10.5,
+                                        fontSize: 11,
                                         fontWeight: FontWeight.w700,
-                                        letterSpacing: 0.5,
+                                        letterSpacing: 0.6,
                                         color: c.textMuted,
                                       ),
                                     ),
@@ -321,7 +337,9 @@ class _PiCommandPaletteState extends State<PiCommandPalette> {
                                 for (final ({
                                   PiCommandItem item,
                                   int flatIndex
-                                }) record in entry.value)
+                                }) record in grouped.entries
+                                    .elementAt(gIndex)
+                                    .value)
                                   _buildCommandRow(
                                     theme: theme,
                                     item: record.item,
@@ -337,12 +355,12 @@ class _PiCommandPaletteState extends State<PiCommandPalette> {
                 Container(
                   color: c.bgSubtle,
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 8,
+                    horizontal: PiSpacing.lg,
+                    vertical: PiSpacing.md,
                   ),
                   child: Wrap(
-                    spacing: 14,
-                    runSpacing: 6,
+                    spacing: PiSpacing.x20,
+                    runSpacing: PiSpacing.sm,
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: <Widget>[
                       _buildHint(theme, '↑↓', 'Navigate'),
@@ -366,9 +384,11 @@ class _PiCommandPaletteState extends State<PiCommandPalette> {
   }) {
     final PiColorPalette c = theme.colors;
     final bool isActive = _activeIndex == index && !item.disabled;
+    final bool isPressed = _pressedIndex == index && !item.disabled;
 
-    final Color bg =
-        isActive ? c.bgSelected : c.surface.withValues(alpha: 0);
+    final Color bg = isPressed
+        ? c.bgPressed
+        : (isActive ? c.bgSelected : c.surface.withValues(alpha: 0));
     final Color fg = item.disabled
         ? c.textDisabled
         : (isActive ? c.highlight : c.text);
@@ -385,66 +405,92 @@ class _PiCommandPaletteState extends State<PiCommandPalette> {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: item.disabled ? null : () => _execute(item),
-        child: AnimatedContainer(
+        onTapDown: item.disabled
+            ? null
+            : (_) => setState(() => _pressedIndex = index),
+        onTapUp: item.disabled
+            ? null
+            : (_) => setState(() => _pressedIndex = null),
+        onTapCancel: item.disabled
+            ? null
+            : () => setState(() => _pressedIndex = null),
+        child: AnimatedScale(
+          scale: isPressed && !theme.isPixel ? 0.99 : 1.0,
           duration: theme.motion.fast,
           curve: theme.motion.easeOut,
-          padding: const EdgeInsets.symmetric(
-            horizontal: PiSpacing.md,
-            vertical: PiSpacing.sm,
-          ),
-          decoration: BoxDecoration(
-            color: bg,
-            borderRadius: BorderRadius.circular(theme.radii.md),
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: <Widget>[
-              if (item.icon != null) ...<Widget>[
-                PiIcon(
-                  item.icon!,
-                  size: 16,
-                  color: item.disabled
-                      ? c.textDisabled
-                      : (isActive ? c.highlight : c.textMuted),
-                ),
-                const SizedBox(width: PiSpacing.sm),
-              ],
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    Text(
-                      item.label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textHeightBehavior: piNormalizedTextHeightBehavior,
-                      style: theme.typography.body.copyWith(
-                        fontSize: 13.5,
-                        fontWeight:
-                            isActive ? FontWeight.w600 : FontWeight.w500,
-                        color: fg,
-                      ),
-                    ),
-                    if (item.description != null &&
-                        item.description!.isNotEmpty)
+          child: AnimatedContainer(
+            duration: theme.motion.fast,
+            curve: theme.motion.easeOut,
+            margin: const EdgeInsets.only(bottom: 4),
+            padding: const EdgeInsets.symmetric(
+              horizontal: 14,
+              vertical: 11,
+            ),
+            decoration: BoxDecoration(
+              color: bg,
+              borderRadius: BorderRadius.circular(theme.radii.md),
+              border: Border.all(
+                color: isActive
+                    ? (theme.isPixel
+                        ? c.borderStrong
+                        : c.primary.withValues(alpha: 0.25))
+                    : c.surface.withValues(alpha: 0),
+                width: theme.borders.thin,
+              ),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: <Widget>[
+                if (item.icon != null) ...<Widget>[
+                  PiIcon(
+                    item.icon!,
+                    size: 16,
+                    color: item.disabled
+                        ? c.textDisabled
+                        : (isActive ? c.highlight : c.textMuted),
+                  ),
+                  const SizedBox(width: PiSpacing.md),
+                ],
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
                       Text(
-                        item.description!,
+                        item.label,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         textHeightBehavior: piNormalizedTextHeightBehavior,
-                        style: theme.typography.caption.copyWith(
-                          color: item.disabled ? c.textDisabled : c.textMuted,
+                        style: theme.typography.body.copyWith(
+                          fontSize: 13.5,
+                          fontWeight:
+                              isActive ? FontWeight.w600 : FontWeight.w500,
+                          color: fg,
                         ),
                       ),
-                  ],
+                      if (item.description != null &&
+                          item.description!.isNotEmpty) ...<Widget>[
+                        const SizedBox(height: 3),
+                        Text(
+                          item.description!,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textHeightBehavior: piNormalizedTextHeightBehavior,
+                          style: theme.typography.caption.copyWith(
+                            color:
+                                item.disabled ? c.textDisabled : c.textMuted,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
                 ),
-              ),
-              if (item.shortcut != null) ...<Widget>[
-                const SizedBox(width: PiSpacing.sm),
-                _buildKeyCap(theme, item.shortcut!),
+                if (item.shortcut != null) ...<Widget>[
+                  const SizedBox(width: PiSpacing.md),
+                  _buildKeyCap(theme, item.shortcut!),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),
@@ -455,7 +501,7 @@ class _PiCommandPaletteState extends State<PiCommandPalette> {
     final PiColorPalette c = theme.colors;
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: c.bgSubtle,
+        color: c.surface,
         borderRadius: BorderRadius.circular(theme.radii.xs),
         border: Border.all(
           color: c.borderStrong,
@@ -463,7 +509,7 @@ class _PiCommandPaletteState extends State<PiCommandPalette> {
         ),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
         child: Text(
           label,
           style: theme.typography.code.copyWith(
@@ -481,7 +527,7 @@ class _PiCommandPaletteState extends State<PiCommandPalette> {
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
         _buildKeyCap(theme, keyCap),
-        const SizedBox(width: 5),
+        const SizedBox(width: 6),
         Text(
           label,
           style: theme.typography.caption.copyWith(

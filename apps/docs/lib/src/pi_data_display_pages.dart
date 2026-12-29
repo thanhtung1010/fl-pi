@@ -499,7 +499,7 @@ class PiTimelinePage extends StatelessWidget {
       icon: PiIcons.check,
     ),
     PiTimelineItem(
-      title: '51 individual component pages shipped',
+      title: '51 individual widget pages shipped',
       timestamp: '14:00',
       tone: PiTimelineTone.primary,
       status: PiTimelineStatus.process,
@@ -523,7 +523,7 @@ class PiTimelinePage extends StatelessWidget {
                 icon: PiIcons.check,
               ),
               PiTimelineItem(
-                title: '51 individual component pages shipped',
+                title: '51 individual widget pages shipped',
                 timestamp: '14:00',
                 description:
                     'Expandable PiDemoBox Dart snippets with RepaintBoundary optimization.',

@@ -1,6 +1,8 @@
 import 'package:fl_pi_base/fl_pi_base.dart';
 import 'package:flutter/widgets.dart';
 
+import 'pi_segmented.dart';
+
 /// Display mode for [PiRadioGroup].
 enum PiRadioGroupStyle {
   standard,
@@ -50,6 +52,7 @@ class PiRadio<T> extends StatefulWidget {
 
 class _PiRadioState<T> extends State<PiRadio<T>> {
   bool _hovered = false;
+  bool _pressed = false;
   bool _focused = false;
 
   void _select() {
@@ -67,10 +70,14 @@ class _PiRadioState<T> extends State<PiRadio<T>> {
 
     final Color bg = widget.disabled
         ? (selected ? c.bgMuted : c.bgDisabled)
-        : (selected ? c.primary : c.surface);
+        : (selected
+            ? (_hovered ? c.primaryHover : c.primary)
+            : (_hovered ? c.surfaceHover : c.surface));
     final Color border = widget.disabled
         ? c.border
-        : (selected ? c.primary : (_hovered ? c.borderHover : c.borderStrong));
+        : (selected
+            ? (_hovered ? c.primaryHover : c.primary)
+            : (_hovered ? c.borderHover : c.borderStrong));
     final Color dotColor = widget.disabled ? c.textDisabled : c.primaryFg;
 
     final double radius = theme.isPixel ? 0 : theme.radii.full;
@@ -98,6 +105,9 @@ class _PiRadioState<T> extends State<PiRadio<T>> {
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: interactive ? _select : null,
+          onTapDown: interactive ? (_) => setState(() => _pressed = true) : null,
+          onTapUp: interactive ? (_) => setState(() => _pressed = false) : null,
+          onTapCancel: interactive ? () => setState(() => _pressed = false) : null,
           child: Row(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: widget.description != null
@@ -106,38 +116,48 @@ class _PiRadioState<T> extends State<PiRadio<T>> {
             children: <Widget>[
               Padding(
                 padding: EdgeInsets.only(top: widget.description != null ? 2 : 0),
-                child: AnimatedContainer(
+                child: AnimatedScale(
+                  scale: _pressed && interactive && !theme.isPixel ? 0.92 : 1.0,
                   duration: theme.motion.fast,
                   curve: theme.motion.easeOut,
-                  width: 20,
-                  height: 20,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: bg,
-                    borderRadius: BorderRadius.circular(radius),
-                    border: Border.all(
-                      color: border,
-                      width: theme.isPixel ? theme.borders.thin : 1.5,
-                    ),
-                    boxShadow: _focused && interactive
-                        ? <BoxShadow>[
-                            BoxShadow(
-                              color: c.primary.withValues(alpha: 0.28),
-                              spreadRadius: 2,
-                            ),
-                          ]
-                        : const <BoxShadow>[],
-                  ),
-                  child: AnimatedScale(
-                    scale: selected ? 1.0 : 0.0,
+                  child: AnimatedContainer(
                     duration: theme.motion.fast,
                     curve: theme.motion.easeOut,
-                    child: Container(
-                      width: 8,
-                      height: 8,
-                      decoration: BoxDecoration(
-                        color: dotColor,
-                        borderRadius: BorderRadius.circular(radius),
+                    width: 20,
+                    height: 20,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: bg,
+                      borderRadius: BorderRadius.circular(radius),
+                      border: Border.all(
+                        color: border,
+                        width: theme.isPixel ? theme.borders.thin : 1.5,
+                      ),
+                      boxShadow: _focused && interactive
+                          ? <BoxShadow>[
+                              BoxShadow(
+                                color: c.primary.withValues(alpha: 0.28),
+                                spreadRadius: 2,
+                              ),
+                            ]
+                          : const <BoxShadow>[],
+                    ),
+                    child: AnimatedScale(
+                      scale: selected ? 1.0 : 0.0,
+                      duration: theme.motion.fast,
+                      curve: theme.motion.easeOut,
+                      child: AnimatedOpacity(
+                        opacity: selected ? 1.0 : 0.0,
+                        duration: theme.motion.fast,
+                        curve: theme.motion.easeOut,
+                        child: Container(
+                          width: 8,
+                          height: 8,
+                          decoration: BoxDecoration(
+                            color: dotColor,
+                            borderRadius: BorderRadius.circular(radius),
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -201,38 +221,20 @@ class PiRadioGroup<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final PiTheme theme = context.piTheme;
-    final PiColorPalette c = theme.colors;
-
     if (style == PiRadioGroupStyle.button) {
-      return DecoratedBox(
-        decoration: BoxDecoration(
-          color: c.bgSubtle,
-          borderRadius: BorderRadius.circular(theme.radii.md),
-          border: Border.all(
-            color: c.border,
-            width: theme.borders.thin,
-          ),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(3),
-          child: Wrap(
-            spacing: 4,
-            runSpacing: 4,
-            children: <Widget>[
-              for (final PiRadioOption<T> opt in options)
-                PiButton(
-                  label: opt.label,
-                  size: PiButtonSize.sm,
-                  disabled: disabled || opt.disabled,
-                  variant: value == opt.value
-                      ? PiButtonVariant.primary
-                      : PiButtonVariant.ghost,
-                  onPressed: () => onChanged(opt.value),
-                ),
-            ],
-          ),
-        ),
+      return PiSegmented<T>(
+        value: value,
+        onChanged: onChanged,
+        size: PiSegmentedSize.sm,
+        disabled: disabled,
+        options: <PiSegmentedOption<T>>[
+          for (final PiRadioOption<T> opt in options)
+            PiSegmentedOption<T>(
+              value: opt.value,
+              label: opt.label,
+              disabled: opt.disabled,
+            ),
+        ],
       );
     }
 

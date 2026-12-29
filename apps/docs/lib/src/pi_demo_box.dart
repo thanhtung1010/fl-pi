@@ -51,11 +51,11 @@ class PiDocsPageHeader extends StatelessWidget {
             if (extra != null) extra!,
           ],
         ),
-        const SizedBox(height: PiSpacing.md),
+        const SizedBox(height: PiSpacing.lg),
         PiText(page.title, variant: PiTextVariant.h1),
         const SizedBox(height: PiSpacing.sm),
         PiText(page.subtitle, tone: PiTextTone.secondary),
-        const SizedBox(height: PiSpacing.xl),
+        const SizedBox(height: PiSpacing.xxl),
       ],
     );
   }
@@ -130,163 +130,134 @@ class _PiDemoBoxState extends State<PiDemoBox> {
     final PiTheme theme = context.piTheme;
     final PiColorPalette c = theme.colors;
     final bool hasCode = widget.code.trim().isNotEmpty;
-    final BorderRadius cardRadius = BorderRadius.circular(theme.radii.lg);
+    final double cardPad = theme.densityMetrics.cardPadding;
 
     return RepaintBoundary(
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: c.surface,
-          borderRadius: cardRadius,
-          border: Border.all(
-            color: theme.isPixel ? c.borderStrong : c.border,
-            width: theme.borders.thin,
-          ),
-          boxShadow: theme.isPixel ? theme.shadows.md : theme.shadows.sm,
-        ),
-        child: ClipRRect(
-          borderRadius: cardRadius,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              Padding(
-                padding: EdgeInsets.all(theme.densityMetrics.cardPadding),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: <Widget>[
-                    Wrap(
-                      spacing: PiSpacing.md,
-                      runSpacing: PiSpacing.sm,
-                      alignment: WrapAlignment.spaceBetween,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: <Widget>[
-                        PiText(
-                          widget.title,
-                          variant: PiTextVariant.s1,
-                        ),
-                        if (widget.extra != null) widget.extra!,
-                      ],
-                    ),
-                    if (widget.description != null &&
-                        widget.description!.isNotEmpty) ...<Widget>[
-                      const SizedBox(height: PiSpacing.xs),
+      child: PiCard(
+        padding: EdgeInsets.zero,
+        body: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Padding(
+              padding: EdgeInsets.all(cardPad),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  Wrap(
+                    spacing: PiSpacing.md,
+                    runSpacing: PiSpacing.sm,
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: <Widget>[
                       PiText(
-                        widget.description!,
-                        variant: PiTextVariant.b3,
-                        tone: PiTextTone.secondary,
+                        widget.title,
+                        variant: PiTextVariant.s1,
                       ),
+                      if (widget.extra != null) widget.extra!,
                     ],
-                    const SizedBox(height: PiSpacing.lg),
-                    RepaintBoundary(
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: c.bg,
-                          borderRadius: BorderRadius.circular(theme.radii.md),
-                          border: Border.all(
-                            color: c.border,
-                            width: theme.borders.thin,
-                          ),
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.all(PiSpacing.lg),
-                          child: widget.child,
-                        ),
-                      ),
+                  ),
+                  if (widget.description != null &&
+                      widget.description!.isNotEmpty) ...<Widget>[
+                    const SizedBox(height: PiSpacing.sm),
+                    PiText(
+                      widget.description!,
+                      variant: PiTextVariant.b3,
+                      tone: PiTextTone.secondary,
                     ),
                   ],
-                ),
-              ),
-              if (hasCode) ...<Widget>[
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: c.bgSubtle,
-                    border: Border(
-                      top: BorderSide(
-                        color: c.border,
-                        width: theme.borders.thin,
+                  const SizedBox(height: PiSpacing.x20),
+                  RepaintBoundary(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: c.bg,
+                        borderRadius: BorderRadius.circular(theme.radii.md),
+                        border: Border.all(
+                          color: c.border,
+                          width: theme.borders.thin,
+                        ),
+                      ),
+                      child: Padding(
+                        padding: EdgeInsets.all(theme.spacing(6)),
+                        child: widget.child,
                       ),
                     ),
                   ),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: PiSpacing.lg,
-                      vertical: PiSpacing.sm,
-                    ),
-                    child: Wrap(
-                      spacing: PiSpacing.sm,
-                      runSpacing: PiSpacing.xs,
-                      alignment: WrapAlignment.spaceBetween,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: <Widget>[
-                        DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: c.surface,
-                            borderRadius:
-                                BorderRadius.circular(theme.radii.sm),
-                            border: Border.all(
-                              color: c.border,
-                              width: theme.borders.thin,
-                            ),
-                          ),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 3,
-                            ),
-                            child: Text(
-                              'Flutter · ${widget.language}',
-                              textHeightBehavior:
-                                  piNormalizedTextHeightBehavior,
-                              style: theme.typography.code.copyWith(
-                                fontSize: 11,
-                                color: c.textMuted,
-                              ),
-                            ),
-                          ),
-                        ),
-                        Wrap(
-                          spacing: PiSpacing.xs,
-                          runSpacing: PiSpacing.xs,
-                          children: <Widget>[
-                            PiButton(
-                              label: _copied ? 'Copied' : 'Copy Code',
-                              size: PiButtonSize.sm,
-                              variant: PiButtonVariant.ghost,
-                              leadingIcon: PiIcon(
-                                _copied ? PiIcons.check : PiIcons.copy,
-                                color: _copied ? c.success : null,
-                              ),
-                              onPressed: () => unawaited(_copyCode()),
-                            ),
-                            PiButton(
-                              label: _expanded ? 'Hide Code' : 'Dart Code',
-                              size: PiButtonSize.sm,
-                              variant: _expanded
-                                  ? PiButtonVariant.secondary
-                                  : PiButtonVariant.outline,
-                              leadingIcon: const PiIcon(PiIcons.code),
-                              onPressed: () =>
-                                  setState(() => _expanded = !_expanded),
-                            ),
-                          ],
-                        ),
-                      ],
+                ],
+              ),
+            ),
+            if (hasCode) ...<Widget>[
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: c.bgSubtle,
+                  border: Border(
+                    top: BorderSide(
+                      color: c.border,
+                      width: theme.borders.thin,
                     ),
                   ),
                 ),
-                AnimatedCrossFade(
-                  duration: theme.motion.fast,
-                  crossFadeState: _expanded
-                      ? CrossFadeState.showSecond
-                      : CrossFadeState.showFirst,
-                  firstChild: const SizedBox.shrink(),
-                  secondChild: _PiSyntaxCodeSurface(
-                    code: widget.code.trim(),
+                child: Padding(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: cardPad,
+                    vertical: PiSpacing.sm,
+                  ),
+                  child: Wrap(
+                    spacing: PiSpacing.sm,
+                    runSpacing: PiSpacing.xs,
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: <Widget>[
+                      PiTag(
+                        label: 'Flutter · ${widget.language}',
+                        size: PiTagSize.sm,
+                      ),
+                      Wrap(
+                        spacing: PiSpacing.sm,
+                        runSpacing: PiSpacing.xs,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: <Widget>[
+                          PiButton(
+                            label: _copied ? 'Copied' : 'Copy Code',
+                            size: PiButtonSize.sm,
+                            variant: PiButtonVariant.ghost,
+                            leadingIcon: PiIcon(
+                              _copied ? PiIcons.check : PiIcons.copy,
+                              color: _copied ? c.success : null,
+                            ),
+                            onPressed: () => unawaited(_copyCode()),
+                          ),
+                          PiButton(
+                            label: _expanded ? 'Hide Code' : 'Dart Code',
+                            size: PiButtonSize.sm,
+                            variant: _expanded
+                                ? PiButtonVariant.secondary
+                                : PiButtonVariant.outline,
+                            leadingIcon: const PiIcon(PiIcons.code),
+                            onPressed: () =>
+                                setState(() => _expanded = !_expanded),
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
                 ),
-              ],
+              ),
+              AnimatedCrossFade(
+                duration: theme.motion.normal,
+                sizeCurve: theme.motion.easeOut,
+                firstCurve: theme.motion.easeOut,
+                secondCurve: theme.motion.easeOut,
+                crossFadeState: _expanded
+                    ? CrossFadeState.showSecond
+                    : CrossFadeState.showFirst,
+                firstChild: const SizedBox.shrink(),
+                secondChild: _PiSyntaxCodeSurface(
+                  code: widget.code.trim(),
+                ),
+              ),
             ],
-          ),
+          ],
         ),
       ),
     );
@@ -445,7 +416,7 @@ class _PiSyntaxCodeSurface extends StatelessWidget {
         ),
         child: SingleChildScrollView(
           scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.all(PiSpacing.lg),
+          padding: const EdgeInsets.all(PiSpacing.x20),
           child: Text.rich(
             TextSpan(
               style: theme.typography.code.copyWith(

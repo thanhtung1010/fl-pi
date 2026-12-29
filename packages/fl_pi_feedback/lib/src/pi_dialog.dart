@@ -62,8 +62,8 @@ class PiModal extends StatelessWidget {
               if (hasHeader)
                 Container(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 20,
-                    vertical: 16,
+                    horizontal: 24,
+                    vertical: 18,
                   ),
                   decoration: BoxDecoration(
                     border: Border(
@@ -89,24 +89,19 @@ class PiModal extends StatelessWidget {
                             ),
                           ),
                           if (closable)
-                            MouseRegion(
-                              cursor: SystemMouseCursors.click,
-                              child: GestureDetector(
-                                onTap: onCancel,
-                                child: PiIcon(
-                                  PiIcons.close,
-                                  size: 16,
-                                  color: c.textMuted,
-                                  semanticLabel: 'Close dialog',
-                                ),
-                              ),
+                            PiButton(
+                              leadingIcon: const PiIcon(PiIcons.close),
+                              size: PiButtonSize.sm,
+                              variant: PiButtonVariant.ghost,
+                              semanticLabel: 'Close dialog',
+                              onPressed: onCancel,
                             ),
                         ],
                       ),
                 ),
               Flexible(
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(20),
+                  padding: const EdgeInsets.all(24),
                   child: DefaultTextStyle.merge(
                     style: theme.typography.body.copyWith(
                       color: c.textSecondary,
@@ -118,8 +113,8 @@ class PiModal extends StatelessWidget {
               if (footer != null || showDefaultFooter)
                 Container(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 20,
-                    vertical: 14,
+                    horizontal: 24,
+                    vertical: 16,
                   ),
                   decoration: BoxDecoration(
                     color: c.bgSubtle,
@@ -140,7 +135,7 @@ class PiModal extends StatelessWidget {
                             variant: PiButtonVariant.outline,
                             onPressed: onCancel,
                           ),
-                          const SizedBox(width: 8),
+                          const SizedBox(width: 10),
                           PiButton(
                             label: confirmText,
                             size: PiButtonSize.sm,
@@ -219,12 +214,18 @@ Future<T?> showPiDialog<T>({
         );
         return FadeTransition(
           opacity: curved,
-          child: ScaleTransition(
-            scale: Tween<double>(
-              begin: motion.overlayEnterScale,
-              end: 1.0,
+          child: SlideTransition(
+            position: Tween<Offset>(
+              begin: Offset(0, theme.isPixel ? 0.015 : 0.03),
+              end: Offset.zero,
             ).animate(curved),
-            child: child,
+            child: ScaleTransition(
+              scale: Tween<double>(
+                begin: motion.overlayEnterScale,
+                end: 1.0,
+              ).animate(curved),
+              child: child,
+            ),
           ),
         );
       },

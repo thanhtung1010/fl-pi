@@ -308,6 +308,26 @@ class _PiOverlayState extends State<PiOverlay>
       PiOverlayPlacement.rightEnd => Alignment.bottomLeft,
     };
 
+    final double slideDist = theme.isPixel ? 2.0 : 5.0;
+    final Offset enterSlide = switch (computed.placement) {
+      PiOverlayPlacement.top ||
+      PiOverlayPlacement.topStart ||
+      PiOverlayPlacement.topEnd =>
+        Offset(0, slideDist),
+      PiOverlayPlacement.bottom ||
+      PiOverlayPlacement.bottomStart ||
+      PiOverlayPlacement.bottomEnd =>
+        Offset(0, -slideDist),
+      PiOverlayPlacement.left ||
+      PiOverlayPlacement.leftStart ||
+      PiOverlayPlacement.leftEnd =>
+        Offset(slideDist, 0),
+      PiOverlayPlacement.right ||
+      PiOverlayPlacement.rightStart ||
+      PiOverlayPlacement.rightEnd =>
+        Offset(-slideDist, 0),
+    };
+
     final PiMotionTokens motion = theme.motion;
 
     return PiThemeScope(
@@ -336,12 +356,17 @@ class _PiOverlayState extends State<PiOverlay>
                   );
                   final double scale = motion.overlayEnterScale +
                       (1.0 - motion.overlayEnterScale) * t;
+                  final Offset offset = Offset.lerp(enterSlide, Offset.zero, t) ??
+                      Offset.zero;
                   return Opacity(
                     opacity: t.clamp(0.0, 1.0),
-                    child: Transform.scale(
-                      scale: scale,
-                      alignment: scaleAlignment,
-                      child: child,
+                    child: Transform.translate(
+                      offset: offset,
+                      child: Transform.scale(
+                        scale: scale,
+                        alignment: scaleAlignment,
+                        child: child,
+                      ),
                     ),
                   );
                 },

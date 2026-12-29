@@ -74,8 +74,8 @@ class PiDrawer extends StatelessWidget {
             if (hasHeader)
               Container(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 20,
-                  vertical: 16,
+                  horizontal: 24,
+                  vertical: 18,
                 ),
                 decoration: BoxDecoration(
                   border: Border(
@@ -105,17 +105,12 @@ class PiDrawer extends StatelessWidget {
                         ],
                         if (closable) ...<Widget>[
                           const SizedBox(width: PiSpacing.sm),
-                          MouseRegion(
-                            cursor: SystemMouseCursors.click,
-                            child: GestureDetector(
-                              onTap: onClose,
-                              child: PiIcon(
-                                PiIcons.close,
-                                size: 16,
-                                color: c.textMuted,
-                                semanticLabel: 'Close drawer',
-                              ),
-                            ),
+                          PiButton(
+                            leadingIcon: const PiIcon(PiIcons.close),
+                            size: PiButtonSize.sm,
+                            variant: PiButtonVariant.ghost,
+                            semanticLabel: 'Close drawer',
+                            onPressed: onClose,
                           ),
                         ],
                       ],
@@ -123,7 +118,7 @@ class PiDrawer extends StatelessWidget {
               ),
             Expanded(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.all(20),
+                padding: const EdgeInsets.all(24),
                 child: DefaultTextStyle.merge(
                   style: theme.typography.body.copyWith(
                     color: c.textSecondary,
@@ -135,8 +130,8 @@ class PiDrawer extends StatelessWidget {
             if (footer != null)
               Container(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 20,
-                  vertical: 14,
+                  horizontal: 24,
+                  vertical: 16,
                 ),
                 decoration: BoxDecoration(
                   color: c.bgSubtle,

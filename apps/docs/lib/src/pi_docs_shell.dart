@@ -153,6 +153,14 @@ class _PiDocsShellState extends State<PiDocsShell> {
     );
   }
 
+  void _resetThemeDefaults() {
+    _themeNotifier.value = _PiDocsThemeState.create(
+      brightness: Brightness.light,
+      preset: PiPreset.modern,
+      density: PiDensity.standard,
+    );
+  }
+
   void _selectPage(PiDocsPage page) {
     final _PiDocsRouteState current = _routeNotifier.value;
     _routeNotifier.value = _PiDocsRouteState(
@@ -263,6 +271,7 @@ class _PiDocsShellState extends State<PiDocsShell> {
         context: ctx,
         items: _buildCommands(),
         placeholder: PiDocsLayoutConstants.searchPlaceholder,
+        emptyText: 'No matching docs or widgets found',
       ).whenComplete(() {
         _commandPaletteOpen = false;
       }),
@@ -360,6 +369,7 @@ class _PiDocsShellState extends State<PiDocsShell> {
           onBrightnessChanged: _setBrightness,
           onPresetChanged: _setPreset,
           onDensityChanged: _setDensity,
+          onResetTheme: _resetThemeDefaults,
         ),
         Expanded(
           child: Row(
@@ -398,8 +408,8 @@ class _PiDocsShellState extends State<PiDocsShell> {
                     return ListView(
                       controller: _contentScrollController,
                       padding: EdgeInsets.symmetric(
-                        horizontal: isDesktop ? PiSpacing.xxl : PiSpacing.lg,
-                        vertical: isDesktop ? PiSpacing.xl : PiSpacing.lg,
+                        horizontal: isDesktop ? PiSpacing.x48 : PiSpacing.x20,
+                        vertical: isDesktop ? 36 : PiSpacing.xl,
                       ),
                       children: <Widget>[
                         Center(
@@ -414,7 +424,7 @@ class _PiDocsShellState extends State<PiDocsShell> {
                             ),
                           ),
                         ),
-                        const SizedBox(height: PiSpacing.x48),
+                        const SizedBox(height: PiSpacing.x64),
                       ],
                     );
                   },
@@ -571,6 +581,8 @@ class _PiDocsShellState extends State<PiDocsShell> {
   }
 }
 
+/// Top navigation bar laid out as:
+/// `[ Brand ] ... [ Search ⌘K ] | [ Docs | Widgets ] | [ ⚙ ]`
 class _PiDocsHeaderBar extends StatelessWidget {
   const _PiDocsHeaderBar({
     required this.isDesktop,
@@ -586,6 +598,7 @@ class _PiDocsHeaderBar extends StatelessWidget {
     required this.onBrightnessChanged,
     required this.onPresetChanged,
     required this.onDensityChanged,
+    required this.onResetTheme,
   });
 
   final bool isDesktop;
@@ -601,6 +614,7 @@ class _PiDocsHeaderBar extends StatelessWidget {
   final ValueChanged<Brightness> onBrightnessChanged;
   final ValueChanged<PiPreset> onPresetChanged;
   final ValueChanged<PiDensity> onDensityChanged;
+  final VoidCallback onResetTheme;
 
   @override
   Widget build(BuildContext context) {
@@ -622,7 +636,7 @@ class _PiDocsHeaderBar extends StatelessWidget {
           height: PiDocsLayoutConstants.headerHeight,
           child: Padding(
             padding: EdgeInsets.symmetric(
-              horizontal: isDesktop ? PiSpacing.lg : PiSpacing.md,
+              horizontal: isDesktop ? PiSpacing.xl : PiSpacing.md,
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.center,
@@ -803,6 +817,27 @@ class _PiDocsHeaderBar extends StatelessWidget {
                             onBrightnessChanged: onBrightnessChanged,
                             onDensityChanged: onDensityChanged,
                             onPresetChanged: onPresetChanged,
+                          ),
+                          footer: Wrap(
+                            spacing: PiSpacing.sm,
+                            runSpacing: PiSpacing.xs,
+                            alignment: WrapAlignment.spaceBetween,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: <Widget>[
+                              PiTag(
+                                label:
+                                    '${themeState.preset.label} · ${themeState.density.label}',
+                                size: PiTagSize.sm,
+                                variant: PiTagVariant.primary,
+                              ),
+                              PiButton(
+                                label: 'Reset',
+                                size: PiButtonSize.sm,
+                                variant: PiButtonVariant.ghost,
+                                leadingIcon: const PiIcon(PiIcons.refresh),
+                                onPressed: onResetTheme,
+                              ),
+                            ],
                           ),
                           child: PiButton(
                             variant: PiButtonVariant.outline,

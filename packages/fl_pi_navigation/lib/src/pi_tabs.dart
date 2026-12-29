@@ -69,6 +69,7 @@ class _PiTabsState extends State<PiTabs> {
   final List<FocusNode> _focusNodes = <FocusNode>[];
   final List<GlobalKey> _tabKeys = <GlobalKey>[];
   String? _hoveredId;
+  String? _pressedId;
   String? _focusedId;
   double? _indicatorLeft;
   double? _indicatorWidth;
@@ -350,36 +351,33 @@ class _PiTabsState extends State<PiTabs> {
       ),
     );
 
-    final Widget header = isPill
-        ? Align(
-            alignment: Alignment.centerLeft,
-            child: Container(
-              height: controlHeight,
-              padding: const EdgeInsets.all(pillInset),
-              decoration: BoxDecoration(
-                color: c.bgSubtle,
-                borderRadius: BorderRadius.circular(theme.radii.md),
-                border: Border.all(
+    final Widget pillHeader = Container(
+      height: controlHeight,
+      padding: const EdgeInsets.all(pillInset),
+      decoration: BoxDecoration(
+        color: c.bgSubtle,
+        borderRadius: BorderRadius.circular(theme.radii.md),
+        border: Border.all(
+          color: c.border,
+          width: theme.borders.thin,
+        ),
+      ),
+      child: tabRow,
+    );
+
+    final Widget underlineHeader = widget.showTrackBorder
+        ? DecoratedBox(
+            decoration: BoxDecoration(
+              border: Border(
+                bottom: BorderSide(
                   color: c.border,
                   width: theme.borders.thin,
                 ),
               ),
-              child: tabRow,
             ),
+            child: tabRow,
           )
-        : widget.showTrackBorder
-            ? DecoratedBox(
-                decoration: BoxDecoration(
-                  border: Border(
-                    bottom: BorderSide(
-                      color: c.border,
-                      width: theme.borders.thin,
-                    ),
-                  ),
-                ),
-                child: tabRow,
-              )
-            : tabRow;
+        : tabRow;
 
     if (widget.orientation == Axis.vertical) {
       final Widget verticalRail = Container(
@@ -444,32 +442,41 @@ class _PiTabsState extends State<PiTabs> {
       );
     }
 
-    final bool hasAnyContent =
-        widget.items.any((PiTabItem e) => e.content != null);
-    if (!hasAnyContent && !widget.showTrackBorder) {
-      return header;
+    if (activeTab?.content == null) {
+      return isPill ? pillHeader : underlineHeader;
     }
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        header,
-        if (activeTab?.content != null)
-          Padding(
-            padding: widget.contentPadding ??
-                EdgeInsets.only(top: theme.spacing(4)),
-            child: AnimatedSwitcher(
-              duration: motion.normal,
-              switchInCurve: motion.easeOut,
-              switchOutCurve: motion.easeInOut,
-              child: KeyedSubtree(
-                key: ValueKey<String>(activeTab!.id),
-                child: activeTab.content!,
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        final bool hasBoundedWidth = constraints.hasBoundedWidth;
+        final Widget header = isPill
+            ? (hasBoundedWidth
+                ? Align(alignment: Alignment.centerLeft, child: pillHeader)
+                : pillHeader)
+            : underlineHeader;
+        return Column(
+          crossAxisAlignment: hasBoundedWidth
+              ? CrossAxisAlignment.stretch
+              : CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            header,
+            Padding(
+              padding: widget.contentPadding ??
+                  EdgeInsets.only(top: theme.spacing(4)),
+              child: AnimatedSwitcher(
+                duration: motion.normal,
+                switchInCurve: motion.easeOut,
+                switchOutCurve: motion.easeInOut,
+                child: KeyedSubtree(
+                  key: ValueKey<String>(activeTab!.id),
+                  child: activeTab.content!,
+                ),
               ),
             ),
-          ),
-      ],
+          ],
+        );
+      },
     );
   }
 
@@ -487,6 +494,7 @@ class _PiTabsState extends State<PiTabs> {
     final PiMotionTokens motion = theme.motion;
     final bool isActive = item.id == widget.activeId;
     final bool isHovered = _hoveredId == item.id && !item.disabled;
+    final bool isPressed = _pressedId == item.id && !item.disabled;
     final bool isFocused = _focusedId == item.id && !item.disabled;
     final bool isPill = widget.variant == PiTabsVariant.pill;
 
@@ -497,9 +505,11 @@ class _PiTabsState extends State<PiTabs> {
     final bool showFallbackPill = isPill && isActive && !hasMeasuredIndicator;
     final Color tabBg = showFallbackPill
         ? c.surface
-        : (isHovered && !isActive
-            ? c.surfaceHover.withValues(alpha: isPill ? 0.65 : 0.5)
-            : c.surface.withValues(alpha: 0));
+        : (isPressed && !isActive
+            ? c.bgPressed.withValues(alpha: 0.7)
+            : (isHovered && !isActive
+                ? c.surfaceHover.withValues(alpha: isPill ? 0.65 : 0.5)
+                : c.surface.withValues(alpha: 0)));
 
     final Border? tabBorder = isFocused
         ? Border.all(
@@ -539,9 +549,22 @@ class _PiTabsState extends State<PiTabs> {
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: item.disabled ? null : () => widget.onChanged(item.id),
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: <Widget>[
+            onTapDown: item.disabled
+                ? null
+                : (_) => setState(() => _pressedId = item.id),
+            onTapUp: item.disabled
+                ? null
+                : (_) => setState(() => _pressedId = null),
+            onTapCancel: item.disabled
+                ? null
+                : () => setState(() => _pressedId = null),
+            child: AnimatedScale(
+              scale: isPressed && !theme.isPixel ? 0.98 : 1.0,
+              duration: motion.fast,
+              curve: motion.easeOut,
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: <Widget>[
                 AnimatedContainer(
                   duration: motion.fast,
                   curve: motion.easeOut,
@@ -629,7 +652,8 @@ class _PiTabsState extends State<PiTabs> {
                             color: c.primary,
                           ),
                         ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

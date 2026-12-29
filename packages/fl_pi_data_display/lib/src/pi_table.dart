@@ -78,6 +78,7 @@ class _PiTableState<T> extends State<PiTable<T>> {
   PiSortDirection? _sortDirection;
   int _page = 1;
   int? _hoveredRowIndex;
+  int? _pressedRowIndex;
 
   void _cycleSort(PiTableColumn<T> col) {
     if (!col.sortable) {
@@ -366,9 +367,14 @@ class _PiTableState<T> extends State<PiTable<T>> {
   }) {
     final PiColorPalette c = theme.colors;
     final bool isHovered = _hoveredRowIndex == index;
-    final Color bg = isHovered
-        ? c.surfaceHover.withValues(alpha: 0.7)
-        : (widget.striped && index.isOdd ? c.bgSubtle.withValues(alpha: 0.6) : c.surface);
+    final bool isPressed = _pressedRowIndex == index && widget.onRowTap != null;
+    final Color bg = isPressed
+        ? c.bgPressed
+        : (isHovered
+            ? c.surfaceHover.withValues(alpha: 0.75)
+            : (widget.striped && index.isOdd
+                ? c.bgSubtle.withValues(alpha: 0.6)
+                : c.surface));
 
     return MouseRegion(
       cursor: widget.onRowTap != null
@@ -383,6 +389,15 @@ class _PiTableState<T> extends State<PiTable<T>> {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: widget.onRowTap != null ? () => widget.onRowTap!(row) : null,
+        onTapDown: widget.onRowTap != null
+            ? (_) => setState(() => _pressedRowIndex = index)
+            : null,
+        onTapUp: widget.onRowTap != null
+            ? (_) => setState(() => _pressedRowIndex = null)
+            : null,
+        onTapCancel: widget.onRowTap != null
+            ? () => setState(() => _pressedRowIndex = null)
+            : null,
         child: AnimatedContainer(
           duration: theme.motion.fast,
           curve: theme.motion.easeOut,
@@ -396,7 +411,7 @@ class _PiTableState<T> extends State<PiTable<T>> {
                   child: Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: PiSpacing.lg,
-                      vertical: PiSpacing.md,
+                      vertical: 14,
                     ),
                     decoration: widget.bordered && i < widget.columns.length - 1
                         ? BoxDecoration(

@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   testWidgets(
-    'PiDocsApp supports Docs & Widgets tabs, Settings popover, PiMenu sidebar, and Cmd+K',
+    'PiDocsApp supports Docs & Widgets tabs, Settings popover, PiMenu sidebar, PiDemoBox, and Cmd+K',
     (WidgetTester tester) async {
       tester.view.physicalSize = const Size(1440, 960);
       tester.view.devicePixelRatio = 1.0;
@@ -24,6 +24,11 @@ void main() {
       expect(find.text('Widget Catalog'), findsOneWidget);
       expect(find.byType(PiMenu), findsOneWidget);
 
+      // Verify old Component labels & top sidebar summary header are removed
+      expect(find.text('Components'), findsNothing);
+      expect(find.text('COMPONENTS (53)'), findsNothing);
+      expect(find.text('WIDGETS (53)'), findsNothing);
+
       // Open Settings popover and switch to Dark, Compact, and Pixel
       await tester.tap(find.bySemanticsLabel('Settings'));
       await tester.pumpAndSettle();
@@ -38,7 +43,11 @@ void main() {
       await tester.tap(find.text('Pixel'));
       await tester.pumpAndSettle();
 
-      // Close Settings popover
+      // Switch back to Light + Default, then close Settings popover
+      await tester.tap(find.text('Light'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Default'));
+      await tester.pumpAndSettle();
       await tester.tap(find.bySemanticsLabel('Settings').first);
       await tester.pumpAndSettle();
 
@@ -68,6 +77,8 @@ void main() {
       await tester.tap(find.text('Widgets'));
       await tester.pumpAndSettle();
       expect(find.text('Semantic Variants'), findsOneWidget);
+      expect(find.text('COMPONENTS (53)'), findsNothing);
+      expect(find.text('WIDGETS (53)'), findsNothing);
 
       // Expand Dart Code inside PiDemoBox on Button page
       await tester.tap(find.text('Dart Code').first);
@@ -102,6 +113,40 @@ void main() {
       );
     },
   );
+
+  testWidgets('PiDocsApp renders cleanly in all 4 Light/Dark × Modern/Pixel modes', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(1280, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const PiDocsApp());
+    await tester.pumpAndSettle();
+
+    // Open Settings popover and cycle all 4 theme combinations
+    await tester.tap(find.bySemanticsLabel('Settings'));
+    await tester.pumpAndSettle();
+
+    // 1. Light + Modern (initial) -> Dark + Modern
+    await tester.tap(find.text('Dark'));
+    await tester.pumpAndSettle();
+
+    // 2. Dark + Pixel
+    await tester.tap(find.text('Pixel'));
+    await tester.pumpAndSettle();
+
+    // 3. Light + Pixel
+    await tester.tap(find.text('Light'));
+    await tester.pumpAndSettle();
+
+    // 4. Light + Modern via Reset
+    await tester.tap(find.text('Reset'));
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('PiDocsApp renders cleanly at Mobile 390x844 with zero overflow', (
     WidgetTester tester,

@@ -50,6 +50,8 @@ class PiSwitch extends StatefulWidget {
 }
 
 class _PiSwitchState extends State<PiSwitch> {
+  bool _hovered = false;
+  bool _pressed = false;
   bool _focused = false;
 
   bool get _interactive =>
@@ -77,11 +79,19 @@ class _PiSwitchState extends State<PiSwitch> {
 
     final Color trackColor = widget.disabled
         ? (widget.checked ? c.primary.withValues(alpha: 0.4) : c.bgDisabled)
-        : (widget.checked ? c.primary : c.bgMuted);
-    final Color borderColor =
-        widget.checked ? trackColor : (widget.disabled ? c.border : c.borderStrong);
+        : (widget.checked
+            ? (_hovered ? c.primaryHover : c.primary)
+            : (_hovered ? c.borderStrong : c.bgMuted));
+    final Color borderColor = widget.checked
+        ? trackColor
+        : (widget.disabled
+            ? c.border
+            : (_hovered ? c.borderHover : c.borderStrong));
 
     final PiMotionTokens motion = theme.motion;
+    final double baseThumb = widget.size.thumbSize - 2;
+    final double thumbWidth =
+        _pressed && _interactive && !theme.isPixel ? baseThumb + 3 : baseThumb;
 
     final Widget track = AnimatedOpacity(
       duration: motion.fast,
@@ -142,9 +152,11 @@ class _PiSwitchState extends State<PiSwitch> {
               curve: motion.easeInOut,
               alignment:
                   widget.checked ? Alignment.centerRight : Alignment.centerLeft,
-              child: Container(
-                width: widget.size.thumbSize - 2,
-                height: widget.size.thumbSize - 2,
+              child: AnimatedContainer(
+                duration: motion.fast,
+                curve: motion.easeOut,
+                width: thumbWidth,
+                height: baseThumb,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: c.surface,
@@ -175,6 +187,7 @@ class _PiSwitchState extends State<PiSwitch> {
             : (_interactive
                 ? SystemMouseCursors.click
                 : SystemMouseCursors.forbidden),
+        onShowHoverHighlight: (bool v) => setState(() => _hovered = v),
         onShowFocusHighlight: (bool v) => setState(() => _focused = v),
         actions: <Type, Action<Intent>>{
           ActivateIntent: CallbackAction<ActivateIntent>(
@@ -187,6 +200,9 @@ class _PiSwitchState extends State<PiSwitch> {
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: _interactive ? _toggle : null,
+          onTapDown: _interactive ? (_) => setState(() => _pressed = true) : null,
+          onTapUp: _interactive ? (_) => setState(() => _pressed = false) : null,
+          onTapCancel: _interactive ? () => setState(() => _pressed = false) : null,
           child: Row(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: widget.description != null

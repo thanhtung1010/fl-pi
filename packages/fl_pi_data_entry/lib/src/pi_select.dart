@@ -472,7 +472,7 @@ class _PiSelectState<T> extends State<PiSelect<T>> {
         return KeyEventResult.ignored;
       },
       child: Container(
-        padding: const EdgeInsets.all(6),
+        padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
           color: c.surface,
           borderRadius: BorderRadius.circular(theme.radii.lg),
@@ -560,8 +560,9 @@ class _PiSelectState<T> extends State<PiSelect<T>> {
         child: AnimatedContainer(
           duration: theme.motion.fast,
           curve: theme.motion.easeOut,
-          height: 32,
-          padding: const EdgeInsets.symmetric(horizontal: 10),
+          height: 36,
+          margin: const EdgeInsets.symmetric(vertical: 1),
+          padding: const EdgeInsets.symmetric(horizontal: 12),
           decoration: BoxDecoration(
             color: bg,
             borderRadius: BorderRadius.circular(theme.radii.sm),

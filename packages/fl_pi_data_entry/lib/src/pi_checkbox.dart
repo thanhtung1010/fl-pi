@@ -58,6 +58,7 @@ class PiCheckbox extends StatefulWidget {
 
 class _PiCheckboxState extends State<PiCheckbox> {
   bool _hovered = false;
+  bool _pressed = false;
   bool _focused = false;
 
   void _toggle() {
@@ -90,7 +91,7 @@ class _PiCheckboxState extends State<PiCheckbox> {
       border = _hovered ? c.primaryHover : c.primary;
       iconColor = c.primaryFg;
     } else {
-      bg = c.surface;
+      bg = _hovered ? c.surfaceHover : c.surface;
       border = _hovered ? c.borderHover : c.borderStrong;
       iconColor = c.primaryFg;
     }
@@ -122,6 +123,9 @@ class _PiCheckboxState extends State<PiCheckbox> {
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: interactive ? _toggle : null,
+          onTapDown: interactive ? (_) => setState(() => _pressed = true) : null,
+          onTapUp: interactive ? (_) => setState(() => _pressed = false) : null,
+          onTapCancel: interactive ? () => setState(() => _pressed = false) : null,
           child: Row(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: widget.description != null
@@ -130,41 +134,46 @@ class _PiCheckboxState extends State<PiCheckbox> {
             children: <Widget>[
               Padding(
                 padding: EdgeInsets.only(top: widget.description != null ? 2 : 0),
-                child: AnimatedContainer(
+                child: AnimatedScale(
+                  scale: _pressed && interactive && !theme.isPixel ? 0.92 : 1.0,
                   duration: theme.motion.fast,
                   curve: theme.motion.easeOut,
-                  width: widget.size.boxSize,
-                  height: widget.size.boxSize,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: bg,
-                    borderRadius: BorderRadius.circular(radius),
-                    border: Border.all(
-                      color: border,
-                      width: theme.isPixel ? theme.borders.thin : 1.5,
-                    ),
-                    boxShadow: _focused && interactive
-                        ? <BoxShadow>[
-                            BoxShadow(
-                              color: c.primary.withValues(alpha: 0.28),
-                              spreadRadius: 2,
-                            ),
-                          ]
-                        : const <BoxShadow>[],
-                  ),
-                  child: AnimatedScale(
-                    scale: isActive ? 1.0 : 0.0,
+                  child: AnimatedContainer(
                     duration: theme.motion.fast,
                     curve: theme.motion.easeOut,
-                    child: AnimatedOpacity(
-                      opacity: isActive ? 1.0 : 0.0,
+                    width: widget.size.boxSize,
+                    height: widget.size.boxSize,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: bg,
+                      borderRadius: BorderRadius.circular(radius),
+                      border: Border.all(
+                        color: border,
+                        width: theme.isPixel ? theme.borders.thin : 1.5,
+                      ),
+                      boxShadow: _focused && interactive
+                          ? <BoxShadow>[
+                              BoxShadow(
+                                color: c.primary.withValues(alpha: 0.28),
+                                spreadRadius: 2,
+                              ),
+                            ]
+                          : const <BoxShadow>[],
+                    ),
+                    child: AnimatedScale(
+                      scale: isActive ? 1.0 : 0.0,
                       duration: theme.motion.fast,
                       curve: theme.motion.easeOut,
-                      child: PiIcon(
-                        widget.indeterminate ? PiIcons.minus : PiIcons.check,
-                        size: widget.size.iconSize,
-                        color: iconColor,
-                        strokeWidth: 2.8,
+                      child: AnimatedOpacity(
+                        opacity: isActive ? 1.0 : 0.0,
+                        duration: theme.motion.fast,
+                        curve: theme.motion.easeOut,
+                        child: PiIcon(
+                          widget.indeterminate ? PiIcons.minus : PiIcons.check,
+                          size: widget.size.iconSize,
+                          color: iconColor,
+                          strokeWidth: 2.8,
+                        ),
                       ),
                     ),
                   ),

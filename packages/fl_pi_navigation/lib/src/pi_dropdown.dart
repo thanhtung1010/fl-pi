@@ -104,6 +104,7 @@ class _PiDropdownState extends State<PiDropdown> {
   final FocusNode _triggerFocusNode = FocusNode();
   bool _open = false;
   int _highlightedIndex = -1;
+  int? _pressedIndex;
 
   @override
   void dispose() {
@@ -222,7 +223,7 @@ class _PiDropdownState extends State<PiDropdown> {
 
         return Container(
           width: widget.menuWidth,
-          padding: const EdgeInsets.all(6),
+          padding: const EdgeInsets.all(8),
           decoration: BoxDecoration(
             color: c.surface,
             borderRadius: BorderRadius.circular(theme.radii.lg),
@@ -279,10 +280,13 @@ class _PiDropdownState extends State<PiDropdown> {
   }) {
     final PiColorPalette c = theme.colors;
     final bool highlighted = _highlightedIndex == index && !item.disabled;
+    final bool pressed = _pressedIndex == index && !item.disabled;
 
-    final Color bg = highlighted
-        ? (item.danger ? c.errorBg : c.surfaceHover)
-        : c.surface.withValues(alpha: 0);
+    final Color bg = pressed
+        ? (item.danger ? c.errorBg : c.bgPressed)
+        : (highlighted
+            ? (item.danger ? c.errorBg : c.surfaceHover)
+            : c.surface.withValues(alpha: 0));
     final Color fg = item.disabled
         ? c.textDisabled
         : (item.danger ? c.error : c.text);
@@ -299,11 +303,21 @@ class _PiDropdownState extends State<PiDropdown> {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: item.disabled ? null : () => _selectItem(item),
+        onTapDown: item.disabled
+            ? null
+            : (_) => setState(() => _pressedIndex = index),
+        onTapUp: item.disabled
+            ? null
+            : (_) => setState(() => _pressedIndex = null),
+        onTapCancel: item.disabled
+            ? null
+            : () => setState(() => _pressedIndex = null),
         child: AnimatedContainer(
           duration: theme.motion.fast,
           curve: theme.motion.easeOut,
-          height: 32,
-          padding: const EdgeInsets.symmetric(horizontal: 10),
+          height: 36,
+          margin: const EdgeInsets.symmetric(vertical: 1),
+          padding: const EdgeInsets.symmetric(horizontal: 12),
           decoration: BoxDecoration(
             color: bg,
             borderRadius: BorderRadius.circular(theme.radii.sm),

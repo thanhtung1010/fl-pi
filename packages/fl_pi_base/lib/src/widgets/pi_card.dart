@@ -52,6 +52,8 @@ class PiCard extends StatefulWidget {
 
 class _PiCardState extends State<PiCard> {
   bool _hovered = false;
+  bool _pressed = false;
+  bool _focused = false;
   Brightness? _lastBrightness;
   PiPreset? _lastPreset;
 
@@ -61,7 +63,8 @@ class _PiCardState extends State<PiCard> {
     final PiColorPalette colors = theme.colors;
     final PiDensityMetrics metrics = theme.densityMetrics;
     final BorderRadius borderRadius = BorderRadius.circular(theme.radii.lg);
-    final bool interactiveHover = widget.hoverable || widget.onTap != null;
+    final bool isClickable = widget.onTap != null;
+    final bool interactiveHover = widget.hoverable || isClickable;
     final bool themeChanged = (_lastBrightness != null &&
             _lastBrightness != theme.brightness) ||
         (_lastPreset != null && _lastPreset != theme.preset);
@@ -69,14 +72,20 @@ class _PiCardState extends State<PiCard> {
     _lastPreset = theme.preset;
 
     final List<BoxShadow> boxShadows = theme.isPixel
-        ? (_hovered && interactiveHover ? theme.shadows.lg : theme.shadows.md)
-        : ((_hovered && interactiveHover) || widget.elevated
+        ? (_pressed && isClickable
+            ? const <BoxShadow>[]
+            : ((_hovered || _focused) && interactiveHover
+                ? theme.shadows.lg
+                : theme.shadows.md))
+        : (((_hovered || _focused) && interactiveHover) || widget.elevated
             ? theme.shadows.md
             : theme.shadows.sm);
 
-    final Color borderColor = _hovered && interactiveHover
-        ? colors.borderHover
-        : (theme.isPixel ? colors.borderStrong : colors.border);
+    final Color borderColor = _focused && isClickable
+        ? colors.primary
+        : ((_hovered && interactiveHover)
+            ? colors.borderHover
+            : (theme.isPixel ? colors.borderStrong : colors.border));
 
     final PiMotionTokens motion = theme.motion;
     final double cardPad = widget.size == PiCardSize.sm
@@ -162,7 +171,7 @@ class _PiCardState extends State<PiCard> {
     );
 
     final BoxDecoration cardDecoration = BoxDecoration(
-      color: colors.surface,
+      color: _pressed && isClickable ? colors.surfaceHover : colors.surface,
       borderRadius: borderRadius,
       border: widget.bordered
           ? Border.all(
@@ -190,20 +199,100 @@ class _PiCardState extends State<PiCard> {
             child: clippedContent,
           );
 
+    if (isClickable) {
+      if (theme.isPixel) {
+        final Offset pixelOffset =
+            _pressed ? motion.pixelPressOffset : Offset.zero;
+        card = TweenAnimationBuilder<Offset>(
+          tween: Tween<Offset>(end: pixelOffset),
+          duration: motion.fast,
+          curve: motion.easeOut,
+          builder: (BuildContext ctx, Offset offset, Widget? child) {
+            return Transform.translate(offset: offset, child: child);
+          },
+          child: card,
+        );
+      } else {
+        card = AnimatedScale(
+          scale: _pressed ? 0.99 : 1.0,
+          duration: motion.fast,
+          curve: motion.easeOut,
+          child: card,
+        );
+      }
+
+      final double ringOutset =
+          theme.borders.focusRingOffset + theme.borders.focusRingWidth;
+      card = Stack(
+        clipBehavior: Clip.none,
+        children: <Widget>[
+          card,
+          Positioned(
+            left: -ringOutset,
+            right: -ringOutset,
+            top: -ringOutset,
+            bottom: -ringOutset,
+            child: IgnorePointer(
+              child: AnimatedOpacity(
+                opacity: _focused ? 1.0 : 0.0,
+                duration: motion.fast,
+                curve: motion.easeOut,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(
+                      theme.radii.lg == 0 ? 0 : theme.radii.lg + ringOutset,
+                    ),
+                    border: Border.all(
+                      color: colors.primary,
+                      width: theme.borders.focusRingWidth,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      );
+
+      return Semantics(
+        button: true,
+        label: widget.title,
+        child: FocusableActionDetector(
+          mouseCursor: SystemMouseCursors.click,
+          onShowHoverHighlight: (bool v) => setState(() => _hovered = v),
+          onShowFocusHighlight: (bool v) => setState(() => _focused = v),
+          actions: <Type, Action<Intent>>{
+            ActivateIntent: CallbackAction<ActivateIntent>(
+              onInvoke: (_) {
+                widget.onTap?.call();
+                return null;
+              },
+            ),
+            ButtonActivateIntent: CallbackAction<ButtonActivateIntent>(
+              onInvoke: (_) {
+                widget.onTap?.call();
+                return null;
+              },
+            ),
+          },
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: widget.onTap,
+            onTapDown: (_) => setState(() => _pressed = true),
+            onTapUp: (_) => setState(() => _pressed = false),
+            onTapCancel: () => setState(() => _pressed = false),
+            child: card,
+          ),
+        ),
+      );
+    }
+
     if (interactiveHover) {
-      card = MouseRegion(
-        cursor: widget.onTap != null
-            ? SystemMouseCursors.click
-            : SystemMouseCursors.basic,
+      return MouseRegion(
+        cursor: SystemMouseCursors.basic,
         onEnter: (_) => setState(() => _hovered = true),
         onExit: (_) => setState(() => _hovered = false),
-        child: widget.onTap != null
-            ? GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: widget.onTap,
-                child: card,
-              )
-            : card,
+        child: card,
       );
     }
 

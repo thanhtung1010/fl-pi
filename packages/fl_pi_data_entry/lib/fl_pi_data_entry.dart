@@ -17,6 +17,7 @@ export 'src/pi_radio.dart';
 export 'src/pi_rate.dart';
 export 'src/pi_rate_constants.dart';
 export 'src/pi_rate_utils.dart';
+export 'src/pi_segmented.dart';
 export 'src/pi_select.dart';
 export 'src/pi_slider.dart';
 export 'src/pi_switch.dart';

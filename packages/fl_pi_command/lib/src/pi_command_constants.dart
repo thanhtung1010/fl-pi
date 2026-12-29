@@ -29,8 +29,8 @@ class PiCommandItem {
 
 /// Dimension and scoring constants for [PiCommandPalette], mirroring `@ng-pi/command`.
 abstract final class PiCommandConstants {
-  static const double maxWidth = 600;
-  static const double maxHeight = 480;
+  static const double maxWidth = 640;
+  static const double maxHeight = 520;
   static const String defaultPlaceholder = 'Type a command or search...';
   static const String defaultEmptyText = 'No matching commands found';
   static const String defaultGroupKey = 'General';

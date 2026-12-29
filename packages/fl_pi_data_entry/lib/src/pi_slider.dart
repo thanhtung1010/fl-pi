@@ -53,6 +53,7 @@ class PiSlider extends StatefulWidget {
 class _PiSliderState extends State<PiSlider> {
   final FocusNode _focusNode = FocusNode();
   int? _activeThumb; // 0 = single/start, 1 = end
+  bool _isDragging = false;
   bool _hovered = false;
   bool _focused = false;
 
@@ -228,6 +229,7 @@ class _PiSliderState extends State<PiSlider> {
                       : (TapDownDetails d) {
                           _focusNode.requestFocus();
                           setState(() {
+                            _isDragging = false;
                             _updateAtX(
                               d.localPosition.dx - thumbSize / 2,
                               usableWidth,
@@ -235,11 +237,13 @@ class _PiSliderState extends State<PiSlider> {
                             );
                           });
                         },
+                  onTapUp: (_) => setState(() => _activeThumb = null),
                   onHorizontalDragStart: widget.disabled
                       ? null
                       : (DragStartDetails d) {
                           _focusNode.requestFocus();
                           setState(() {
+                            _isDragging = true;
                             _updateAtX(
                               d.localPosition.dx - thumbSize / 2,
                               usableWidth,
@@ -251,14 +255,21 @@ class _PiSliderState extends State<PiSlider> {
                       ? null
                       : (DragUpdateDetails d) {
                           setState(() {
+                            _isDragging = true;
                             _updateAtX(
                               d.localPosition.dx - thumbSize / 2,
                               usableWidth,
                             );
                           });
                         },
-                  onHorizontalDragEnd: (_) =>
-                      setState(() => _activeThumb = null),
+                  onHorizontalDragEnd: (_) => setState(() {
+                    _isDragging = false;
+                    _activeThumb = null;
+                  }),
+                  onHorizontalDragCancel: () => setState(() {
+                    _isDragging = false;
+                    _activeThumb = null;
+                  }),
                   child: SizedBox(
                     height: 36,
                     child: Stack(
@@ -269,10 +280,14 @@ class _PiSliderState extends State<PiSlider> {
                         Positioned(
                           left: thumbSize / 2,
                           right: thumbSize / 2,
-                          child: Container(
+                          child: AnimatedContainer(
+                            duration: theme.motion.fast,
+                            curve: theme.motion.easeOut,
                             height: trackHeight,
                             decoration: BoxDecoration(
-                              color: c.border,
+                              color: _hovered && !widget.disabled
+                                  ? c.borderStrong
+                                  : c.border,
                               borderRadius: BorderRadius.circular(
                                 theme.isPixel ? 0 : theme.radii.full,
                               ),
@@ -280,15 +295,20 @@ class _PiSliderState extends State<PiSlider> {
                           ),
                         ),
                         // Active fill
-                        Positioned(
+                        AnimatedPositioned(
+                          duration:
+                              _isDragging ? Duration.zero : theme.motion.fast,
+                          curve: theme.motion.easeOut,
                           left: thumbSize / 2 + startX,
                           width: (endX - startX).clamp(0.0, usableWidth),
-                          child: Container(
+                          child: AnimatedContainer(
+                            duration: theme.motion.fast,
+                            curve: theme.motion.easeOut,
                             height: trackHeight,
                             decoration: BoxDecoration(
                               color: widget.disabled
                                   ? c.textDisabled
-                                  : c.primary,
+                                  : (_hovered ? c.primaryHover : c.primary),
                               borderRadius: BorderRadius.circular(
                                 theme.isPixel ? 0 : theme.radii.full,
                               ),
@@ -408,41 +428,61 @@ class _PiSliderState extends State<PiSlider> {
   }) {
     final PiColorPalette c = theme.colors;
     final double radius = theme.isPixel ? 0 : theme.radii.full;
+    final double thumbScale = isActive
+        ? (theme.isPixel ? 1.08 : 1.18)
+        : (_hovered && !widget.disabled ? 1.08 : 1.0);
 
-    return Positioned(
+    return AnimatedPositioned(
+      duration: _isDragging ? Duration.zero : theme.motion.fast,
+      curve: theme.motion.easeOut,
       left: left,
       child: Stack(
         clipBehavior: Clip.none,
         alignment: Alignment.center,
         children: <Widget>[
-          if (showTip)
-            Positioned(
-              bottom: thumbSize + 6,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: c.tooltipBg,
-                  borderRadius: BorderRadius.circular(theme.radii.xs),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 6,
-                    vertical: 2,
-                  ),
-                  child: Text(
-                    _formatValue(value),
-                    style: theme.typography.caption.copyWith(
-                      fontSize: 11,
-                      color: c.tooltipFg,
+          Positioned(
+            bottom: thumbSize + 6,
+            child: IgnorePointer(
+              child: AnimatedOpacity(
+                opacity: showTip ? 1.0 : 0.0,
+                duration: theme.motion.fast,
+                curve: theme.motion.easeOut,
+                child: AnimatedScale(
+                  scale: showTip ? 1.0 : 0.85,
+                  alignment: Alignment.bottomCenter,
+                  duration: theme.motion.fast,
+                  curve: theme.motion.easeOut,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: c.tooltipBg,
+                      borderRadius: BorderRadius.circular(theme.radii.xs),
+                      boxShadow: theme.shadows.sm,
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 7,
+                        vertical: 3,
+                      ),
+                      child: Text(
+                        _formatValue(value),
+                        style: theme.typography.caption.copyWith(
+                          fontSize: 11,
+                          color: c.tooltipFg,
+                        ),
+                      ),
                     ),
                   ),
                 ),
               ),
             ),
+          ),
           AnimatedScale(
-            scale: isActive ? 1.15 : 1.0,
+            scale: thumbScale,
             duration: theme.motion.fast,
             curve: theme.motion.easeOut,
-            child: Container(
+            child: AnimatedContainer(
+              duration: theme.motion.fast,
+              curve: theme.motion.easeOut,
               width: thumbSize,
               height: thumbSize,
               decoration: BoxDecoration(

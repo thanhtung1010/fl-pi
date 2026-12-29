@@ -183,15 +183,21 @@ class _PiButtonState extends State<PiButton> {
       boxShadows = !isDisabled && !isGhost && !isLink && !_isPressed
           ? theme.shadows.sm
           : const <BoxShadow>[];
+    } else if (!isDisabled && !isGhost && !isLink) {
+      if (_isHovered && !_isPressed) {
+        boxShadows = (widget.variant == PiButtonVariant.primary || isDanger)
+            ? theme.shadows.md
+            : theme.shadows.sm;
+      } else if (!_isPressed &&
+          (widget.variant == PiButtonVariant.primary ||
+              widget.variant == PiButtonVariant.outline ||
+              isDanger)) {
+        boxShadows = theme.shadows.sm;
+      } else {
+        boxShadows = const <BoxShadow>[];
+      }
     } else {
-      boxShadows = !isDisabled &&
-              _isHovered &&
-              !_isPressed &&
-              !isGhost &&
-              !isLink &&
-              (widget.variant == PiButtonVariant.primary || isDanger)
-          ? theme.shadows.sm
-          : const <BoxShadow>[];
+      boxShadows = const <BoxShadow>[];
     }
 
     final BorderRadius borderRadius = BorderRadius.circular(resolvedRadius);

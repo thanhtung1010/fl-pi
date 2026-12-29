@@ -59,6 +59,8 @@ class PiMenu extends StatefulWidget {
     this.onExpandedIdsChanged,
     this.onCollapsedParentTap,
     this.bordered = true,
+    this.transparent = false,
+    this.padding,
   });
 
   final List<PiMenuItem> items;
@@ -66,13 +68,15 @@ class PiMenu extends StatefulWidget {
   final ValueChanged<String> onSelect;
   final bool collapsed;
   final bool inline;
-  final double expandedWidth;
+  final double? expandedWidth;
   final double collapsedWidth;
   final Set<String> initialExpandedIds;
   final Set<String>? expandedIds;
   final ValueChanged<Set<String>>? onExpandedIdsChanged;
   final ValueChanged<PiMenuItem>? onCollapsedParentTap;
   final bool bordered;
+  final bool transparent;
+  final EdgeInsetsGeometry? padding;
 
   @override
   State<PiMenu> createState() => _PiMenuState();
@@ -190,17 +194,22 @@ class _PiMenuState extends State<PiMenu> {
       duration: theme.motion.normal,
       curve: theme.motion.easeOut,
       width: widget.collapsed ? widget.collapsedWidth : widget.expandedWidth,
-      padding: EdgeInsets.all(widget.collapsed ? 6 : 8),
-      decoration: BoxDecoration(
-        color: c.bgSubtle,
-        borderRadius: BorderRadius.circular(theme.radii.xl),
-        border: widget.bordered
-            ? Border.all(
-                color: c.border,
-                width: theme.borders.thin,
-              )
-            : null,
-      ),
+      padding: widget.padding ??
+          (widget.transparent
+              ? EdgeInsets.zero
+              : EdgeInsets.all(widget.collapsed ? 6 : 8)),
+      decoration: widget.transparent
+          ? const BoxDecoration()
+          : BoxDecoration(
+              color: c.bgSubtle,
+              borderRadius: BorderRadius.circular(theme.radii.xl),
+              border: widget.bordered
+                  ? Border.all(
+                      color: theme.isPixel ? c.borderStrong : c.border,
+                      width: theme.borders.thin,
+                    )
+                  : null,
+            ),
       child: list,
     );
   }
@@ -212,7 +221,6 @@ class _PiMenuState extends State<PiMenu> {
     required bool isFirst,
   }) {
     final PiColorPalette c = theme.colors;
-
     if (item.isDivider) {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: PiSpacing.sm),
@@ -393,12 +401,14 @@ class _PiMenuRow extends StatefulWidget {
 
 class _PiMenuRowState extends State<_PiMenuRow> {
   bool _hovered = false;
+  bool _pressed = false;
   bool _focused = false;
 
   @override
   Widget build(BuildContext context) {
     final PiTheme theme = context.piTheme;
     final PiColorPalette c = theme.colors;
+    final PiMotionTokens motion = theme.motion;
     final PiMenuItem item = widget.item;
     final bool interactive = !item.disabled;
     final bool isParent = widget.depth == 0 && item.hasChildren;
@@ -407,9 +417,11 @@ class _PiMenuRowState extends State<_PiMenuRow> {
 
     final Color bg = showSelectedBg
         ? c.bgSelected
-        : (_hovered && interactive
-            ? c.surfaceHover
-            : c.surface.withValues(alpha: 0));
+        : (_pressed && interactive
+            ? c.bgPressed
+            : (_hovered && interactive
+                ? c.surfaceHover
+                : c.surface.withValues(alpha: 0)));
 
     final Color fg = item.disabled
         ? c.textDisabled
@@ -475,36 +487,60 @@ class _PiMenuRowState extends State<_PiMenuRow> {
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: interactive ? widget.onActivate : null,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: bg,
-                borderRadius: BorderRadius.circular(
-                  widget.depth == 0 ? theme.radii.md : theme.radii.sm,
+            onTapDown: interactive
+                ? (_) => setState(() => _pressed = true)
+                : null,
+            onTapUp: interactive
+                ? (_) => setState(() => _pressed = false)
+                : null,
+            onTapCancel: interactive
+                ? () => setState(() => _pressed = false)
+                : null,
+            child: AnimatedScale(
+              scale: _pressed && !theme.isPixel ? 0.985 : 1.0,
+              duration: motion.fast,
+              curve: motion.easeOut,
+              child: AnimatedContainer(
+                duration: motion.fast,
+                curve: motion.easeOut,
+                decoration: BoxDecoration(
+                  color: bg,
+                  borderRadius: BorderRadius.circular(
+                    widget.depth == 0 ? theme.radii.md : theme.radii.sm,
+                  ),
+                  border: _focused
+                      ? Border.all(
+                          color: c.primary,
+                          width: theme.borders.focusRingWidth,
+                        )
+                      : null,
                 ),
-                border: _focused
-                    ? Border.all(
-                        color: c.primary,
-                        width: theme.borders.focusRingWidth,
-                      )
-                    : null,
-              ),
-              child: SizedBox(
-                width: double.infinity,
-                height: height,
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: <Widget>[
-                    if (widget.isSelected)
+                child: SizedBox(
+                  width: double.infinity,
+                  height: height,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: <Widget>[
                       Positioned(
                         left: widget.collapsed ? 2 : 0,
                         top: 7,
                         bottom: 7,
-                        child: Container(
-                          width: 3,
-                          decoration: BoxDecoration(
-                            color: c.primary,
-                            borderRadius:
-                                BorderRadius.circular(theme.radii.full),
+                        child: AnimatedOpacity(
+                          opacity: widget.isSelected ? 1.0 : 0.0,
+                          duration: motion.fast,
+                          curve: motion.easeOut,
+                          child: AnimatedScale(
+                            scale: widget.isSelected ? 1.0 : 0.5,
+                            duration: motion.fast,
+                            curve: motion.easeOut,
+                            child: Container(
+                              width: 3,
+                              decoration: BoxDecoration(
+                                color: c.primary,
+                                borderRadius:
+                                    BorderRadius.circular(theme.radii.full),
+                              ),
+                            ),
                           ),
                         ),
                       ),
@@ -582,7 +618,8 @@ class _PiMenuRowState extends State<_PiMenuRow> {
                         );
                       },
                     ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),

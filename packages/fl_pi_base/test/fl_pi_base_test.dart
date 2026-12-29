@@ -155,17 +155,19 @@ void main() {
       expect(find.text('Outline'), findsOneWidget);
     });
 
-    testWidgets('PiCard renders header, body, and footer slots', (
+    testWidgets('PiCard renders header, body, and footer slots and handles tap', (
       WidgetTester tester,
     ) async {
+      int cardTaps = 0;
       await tester.pumpWidget(
         _wrapWithTheme(
           PiTheme.dark(preset: PiPreset.pixel),
-          const PiCard(
+          PiCard(
             title: 'Card Title',
-            extra: PiBadge(label: 'Pixel', variant: PiBadgeVariant.primary),
-            body: PiText('Card body content'),
-            footer: PiText('Footer text', variant: PiTextVariant.caption),
+            extra: const PiBadge(label: 'Pixel', variant: PiBadgeVariant.primary),
+            body: const PiText('Card body content'),
+            footer: const PiText('Footer text', variant: PiTextVariant.caption),
+            onTap: () => cardTaps++,
           ),
         ),
       );
@@ -174,6 +176,10 @@ void main() {
       expect(find.text('Pixel'), findsOneWidget);
       expect(find.text('Card body content'), findsOneWidget);
       expect(find.text('Footer text'), findsOneWidget);
+
+      await tester.tap(find.text('Card body content'));
+      await tester.pumpAndSettle();
+      expect(cardTaps, 1);
     });
 
     testWidgets('PiDivider renders horizontal labeled and vertical rules', (
