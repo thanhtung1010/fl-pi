@@ -1,6 +1,6 @@
 name: fl_pi_navigation
 description: Navigation widgets for the fl-pi Flutter design system (PiTabs, PiBreadcrumb, PiDropdown, PiMenu, PiPageHeader, PiFloatButton, PiAnchor).
-version: 0.1.0
+version: 0.1.1
 homepage: https://fl-pi.tfe.id.vn
 repository: https://github.com/thanhtung1010/fl-pi
 resolution: workspace
@@ -10,7 +10,7 @@ environment:
   flutter: ">=3.50.0"
 
 dependencies:
-  fl_pi_base: ^0.1.0
+  fl_pi_base: ^0.1.1
   flutter:
     sdk: flutter
 

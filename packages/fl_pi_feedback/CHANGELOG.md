@@ -1,3 +1,8 @@
+## 0.1.1
+
+* Refined `PiDialog` and `PiDrawer` with preset-aware animations and layout polish.
+* Updated `fl_pi_base` constraint to `^0.1.1` and fixed pubspec metadata warnings.
+
 ## 0.1.0
 
 * Initial release of `fl_pi_feedback`.
