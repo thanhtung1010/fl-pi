@@ -143,13 +143,17 @@ class PiBadge extends StatelessWidget {
               ),
               const SizedBox(width: PiSpacing.xs),
             ],
-            Text(
-              text!,
-              textHeightBehavior: piNormalizedTextHeightBehavior,
-              style: theme.typography.caption.copyWith(
-                color: visuals.foreground,
-                fontWeight: FontWeight.w600,
-                height: 1.15,
+            Flexible(
+              child: Text(
+                text!,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textHeightBehavior: piNormalizedTextHeightBehavior,
+                style: theme.typography.caption.copyWith(
+                  color: visuals.foreground,
+                  fontWeight: FontWeight.w600,
+                  height: 1.15,
+                ),
               ),
             ),
           ],

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:fl_pi_base/fl_pi_base.dart';
@@ -71,6 +72,7 @@ class _PiTourState extends State<PiTour> with SingleTickerProviderStateMixin {
   final GlobalKey _cardKey = GlobalKey();
   late final AnimationController _overlayController;
   OverlayEntry? _entry;
+  ScrollPosition? _trackedScrollPosition;
   bool _keyRegistered = false;
   bool _isClosing = false;
   Size _cardSize = const Size(
@@ -97,6 +99,7 @@ class _PiTourState extends State<PiTour> with SingleTickerProviderStateMixin {
     if (widget.open && widget.steps.isNotEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted && widget.open) {
+          _ensureCurrentTargetVisible();
           _showEntry();
         }
       });
@@ -136,18 +139,48 @@ class _PiTourState extends State<PiTour> with SingleTickerProviderStateMixin {
     }
   }
 
+  void _handleScrollPositionChanged() {
+    if (mounted && _entry != null) {
+      _entry!.markNeedsBuild();
+    }
+  }
+
+  void _attachScrollTracker(BuildContext? targetCtx) {
+    final ScrollPosition? nextPosition = targetCtx != null
+        ? Scrollable.maybeOf(targetCtx)?.position
+        : null;
+    if (_trackedScrollPosition == nextPosition) {
+      return;
+    }
+    _trackedScrollPosition?.removeListener(_handleScrollPositionChanged);
+    _trackedScrollPosition = nextPosition;
+    _trackedScrollPosition?.addListener(_handleScrollPositionChanged);
+  }
+
+  void _detachScrollTracker() {
+    _trackedScrollPosition?.removeListener(_handleScrollPositionChanged);
+    _trackedScrollPosition = null;
+  }
+
   void _ensureCurrentTargetVisible() {
     if (widget.steps.isEmpty) {
       return;
     }
     final BuildContext? targetCtx =
         widget.steps[_clampedStep].targetKey?.currentContext;
+    _attachScrollTracker(targetCtx);
     if (targetCtx != null) {
-      Scrollable.ensureVisible(
-        targetCtx,
-        alignment: 0.35,
-        duration: context.piTheme.motion.normal,
-        curve: context.piTheme.motion.easeOut,
+      unawaited(
+        Scrollable.ensureVisible(
+          targetCtx,
+          alignment: 0.35,
+          duration: context.piTheme.motion.normal,
+          curve: context.piTheme.motion.easeOut,
+        ).whenComplete(() {
+          if (mounted && _entry != null) {
+            _entry!.markNeedsBuild();
+          }
+        }),
       );
     }
   }
@@ -238,6 +271,7 @@ class _PiTourState extends State<PiTour> with SingleTickerProviderStateMixin {
   }
 
   void _removeEntry({bool disposing = false}) {
+    _detachScrollTracker();
     if (_keyRegistered) {
       HardwareKeyboard.instance.removeHandler(_handleKey);
       _keyRegistered = false;
