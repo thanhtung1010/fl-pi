@@ -7,8 +7,22 @@ import 'pi_docs_constants.dart';
 import 'pi_docs_footer_constants.dart';
 import 'pi_docs_url_launcher.dart';
 
-/// Builds a pre-populated GitHub Issue URL containing the feedback details,
-/// active [PiPreset], and `fl-pi` package version metadata.
+/// Sanitizes user-supplied feedback text by stripping control characters,
+/// redacting accidental local filesystem paths, and clamping to [maxLength].
+String sanitizePiFeedbackText(String raw, {required int maxLength}) {
+  final String cleaned = raw
+      .replaceAll(PiDocsFooterConstants.controlCharPattern, '')
+      .replaceAll(PiDocsFooterConstants.localPathPattern, '[redacted-path]')
+      .trim();
+  if (cleaned.length <= maxLength) {
+    return cleaned;
+  }
+  return cleaned.substring(0, maxLength);
+}
+
+/// Builds a pre-populated GitHub Issue URL strictly via [Uri.https] containing
+/// sanitized feedback details, active [PiPreset], and `fl-pi` package version
+/// metadata.
 String buildPiFeedbackGitHubUrl({
   required String category,
   required double rating,
@@ -18,27 +32,40 @@ String buildPiFeedbackGitHubUrl({
   required PiDensity density,
   required Brightness brightness,
 }) {
+  final String safeCategory = sanitizePiFeedbackText(category, maxLength: 60);
+  final String safeSummary = sanitizePiFeedbackText(
+    summary,
+    maxLength: PiDocsFooterConstants.maxSummaryLength,
+  );
+  final String safeDetails = sanitizePiFeedbackText(
+    details,
+    maxLength: PiDocsFooterConstants.maxDetailsLength,
+  );
+  final String clampedRating = rating.clamp(0.0, 5.0).toStringAsFixed(1);
   final String title =
-      '[Feedback] $category: ${summary.trim().isEmpty ? 'General feedback' : summary.trim()}';
+      '[Feedback] $safeCategory: ${safeSummary.isEmpty ? 'General feedback' : safeSummary}';
   final String body =
       '''
 ### Feedback Summary
-- **Category:** $category
-- **Rating:** ${rating.toStringAsFixed(1)} / 5.0
+- **Category:** $safeCategory
+- **Rating:** $clampedRating / 5.0
 - **Package Version:** ${PiDocsLayoutConstants.appVersion}
 - **Active Preset:** PiPreset.${preset.name}
 - **Active Density:** PiDensity.${density.name}
 - **Color Mode:** ${brightness.name}
 
 ### Details
-${details.trim().isEmpty ? '_No additional details provided._' : details.trim()}
+${safeDetails.isEmpty ? '_No additional details provided._' : safeDetails}
 ''';
-  return Uri.parse(PiDocsFooterConstants.githubIssuesBaseUrl)
-      .replace(queryParameters: <String, String>{'title': title, 'body': body})
-      .toString();
+  return Uri.https(
+    PiDocsFooterConstants.githubHost,
+    PiDocsFooterConstants.githubIssuesPath,
+    <String, String>{'title': title, 'body': body},
+  ).toString();
 }
 
-/// Builds a pre-populated `mailto:` URI for sending feedback directly via email.
+/// Builds a pre-populated `mailto:` URI strictly via `Uri(scheme: 'mailto')`
+/// containing sanitized feedback details and active theme metadata.
 String buildPiFeedbackMailtoUrl({
   required String category,
   required double rating,
@@ -48,21 +75,31 @@ String buildPiFeedbackMailtoUrl({
   required PiDensity density,
   required Brightness brightness,
 }) {
+  final String safeCategory = sanitizePiFeedbackText(category, maxLength: 60);
+  final String safeSummary = sanitizePiFeedbackText(
+    summary,
+    maxLength: PiDocsFooterConstants.maxSummaryLength,
+  );
+  final String safeDetails = sanitizePiFeedbackText(
+    details,
+    maxLength: PiDocsFooterConstants.maxDetailsLength,
+  );
+  final String clampedRating = rating.clamp(0.0, 5.0).toStringAsFixed(1);
   final String subject =
-      'fl-pi ${PiDocsLayoutConstants.appVersion} Feedback ($category)';
+      'fl-pi ${PiDocsLayoutConstants.appVersion} Feedback ($safeCategory)';
   final String body =
       '''
-Category: $category
-Rating: ${rating.toStringAsFixed(1)} / 5.0
+Category: $safeCategory
+Rating: $clampedRating / 5.0
 Package Version: ${PiDocsLayoutConstants.appVersion}
 Active Preset: PiPreset.${preset.name}
 Active Density: PiDensity.${density.name}
 Color Mode: ${brightness.name}
 
-Summary: ${summary.trim().isEmpty ? 'General feedback' : summary.trim()}
+Summary: ${safeSummary.isEmpty ? 'General feedback' : safeSummary}
 
 Details:
-${details.trim().isEmpty ? '(none)' : details.trim()}
+${safeDetails.isEmpty ? '(none)' : safeDetails}
 ''';
   return Uri(
     scheme: 'mailto',
@@ -94,6 +131,7 @@ class _PiDocsFeedbackDialogState extends State<_PiDocsFeedbackDialog> {
   final TextEditingController _detailsController = TextEditingController();
   String _category = 'Feature Request';
   double _rating = 5.0;
+  String? _summaryError;
 
   @override
   void dispose() {
@@ -102,7 +140,25 @@ class _PiDocsFeedbackDialogState extends State<_PiDocsFeedbackDialog> {
     super.dispose();
   }
 
+  bool _validate() {
+    final String summary = _summaryController.text.trim();
+    if (summary.length < PiDocsFooterConstants.minSummaryLength) {
+      setState(() {
+        _summaryError =
+            'Please enter a short summary (at least ${PiDocsFooterConstants.minSummaryLength} characters).';
+      });
+      return false;
+    }
+    if (_summaryError != null) {
+      setState(() => _summaryError = null);
+    }
+    return true;
+  }
+
   Future<void> _submitGitHub() async {
+    if (!_validate()) {
+      return;
+    }
     final PiTheme theme = context.piTheme;
     final String url = buildPiFeedbackGitHubUrl(
       category: _category,
@@ -120,6 +176,9 @@ class _PiDocsFeedbackDialogState extends State<_PiDocsFeedbackDialog> {
   }
 
   Future<void> _submitEmail() async {
+    if (!_validate()) {
+      return;
+    }
     final PiTheme theme = context.piTheme;
     final String url = buildPiFeedbackMailtoUrl(
       category: _category,
@@ -191,7 +250,13 @@ class _PiDocsFeedbackDialogState extends State<_PiDocsFeedbackDialog> {
             controller: _summaryController,
             label: 'Summary',
             placeholder: 'Short title for your feedback...',
+            errorText: _summaryError,
             allowClear: true,
+            onChanged: (_) {
+              if (_summaryError != null) {
+                setState(() => _summaryError = null);
+              }
+            },
           ),
           const SizedBox(height: PiSpacing.md),
           PiInput(

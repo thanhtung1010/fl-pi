@@ -32,8 +32,24 @@ class PiDocsFooterColumn {
 abstract final class PiDocsFooterConstants {
   static const String copyrightLine = 'Made with ❤️ by Tùng Trịnh';
   static const String feedbackEmail = 'tungthedev@gmail.com';
-  static const String githubIssuesBaseUrl =
-      'https://github.com/thanhtung1010/fl-pi/issues/new';
+  static const String githubHost = 'github.com';
+  static const String githubIssuesPath = '/thanhtung1010/fl-pi/issues/new';
+  static const int minSummaryLength = 3;
+  static const int maxSummaryLength = 140;
+  static const int maxDetailsLength = 2000;
+
+  /// Matches ASCII control characters (except newline and tab).
+  static final RegExp controlCharPattern = RegExp(
+    r'[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]',
+  );
+
+  /// Matches sensitive local filesystem paths (`file://`, macOS/Linux home
+  /// paths, Windows drive paths) so they are redacted before building external
+  /// feedback URLs.
+  static final RegExp localPathPattern = RegExp(
+    r'(?:file://[^\s]+|/(?:Users|home|var|tmp|private|etc|opt)/[^\s]+|[A-Za-z]:\\[^\s]+)',
+    caseSensitive: false,
+  );
 
   static const List<PiDocsFooterColumn> columns = <PiDocsFooterColumn>[
     PiDocsFooterColumn(

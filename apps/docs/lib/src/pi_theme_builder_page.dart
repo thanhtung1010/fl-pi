@@ -5,10 +5,86 @@ import 'pi_demo_box.dart';
 import 'pi_docs_constants.dart';
 import 'pi_theme_builder_constants.dart';
 
+@immutable
+class _PiThemeBuilderConfig {
+  const _PiThemeBuilderConfig({
+    required this.brightness,
+    required this.preset,
+    required this.density,
+    required this.primarySeed,
+    required this.surfaceSeed,
+    required this.cornerRadius,
+  });
+
+  final Brightness brightness;
+  final PiPreset preset;
+  final PiDensity density;
+  final Color primarySeed;
+  final Color surfaceSeed;
+  final double cornerRadius;
+
+  PiThemeData toThemeData() {
+    return PiThemeData.fromSeed(
+      brightness: brightness,
+      preset: preset,
+      density: density,
+      primaryColor: primarySeed,
+      surfaceColor: surfaceSeed,
+      borderRadius: cornerRadius,
+    );
+  }
+
+  _PiThemeBuilderConfig copyWith({
+    Brightness? brightness,
+    PiPreset? preset,
+    PiDensity? density,
+    Color? primarySeed,
+    Color? surfaceSeed,
+    double? cornerRadius,
+  }) {
+    return _PiThemeBuilderConfig(
+      brightness: brightness ?? this.brightness,
+      preset: preset ?? this.preset,
+      density: density ?? this.density,
+      primarySeed: primarySeed ?? this.primarySeed,
+      surfaceSeed: surfaceSeed ?? this.surfaceSeed,
+      cornerRadius: cornerRadius ?? this.cornerRadius,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) {
+      return true;
+    }
+    return other is _PiThemeBuilderConfig &&
+        other.brightness == brightness &&
+        other.preset == preset &&
+        other.density == density &&
+        other.primarySeed == primarySeed &&
+        other.surfaceSeed == surfaceSeed &&
+        other.cornerRadius == cornerRadius;
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    brightness,
+    preset,
+    density,
+    primarySeed,
+    surfaceSeed,
+    cornerRadius,
+  );
+}
+
 /// Interactive Theme Builder allowing developers to switch presets, toggle
 /// density and brightness, customize primary/surface seed colors and corner
 /// radii live, preview widgets in an isolated [PiThemeScope], and copy a
 /// ready-to-paste `PiThemeData(...)` Dart snippet.
+///
+/// State updates are scoped via a local [ValueNotifier] + [RepaintBoundary] so
+/// dragging color or radius controls repaints only the preview pane and code
+/// snippet without rebuilding the surrounding docs shell.
 class PiDocsThemeBuilderPage extends StatefulWidget {
   const PiDocsThemeBuilderPage({
     super.key,
@@ -28,54 +104,48 @@ class PiDocsThemeBuilderPage extends StatefulWidget {
 }
 
 class _PiDocsThemeBuilderPageState extends State<PiDocsThemeBuilderPage> {
-  late Brightness _brightness;
-  late PiPreset _preset;
-  late PiDensity _density;
-  late Color _primarySeed;
-  late Color _surfaceSeed;
-  late double _cornerRadius;
-
+  late final ValueNotifier<_PiThemeBuilderConfig> _configNotifier;
   final TextEditingController _primaryHexController = TextEditingController();
   final TextEditingController _surfaceHexController = TextEditingController();
-  bool _previewSwitch = true;
-  String? _previewPlan = 'pro';
 
   @override
   void initState() {
     super.initState();
-    _brightness = widget.initialBrightness;
-    _preset = widget.initialPreset;
-    _density = widget.initialDensity;
-    final PiThemeData base = _baseTheme();
-    _primarySeed = base.colors.primary;
-    _surfaceSeed = base.colors.surface;
-    _cornerRadius = base.radii.md;
-    _primaryHexController.text = _toHex(_primarySeed);
-    _surfaceHexController.text = _toHex(_surfaceSeed);
+    final PiThemeData base = _baseTheme(
+      brightness: widget.initialBrightness,
+      preset: widget.initialPreset,
+      density: widget.initialDensity,
+    );
+    _configNotifier = ValueNotifier<_PiThemeBuilderConfig>(
+      _PiThemeBuilderConfig(
+        brightness: widget.initialBrightness,
+        preset: widget.initialPreset,
+        density: widget.initialDensity,
+        primarySeed: base.colors.primary,
+        surfaceSeed: base.colors.surface,
+        cornerRadius: base.radii.md,
+      ),
+    );
+    _primaryHexController.text = _toHex(base.colors.primary);
+    _surfaceHexController.text = _toHex(base.colors.surface);
   }
 
   @override
   void dispose() {
+    _configNotifier.dispose();
     _primaryHexController.dispose();
     _surfaceHexController.dispose();
     super.dispose();
   }
 
-  PiThemeData _baseTheme() {
-    return _brightness == Brightness.dark
-        ? PiThemeData.dark(preset: _preset, density: _density)
-        : PiThemeData.light(preset: _preset, density: _density);
-  }
-
-  PiThemeData _buildCustomTheme() {
-    return PiThemeData.fromSeed(
-      brightness: _brightness,
-      preset: _preset,
-      density: _density,
-      primaryColor: _primarySeed,
-      surfaceColor: _surfaceSeed,
-      borderRadius: _cornerRadius,
-    );
+  PiThemeData _baseTheme({
+    required Brightness brightness,
+    required PiPreset preset,
+    required PiDensity density,
+  }) {
+    return brightness == Brightness.dark
+        ? PiThemeData.dark(preset: preset, density: density)
+        : PiThemeData.light(preset: preset, density: density);
   }
 
   String _toHex(Color color) {
@@ -111,67 +181,97 @@ class _PiDocsThemeBuilderPageState extends State<PiDocsThemeBuilderPage> {
   }
 
   void _setBrightness(Brightness next) {
-    setState(() {
-      _brightness = next;
-      final PiThemeData nextBase = _baseTheme();
-      _surfaceSeed = nextBase.colors.surface;
-      _surfaceHexController.text = _toHex(_surfaceSeed);
-    });
+    final _PiThemeBuilderConfig current = _configNotifier.value;
+    if (current.brightness == next) {
+      return;
+    }
+    final PiThemeData nextBase = _baseTheme(
+      brightness: next,
+      preset: current.preset,
+      density: current.density,
+    );
+    _surfaceHexController.text = _toHex(nextBase.colors.surface);
+    _configNotifier.value = current.copyWith(
+      brightness: next,
+      surfaceSeed: nextBase.colors.surface,
+    );
   }
 
   void _setPreset(PiPreset next) {
-    setState(() {
-      _preset = next;
-      _cornerRadius = next == PiPreset.pixel ? 0 : 8;
-    });
+    final _PiThemeBuilderConfig current = _configNotifier.value;
+    if (current.preset == next) {
+      return;
+    }
+    _configNotifier.value = current.copyWith(
+      preset: next,
+      cornerRadius: next == PiPreset.pixel ? 0 : 8,
+    );
   }
 
-  void _selectPrimary(Color color) {
-    setState(() {
-      _primarySeed = color;
+  void _setDensity(PiDensity next) {
+    final _PiThemeBuilderConfig current = _configNotifier.value;
+    if (current.density == next) {
+      return;
+    }
+    _configNotifier.value = current.copyWith(density: next);
+  }
+
+  void _selectPrimary(Color color, {bool syncController = true}) {
+    if (syncController) {
       _primaryHexController.text = _toHex(color);
-    });
+    }
+    _configNotifier.value = _configNotifier.value.copyWith(primarySeed: color);
   }
 
-  void _selectSurface(Color color) {
-    setState(() {
-      _surfaceSeed = color;
+  void _selectSurface(Color color, {bool syncController = true}) {
+    if (syncController) {
       _surfaceHexController.text = _toHex(color);
-    });
+    }
+    _configNotifier.value = _configNotifier.value.copyWith(surfaceSeed: color);
+  }
+
+  void _setRadius(double radius) {
+    _configNotifier.value = _configNotifier.value.copyWith(
+      cornerRadius: radius,
+    );
   }
 
   void _resetAll() {
-    setState(() {
-      _brightness = Brightness.light;
-      _preset = PiPreset.modern;
-      _density = PiDensity.standard;
-      final PiThemeData base = _baseTheme();
-      _primarySeed = base.colors.primary;
-      _surfaceSeed = base.colors.surface;
-      _cornerRadius = base.radii.md;
-      _primaryHexController.text = _toHex(_primarySeed);
-      _surfaceHexController.text = _toHex(_surfaceSeed);
-    });
+    final PiThemeData base = _baseTheme(
+      brightness: Brightness.light,
+      preset: PiPreset.modern,
+      density: PiDensity.standard,
+    );
+    _primaryHexController.text = _toHex(base.colors.primary);
+    _surfaceHexController.text = _toHex(base.colors.surface);
+    _configNotifier.value = _PiThemeBuilderConfig(
+      brightness: Brightness.light,
+      preset: PiPreset.modern,
+      density: PiDensity.standard,
+      primarySeed: base.colors.primary,
+      surfaceSeed: base.colors.surface,
+      cornerRadius: base.radii.md,
+    );
   }
 
-  String _generateSnippet() {
-    final String factoryCall = _brightness == Brightness.dark
+  String _generateSnippet(_PiThemeBuilderConfig config) {
+    final String factoryCall = config.brightness == Brightness.dark
         ? 'PiThemeData.dark'
         : 'PiThemeData.light';
-    final String radiusText = _cornerRadius.round().toString();
+    final String radiusText = config.cornerRadius.round().toString();
     return '''final PiThemeData base = $factoryCall(
-  preset: PiPreset.${_preset.name},
-  density: PiDensity.${_density.name},
+  preset: PiPreset.${config.preset.name},
+  density: PiDensity.${config.density.name},
 );
 
 final PiThemeData theme = PiThemeData(
-  brightness: Brightness.${_brightness.name},
-  preset: PiPreset.${_preset.name},
-  density: PiDensity.${_density.name},
+  brightness: Brightness.${config.brightness.name},
+  preset: PiPreset.${config.preset.name},
+  density: PiDensity.${config.density.name},
   colors: base.colors.withSeed(
-    primary: ${_toDartColorLiteral(_primarySeed)},
-    surface: ${_toDartColorLiteral(_surfaceSeed)},
-    brightness: Brightness.${_brightness.name},
+    primary: ${_toDartColorLiteral(config.primarySeed)},
+    surface: ${_toDartColorLiteral(config.surfaceSeed)},
+    brightness: Brightness.${config.brightness.name},
   ),
   radii: PiRadii.scaled($radiusText),
   borders: base.borders,
@@ -190,18 +290,13 @@ PiThemeScope(
 
   @override
   Widget build(BuildContext context) {
-    final PiThemeData customTheme = _buildCustomTheme();
-    final List<PiSeedColorSwatch> surfaceSwatches =
-        _brightness == Brightness.dark
-        ? PiThemeBuilderConstants.darkSurfaceSwatches
-        : PiThemeBuilderConstants.lightSurfaceSwatches;
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         PiDocsPageHeader(
           page: PiDocsPage.themeBuilder,
           extra: PiSpace(
+            wrap: true,
             gap: 2,
             children: <Widget>[
               PiButton(
@@ -217,7 +312,7 @@ PiThemeScope(
                   size: PiButtonSize.sm,
                   leadingIcon: const PiIcon(PiIcons.sparkles),
                   onPressed: () {
-                    widget.onApplyToShell!(customTheme);
+                    widget.onApplyToShell!(_configNotifier.value.toThemeData());
                     PiToast.success(context, 'Applied custom theme to docs');
                   },
                 ),
@@ -229,262 +324,176 @@ PiThemeScope(
           lgColumns: 2,
           gap: 5,
           children: <Widget>[
-            // Left: Builder controls
-            PiCard(
-              title: 'Theme Controls',
-              extra: PiBadge(
-                label:
-                    '${_preset.label} · ${_density.label} · ${_cornerRadius.round()}px',
-                variant: PiBadgeVariant.primary,
-              ),
-              body: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  const PiText(
-                    'Visual Preset',
-                    variant: PiTextVariant.caption,
-                    tone: PiTextTone.muted,
-                  ),
-                  const SizedBox(height: PiSpacing.xs),
-                  PiSegmented<PiPreset>(
-                    block: true,
-                    size: PiSegmentedSize.sm,
-                    value: _preset,
-                    onChanged: _setPreset,
-                    options: const <PiSegmentedOption<PiPreset>>[
-                      PiSegmentedOption<PiPreset>(
-                        value: PiPreset.modern,
-                        label: 'Modern',
-                      ),
-                      PiSegmentedOption<PiPreset>(
-                        value: PiPreset.pixel,
-                        label: 'Pixel',
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: PiSpacing.md),
-                  const PiText(
-                    'Color Mode',
-                    variant: PiTextVariant.caption,
-                    tone: PiTextTone.muted,
-                  ),
-                  const SizedBox(height: PiSpacing.xs),
-                  PiSegmented<Brightness>(
-                    block: true,
-                    size: PiSegmentedSize.sm,
-                    value: _brightness,
-                    onChanged: _setBrightness,
-                    options: const <PiSegmentedOption<Brightness>>[
-                      PiSegmentedOption<Brightness>(
-                        value: Brightness.light,
-                        label: 'Light',
-                        icon: PiIcons.sun,
-                      ),
-                      PiSegmentedOption<Brightness>(
-                        value: Brightness.dark,
-                        label: 'Dark',
-                        icon: PiIcons.moon,
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: PiSpacing.md),
-                  const PiText(
-                    'Density Scale',
-                    variant: PiTextVariant.caption,
-                    tone: PiTextTone.muted,
-                  ),
-                  const SizedBox(height: PiSpacing.xs),
-                  PiSegmented<PiDensity>(
-                    block: true,
-                    size: PiSegmentedSize.sm,
-                    value: _density,
-                    onChanged: (PiDensity d) => setState(() => _density = d),
-                    options: const <PiSegmentedOption<PiDensity>>[
-                      PiSegmentedOption<PiDensity>(
-                        value: PiDensity.compact,
-                        label: 'Compact',
-                      ),
-                      PiSegmentedOption<PiDensity>(
-                        value: PiDensity.standard,
-                        label: 'Default',
-                      ),
-                      PiSegmentedOption<PiDensity>(
-                        value: PiDensity.comfortable,
-                        label: 'Comfortable',
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: PiSpacing.lg),
-                  const PiDivider(),
-                  const SizedBox(height: PiSpacing.lg),
-                  _buildSwatchPicker(
-                    context: context,
-                    label: 'Primary Seed Color',
-                    selected: _primarySeed,
-                    swatches: PiThemeBuilderConstants.primarySwatches,
-                    controller: _primaryHexController,
-                    onSelect: _selectPrimary,
-                  ),
-                  const SizedBox(height: PiSpacing.lg),
-                  _buildSwatchPicker(
-                    context: context,
-                    label: 'Surface Seed Color',
-                    selected: _surfaceSeed,
-                    swatches: surfaceSwatches,
-                    controller: _surfaceHexController,
-                    onSelect: _selectSurface,
-                  ),
-                  const SizedBox(height: PiSpacing.lg),
-                  PiSlider(
-                    label: 'Corner Radius (${_cornerRadius.round()}px)',
-                    value: _cornerRadius,
-                    min: PiThemeBuilderConstants.minRadius,
-                    max: PiThemeBuilderConstants.maxRadius,
-                    step: 2,
-                    onChanged: (double v) => setState(() => _cornerRadius = v),
-                  ),
-                ],
-              ),
-            ),
-            // Right: Live isolated preview
-            PiThemeScope(
-              theme: customTheme,
-              child: Builder(
-                builder: (BuildContext scopedContext) {
-                  final PiTheme scoped = scopedContext.piTheme;
-                  final PiColorPalette sc = scoped.colors;
-                  return DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: sc.bg,
-                      borderRadius: BorderRadius.circular(scoped.radii.xl),
-                      border: Border.all(
-                        color: scoped.isPixel ? sc.borderStrong : sc.border,
-                        width: scoped.borders.thin,
-                      ),
-                      boxShadow: scoped.shadows.md,
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.all(PiSpacing.xl),
-                      child: DefaultTextStyle(
-                        style: scoped.typography.body.copyWith(color: sc.text),
-                        child: Column(
+            // Left: Builder controls scoped to _configNotifier
+            RepaintBoundary(
+              child: ValueListenableBuilder<_PiThemeBuilderConfig>(
+                valueListenable: _configNotifier,
+                builder:
+                    (
+                      BuildContext context,
+                      _PiThemeBuilderConfig config,
+                      Widget? _,
+                    ) {
+                      final List<PiSeedColorSwatch> surfaceSwatches =
+                          config.brightness == Brightness.dark
+                          ? PiThemeBuilderConstants.darkSurfaceSwatches
+                          : PiThemeBuilderConstants.lightSurfaceSwatches;
+                      return PiCard(
+                        title: 'Theme Controls',
+                        extra: PiBadge(
+                          label:
+                              '${config.preset.label} · ${config.density.label} · ${config.cornerRadius.round()}px',
+                          variant: PiBadgeVariant.primary,
+                        ),
+                        body: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: <Widget>[
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: <Widget>[
-                                const Expanded(
-                                  child: PiText(
-                                    'Live Preview Stage',
-                                    variant: PiTextVariant.s1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
+                            const PiText(
+                              'Visual Preset',
+                              variant: PiTextVariant.caption,
+                              tone: PiTextTone.muted,
+                            ),
+                            const SizedBox(height: PiSpacing.xs),
+                            PiSegmented<PiPreset>(
+                              block: true,
+                              size: PiSegmentedSize.sm,
+                              value: config.preset,
+                              onChanged: _setPreset,
+                              options: const <PiSegmentedOption<PiPreset>>[
+                                PiSegmentedOption<PiPreset>(
+                                  value: PiPreset.modern,
+                                  label: 'Modern',
                                 ),
-                                const SizedBox(width: PiSpacing.sm),
-                                PiBadge(
-                                  label: _toHex(sc.primary),
-                                  variant: PiBadgeVariant.primary,
+                                PiSegmentedOption<PiPreset>(
+                                  value: PiPreset.pixel,
+                                  label: 'Pixel',
                                 ),
                               ],
                             ),
                             const SizedBox(height: PiSpacing.md),
-                            PiCard(
-                              elevated: true,
-                              title: 'Workspace Billing',
-                              extra: const PiTag(
-                                label: 'Active',
-                                variant: PiTagVariant.success,
-                                size: PiTagSize.sm,
-                              ),
-                              body: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: <Widget>[
-                                  const PiInput(
-                                    label: 'Project Domain',
-                                    placeholder: 'app.tfe.id.vn',
-                                    prefixIcon: PiIcons.globe,
-                                  ),
-                                  const SizedBox(height: PiSpacing.md),
-                                  PiSelect<String>(
-                                    label: 'Plan Tier',
-                                    value: _previewPlan,
-                                    onChanged: (String? v) =>
-                                        setState(() => _previewPlan = v),
-                                    options: const <PiSelectOption<String>>[
-                                      PiSelectOption<String>(
-                                        value: 'starter',
-                                        label: 'Starter — Free',
-                                      ),
-                                      PiSelectOption<String>(
-                                        value: 'pro',
-                                        label: 'Pro — 499.000 ₫/mo',
-                                      ),
-                                      PiSelectOption<String>(
-                                        value: 'enterprise',
-                                        label: 'Enterprise — Custom',
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: PiSpacing.md),
-                                  PiSwitch(
-                                    checked: _previewSwitch,
-                                    label: 'Auto-renew subscription',
-                                    onChanged: (bool v) =>
-                                        setState(() => _previewSwitch = v),
-                                  ),
-                                  const SizedBox(height: PiSpacing.md),
-                                  const PiProgress(percent: 72, showInfo: true),
-                                  const SizedBox(height: PiSpacing.lg),
-                                  PiSpace(
-                                    wrap: true,
-                                    gap: 2,
-                                    children: <Widget>[
-                                      PiButton(
-                                        label: 'Save Changes',
-                                        leadingIcon: const PiIcon(
-                                          PiIcons.check,
-                                        ),
-                                        onPressed: () => PiToast.success(
-                                          scopedContext,
-                                          'Saved preview settings',
-                                        ),
-                                      ),
-                                      PiButton(
-                                        label: 'Outline',
-                                        variant: PiButtonVariant.outline,
-                                        onPressed: () {},
-                                      ),
-                                      PiButton(
-                                        label: 'Ghost',
-                                        variant: PiButtonVariant.ghost,
-                                        onPressed: () {},
-                                      ),
-                                    ],
-                                  ),
-                                ],
-                              ),
+                            const PiText(
+                              'Color Mode',
+                              variant: PiTextVariant.caption,
+                              tone: PiTextTone.muted,
+                            ),
+                            const SizedBox(height: PiSpacing.xs),
+                            PiSegmented<Brightness>(
+                              block: true,
+                              size: PiSegmentedSize.sm,
+                              value: config.brightness,
+                              onChanged: _setBrightness,
+                              options: const <PiSegmentedOption<Brightness>>[
+                                PiSegmentedOption<Brightness>(
+                                  value: Brightness.light,
+                                  label: 'Light',
+                                  icon: PiIcons.sun,
+                                ),
+                                PiSegmentedOption<Brightness>(
+                                  value: Brightness.dark,
+                                  label: 'Dark',
+                                  icon: PiIcons.moon,
+                                ),
+                              ],
                             ),
                             const SizedBox(height: PiSpacing.md),
-                            const PiAlert(
-                              type: PiAlertType.info,
-                              title: 'Scoped Preview',
-                              description: 'All tokens above update live via PiThemeScope without affecting surrounding containers until applied.',
+                            const PiText(
+                              'Density Scale',
+                              variant: PiTextVariant.caption,
+                              tone: PiTextTone.muted,
+                            ),
+                            const SizedBox(height: PiSpacing.xs),
+                            PiSegmented<PiDensity>(
+                              block: true,
+                              size: PiSegmentedSize.sm,
+                              value: config.density,
+                              onChanged: _setDensity,
+                              options: const <PiSegmentedOption<PiDensity>>[
+                                PiSegmentedOption<PiDensity>(
+                                  value: PiDensity.compact,
+                                  label: 'Compact',
+                                ),
+                                PiSegmentedOption<PiDensity>(
+                                  value: PiDensity.standard,
+                                  label: 'Default',
+                                ),
+                                PiSegmentedOption<PiDensity>(
+                                  value: PiDensity.comfortable,
+                                  label: 'Comfortable',
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: PiSpacing.lg),
+                            const PiDivider(),
+                            const SizedBox(height: PiSpacing.lg),
+                            _buildSwatchPicker(
+                              context: context,
+                              label: 'Primary Seed Color',
+                              selected: config.primarySeed,
+                              swatches: PiThemeBuilderConstants.primarySwatches,
+                              controller: _primaryHexController,
+                              onSelect: _selectPrimary,
+                            ),
+                            const SizedBox(height: PiSpacing.lg),
+                            _buildSwatchPicker(
+                              context: context,
+                              label: 'Surface Seed Color',
+                              selected: config.surfaceSeed,
+                              swatches: surfaceSwatches,
+                              controller: _surfaceHexController,
+                              onSelect: _selectSurface,
+                            ),
+                            const SizedBox(height: PiSpacing.lg),
+                            PiSlider(
+                              label:
+                                  'Corner Radius (${config.cornerRadius.round()}px)',
+                              value: config.cornerRadius,
+                              min: PiThemeBuilderConstants.minRadius,
+                              max: PiThemeBuilderConstants.maxRadius,
+                              step: 2,
+                              onChanged: _setRadius,
                             ),
                           ],
                         ),
-                      ),
-                    ),
-                  );
-                },
+                      );
+                    },
+              ),
+            ),
+            // Right: Live isolated preview pane scoped to _configNotifier
+            RepaintBoundary(
+              child: ValueListenableBuilder<_PiThemeBuilderConfig>(
+                valueListenable: _configNotifier,
+                builder:
+                    (
+                      BuildContext context,
+                      _PiThemeBuilderConfig config,
+                      Widget? _,
+                    ) {
+                      return _PiThemeBuilderPreviewStage(
+                        theme: config.toThemeData(),
+                        primaryHex: _toHex(config.primarySeed),
+                      );
+                    },
               ),
             ),
           ],
         ),
         const SizedBox(height: PiSpacing.xl),
-        PiCodeBlock(
-          filename: 'lib/theme/app_pi_theme.dart',
-          language: 'Dart',
-          code: _generateSnippet(),
+        RepaintBoundary(
+          child: ValueListenableBuilder<_PiThemeBuilderConfig>(
+            valueListenable: _configNotifier,
+            builder:
+                (
+                  BuildContext context,
+                  _PiThemeBuilderConfig config,
+                  Widget? _,
+                ) {
+                  return PiCodeBlock(
+                    filename: 'lib/theme/app_pi_theme.dart',
+                    language: 'Dart',
+                    code: _generateSnippet(config),
+                  );
+                },
+          ),
         ),
       ],
     );
@@ -496,7 +505,7 @@ PiThemeScope(
     required Color selected,
     required List<PiSeedColorSwatch> swatches,
     required TextEditingController controller,
-    required ValueChanged<Color> onSelect,
+    required void Function(Color color, {bool syncController}) onSelect,
   }) {
     final PiTheme theme = context.piTheme;
     final PiColorPalette c = theme.colors;
@@ -507,11 +516,15 @@ PiThemeScope(
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: <Widget>[
-            PiText(
-              label,
-              variant: PiTextVariant.caption,
-              tone: PiTextTone.muted,
+            Expanded(
+              child: PiText(
+                label,
+                variant: PiTextVariant.caption,
+                tone: PiTextTone.muted,
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
+            const SizedBox(width: PiSpacing.sm),
             PiText(
               _toHex(selected),
               variant: PiTextVariant.code,
@@ -533,7 +546,7 @@ PiThemeScope(
                 child: MouseRegion(
                   cursor: SystemMouseCursors.click,
                   child: GestureDetector(
-                    onTap: () => onSelect(swatch.color),
+                    onTap: () => onSelect(swatch.color, syncController: true),
                     child: AnimatedContainer(
                       duration: theme.motion.fast,
                       width: 28,
@@ -571,7 +584,7 @@ PiThemeScope(
                 onChanged: (String text) {
                   final Color? parsed = _parseHex(text);
                   if (parsed != null) {
-                    setState(() => onSelect(parsed));
+                    onSelect(parsed, syncController: false);
                   }
                 },
               ),
@@ -579,6 +592,160 @@ PiThemeScope(
           ],
         ),
       ],
+    );
+  }
+}
+
+class _PiThemeBuilderPreviewStage extends StatefulWidget {
+  const _PiThemeBuilderPreviewStage({
+    required this.theme,
+    required this.primaryHex,
+  });
+
+  final PiThemeData theme;
+  final String primaryHex;
+
+  @override
+  State<_PiThemeBuilderPreviewStage> createState() =>
+      _PiThemeBuilderPreviewStageState();
+}
+
+class _PiThemeBuilderPreviewStageState
+    extends State<_PiThemeBuilderPreviewStage> {
+  bool _previewSwitch = true;
+  String? _previewPlan = 'pro';
+
+  @override
+  Widget build(BuildContext context) {
+    final PiThemeData scoped = widget.theme;
+    final PiColorPalette sc = scoped.colors;
+
+    return PiThemeScope(
+      theme: scoped,
+      child: Builder(
+        builder: (BuildContext scopedContext) {
+          return DecoratedBox(
+            decoration: BoxDecoration(
+              color: sc.bg,
+              borderRadius: BorderRadius.circular(scoped.radii.xl),
+              border: Border.all(
+                color: scoped.isPixel ? sc.borderStrong : sc.border,
+                width: scoped.borders.thin,
+              ),
+              boxShadow: scoped.shadows.md,
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(PiSpacing.xl),
+              child: DefaultTextStyle(
+                style: scoped.typography.body.copyWith(color: sc.text),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: <Widget>[
+                        const Expanded(
+                          child: PiText(
+                            'Live Preview Stage',
+                            variant: PiTextVariant.s1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        const SizedBox(width: PiSpacing.sm),
+                        PiBadge(
+                          label: widget.primaryHex,
+                          variant: PiBadgeVariant.primary,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: PiSpacing.md),
+                    PiCard(
+                      elevated: true,
+                      title: 'Workspace Billing',
+                      extra: const PiTag(
+                        label: 'Active',
+                        variant: PiTagVariant.success,
+                        size: PiTagSize.sm,
+                      ),
+                      body: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: <Widget>[
+                          const PiInput(
+                            label: 'Project Domain',
+                            placeholder: 'app.tfe.id.vn',
+                            prefixIcon: PiIcons.globe,
+                          ),
+                          const SizedBox(height: PiSpacing.md),
+                          PiSelect<String>(
+                            label: 'Plan Tier',
+                            value: _previewPlan,
+                            onChanged: (String? v) =>
+                                setState(() => _previewPlan = v),
+                            options: const <PiSelectOption<String>>[
+                              PiSelectOption<String>(
+                                value: 'starter',
+                                label: 'Starter — Free',
+                              ),
+                              PiSelectOption<String>(
+                                value: 'pro',
+                                label: 'Pro — 499.000 ₫/mo',
+                              ),
+                              PiSelectOption<String>(
+                                value: 'enterprise',
+                                label: 'Enterprise — Custom',
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: PiSpacing.md),
+                          PiSwitch(
+                            checked: _previewSwitch,
+                            label: 'Auto-renew subscription',
+                            onChanged: (bool v) =>
+                                setState(() => _previewSwitch = v),
+                          ),
+                          const SizedBox(height: PiSpacing.md),
+                          const PiProgress(percent: 72, showInfo: true),
+                          const SizedBox(height: PiSpacing.lg),
+                          PiSpace(
+                            wrap: true,
+                            gap: 2,
+                            children: <Widget>[
+                              PiButton(
+                                label: 'Save Changes',
+                                leadingIcon: const PiIcon(PiIcons.check),
+                                onPressed: () => PiToast.success(
+                                  scopedContext,
+                                  'Saved preview settings',
+                                ),
+                              ),
+                              PiButton(
+                                label: 'Outline',
+                                variant: PiButtonVariant.outline,
+                                onPressed: () {},
+                              ),
+                              PiButton(
+                                label: 'Ghost',
+                                variant: PiButtonVariant.ghost,
+                                onPressed: () {},
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: PiSpacing.md),
+                    const PiAlert(
+                      type: PiAlertType.info,
+                      title: 'Scoped Preview',
+                      description: 'All tokens above update live via PiThemeScope without affecting surrounding containers until applied.',
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
     );
   }
 }

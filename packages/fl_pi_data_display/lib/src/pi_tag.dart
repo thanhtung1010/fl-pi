@@ -154,14 +154,18 @@ class _PiTagState extends State<PiTag> {
             PiIcon(widget.icon!, size: iconSize, color: fg),
             const SizedBox(width: PiSpacing.xs),
           ],
-          Text(
-            widget.label,
-            textHeightBehavior: piNormalizedTextHeightBehavior,
-            style: theme.typography.caption.copyWith(
-              fontSize: widget.size == PiTagSize.sm ? 11.5 : 12.5,
-              height: 1.15,
-              fontWeight: FontWeight.w500,
-              color: fg,
+          Flexible(
+            child: Text(
+              widget.label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textHeightBehavior: piNormalizedTextHeightBehavior,
+              style: theme.typography.caption.copyWith(
+                fontSize: widget.size == PiTagSize.sm ? 11.5 : 12.5,
+                height: 1.15,
+                fontWeight: FontWeight.w500,
+                color: fg,
+              ),
             ),
           ),
           if (widget.closable) ...<Widget>[

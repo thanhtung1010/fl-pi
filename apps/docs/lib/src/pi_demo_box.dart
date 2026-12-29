@@ -335,22 +335,29 @@ class _PiCodeBlockState extends State<PiCodeBlock> {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: <Widget>[
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: <Widget>[
-                          PiBadge(
-                            label: widget.language,
-                            variant: PiBadgeVariant.outline,
-                          ),
-                          const SizedBox(width: PiSpacing.sm),
-                          Text(
-                            widget.filename,
-                            style: theme.typography.code.copyWith(
-                              color: c.textSecondary,
+                      Expanded(
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
+                            PiBadge(
+                              label: widget.language,
+                              variant: PiBadgeVariant.outline,
                             ),
-                          ),
-                        ],
+                            const SizedBox(width: PiSpacing.sm),
+                            Flexible(
+                              child: Text(
+                                widget.filename,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.typography.code.copyWith(
+                                  color: c.textSecondary,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
+                      const SizedBox(width: PiSpacing.sm),
                       PiButton(
                         label: _copied ? 'Copied' : 'Copy',
                         size: PiButtonSize.sm,

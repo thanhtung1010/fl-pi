@@ -107,6 +107,7 @@ class _AdminDashboardTemplateState extends State<_AdminDashboardTemplate> {
             size: PiTagSize.sm,
           ),
           extra: PiSpace(
+            wrap: true,
             gap: 2,
             children: <Widget>[
               PiButton(
