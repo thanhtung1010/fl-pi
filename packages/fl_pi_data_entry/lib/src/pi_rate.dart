@@ -9,6 +9,7 @@ import 'pi_rate_utils.dart';
 /// custom count, clear-on-reclick, read-only mode, tooltips, and keyboard arrow
 /// navigation.
 class PiRate extends StatefulWidget {
+  /// Creates a [PiRate].
   const PiRate({
     super.key,
     required this.value,
@@ -25,17 +26,40 @@ class PiRate extends StatefulWidget {
     this.onHoverChanged,
   });
 
+  /// Current value represented by this control or item.
   final double value;
+
+  /// Callback invoked whenever the value changes.
   final ValueChanged<double>? onChanged;
+
+  /// Numeric counter value.
   final int count;
+
+  /// Whether to allow half.
   final bool allowHalf;
+
+  /// Whether to allow clear.
   final bool allowClear;
+
+  /// Visual control size variant.
   final PiRateSize size;
+
+  /// Vector icon data rendered by this widget or entry.
   final PiIconData icon;
+
+  /// Whether read only is enabled.
   final bool readOnly;
+
+  /// Whether disabled is enabled.
   final bool disabled;
+
+  /// The tooltips configuration value.
   final List<String> tooltips;
+
+  /// Whether to show label.
   final bool showLabel;
+
+  /// Callback invoked when hover changed occurs.
   final ValueChanged<double?>? onHoverChanged;
 
   bool get _interactive => !disabled && !readOnly && onChanged != null;
@@ -96,8 +120,10 @@ class _PiRateState extends State<PiRate> {
         return KeyEventResult.handled;
       }
       final double minVal = widget.allowClear ? 0 : step;
-      final double next =
-          (widget.value - step).clamp(minVal, safeCount.toDouble());
+      final double next = (widget.value - step).clamp(
+        minVal,
+        safeCount.toDouble(),
+      );
       widget.onChanged?.call(next);
       return KeyEventResult.handled;
     }
@@ -146,8 +172,10 @@ class _PiRateState extends State<PiRate> {
 
     final String? activeTooltip;
     if (widget.tooltips.isNotEmpty && displayValue > 0) {
-      final int tipIdx =
-          (displayValue.ceil() - 1).clamp(0, widget.tooltips.length - 1);
+      final int tipIdx = (displayValue.ceil() - 1).clamp(
+        0,
+        widget.tooltips.length - 1,
+      );
       activeTooltip = widget.tooltips[tipIdx];
     } else {
       activeTooltip = null;
@@ -199,8 +227,7 @@ class _PiRateState extends State<PiRate> {
                           index: i,
                           displayValue: displayValue,
                         ),
-                        if (i < safeCount - 1)
-                          SizedBox(width: widget.size.gap),
+                        if (i < safeCount - 1) SizedBox(width: widget.size.gap),
                       ],
                     ],
                   ),

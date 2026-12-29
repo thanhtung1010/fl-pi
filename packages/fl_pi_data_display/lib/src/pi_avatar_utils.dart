@@ -24,6 +24,8 @@ bool isSafePiAvatarSrc(String? raw) {
   if (piAvatarSafeDataImagePattern.hasMatch(cleaned)) {
     return true;
   }
+
+  /// Default constant definition for uri.
   final Uri? uri = Uri.tryParse(cleaned);
   if (uri != null && uri.hasScheme) {
     return piAvatarAllowedSchemes.contains(uri.scheme.toLowerCase()) &&

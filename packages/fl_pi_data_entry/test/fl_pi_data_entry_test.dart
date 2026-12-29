@@ -13,10 +13,7 @@ Widget _wrap(Widget child) {
           OverlayEntry(
             builder: (BuildContext context) => ColoredBox(
               color: context.piTheme.colors.bg,
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: child,
-              ),
+              child: Padding(padding: const EdgeInsets.all(16), child: child),
             ),
           ),
         ],
@@ -26,49 +23,50 @@ Widget _wrap(Widget child) {
 }
 
 void main() {
-  testWidgets('PiInput, PiTextarea, and PiInputNumber handle input & stepping', (
-    WidgetTester tester,
-  ) async {
-    double count = 5;
+  testWidgets(
+    'PiInput, PiTextarea, and PiInputNumber handle input & stepping',
+    (WidgetTester tester) async {
+      double count = 5;
 
-    await tester.pumpWidget(
-      _wrap(
-        StatefulBuilder(
-          builder: (BuildContext context, StateSetter setState) {
-            return Column(
-              children: <Widget>[
-                const PiInput(
-                  label: 'Email',
-                  placeholder: 'you@example.com',
-                  prefixIcon: PiIcons.mail,
-                  allowClear: true,
-                ),
-                const PiTextarea(
-                  label: 'Notes',
-                  placeholder: 'Write notes...',
-                  showCount: true,
-                  maxLength: 100,
-                ),
-                PiInputNumber(
-                  label: 'Quantity',
-                  value: count,
-                  min: 0,
-                  max: 10,
-                  step: 1,
-                  controls: PiInputNumberControls.split,
-                  onChanged: (double v) => setState(() => count = v),
-                ),
-              ],
-            );
-          },
+      await tester.pumpWidget(
+        _wrap(
+          StatefulBuilder(
+            builder: (BuildContext context, StateSetter setState) {
+              return Column(
+                children: <Widget>[
+                  const PiInput(
+                    label: 'Email',
+                    placeholder: 'you@example.com',
+                    prefixIcon: PiIcons.mail,
+                    allowClear: true,
+                  ),
+                  const PiTextarea(
+                    label: 'Notes',
+                    placeholder: 'Write notes...',
+                    showCount: true,
+                    maxLength: 100,
+                  ),
+                  PiInputNumber(
+                    label: 'Quantity',
+                    value: count,
+                    min: 0,
+                    max: 10,
+                    step: 1,
+                    controls: PiInputNumberControls.split,
+                    onChanged: (double v) => setState(() => count = v),
+                  ),
+                ],
+              );
+            },
+          ),
         ),
-      ),
-    );
+      );
 
-    expect(find.text('Email'), findsOneWidget);
-    expect(find.text('Notes'), findsOneWidget);
-    expect(find.text('5'), findsOneWidget);
-  });
+      expect(find.text('Email'), findsOneWidget);
+      expect(find.text('Notes'), findsOneWidget);
+      expect(find.text('5'), findsOneWidget);
+    },
+  );
 
   testWidgets('PiCheckbox, PiRadio, PiSwitch, PiSlider, and PiSelect toggle', (
     WidgetTester tester,
@@ -146,35 +144,34 @@ void main() {
     expect(selectVal, 'fl');
   });
 
-  test('PiCurrencyFormatter formats & parses VND, USD, EUR, compact & negative', () {
-    const PiCurrencyFormatter vnd = PiCurrencyFormatter(currency: 'VND');
-    expect(vnd.format(1250000), '1.250.000\u00a0₫');
-    expect(vnd.parse('1.250.000\u00a0₫'), 1250000);
+  test(
+    'PiCurrencyFormatter formats & parses VND, USD, EUR, compact & negative',
+    () {
+      const PiCurrencyFormatter vnd = PiCurrencyFormatter(currency: 'VND');
+      expect(vnd.format(1250000), '1.250.000\u00a0₫');
+      expect(vnd.parse('1.250.000\u00a0₫'), 1250000);
 
-    const PiCurrencyFormatter usd = PiCurrencyFormatter(currency: 'USD');
-    expect(usd.format(1234.5), r'$1,234.50');
-    expect(usd.format(-42.1), r'-$42.10');
-    expect(usd.parse(r'-$1,234.50'), -1234.5);
+      const PiCurrencyFormatter usd = PiCurrencyFormatter(currency: 'USD');
+      expect(usd.format(1234.5), r'$1,234.50');
+      expect(usd.format(-42.1), r'-$42.10');
+      expect(usd.parse(r'-$1,234.50'), -1234.5);
 
-    const PiCurrencyFormatter compactUsd = PiCurrencyFormatter(
-      currency: 'USD',
-      notation: PiCurrencyNotation.compact,
-    );
-    expect(compactUsd.format(2500000), r'$2.5M');
+      const PiCurrencyFormatter compactUsd = PiCurrencyFormatter(
+        currency: 'USD',
+        notation: PiCurrencyNotation.compact,
+      );
+      expect(compactUsd.format(2500000), r'$2.5M');
 
-    const PiCurrencyFormatter eur = PiCurrencyFormatter(currency: 'EUR');
-    expect(eur.format(1280.5), '1.280,50\u00a0€');
-    expect(eur.parse('1.280,50\u00a0€'), 1280.5);
+      const PiCurrencyFormatter eur = PiCurrencyFormatter(currency: 'EUR');
+      expect(eur.format(1280.5), '1.280,50\u00a0€');
+      expect(eur.parse('1.280,50\u00a0€'), 1280.5);
 
-    expect(
-      parsePiCurrencyValue(
-        '-500',
-        currency: 'VND',
-        allowNegative: false,
-      ),
-      500,
-    );
-  });
+      expect(
+        parsePiCurrencyValue('-500', currency: 'VND', allowNegative: false),
+        500,
+      );
+    },
+  );
 
   testWidgets('PiCurrencyInput formats & emits parsed numeric values', (
     WidgetTester tester,

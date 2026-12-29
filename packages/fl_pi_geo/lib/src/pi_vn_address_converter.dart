@@ -9,6 +9,7 @@ import 'pi_geo_utils.dart';
 /// (`Province / Ward`) Vietnamese address converter widget mirroring
 /// `@ng-pi/geo` `PiVnAddressConverter`.
 class PiVnAddressConverter extends StatefulWidget {
+  /// Creates a [PiVnAddressConverter].
   const PiVnAddressConverter({
     super.key,
     this.initialOldPath = const <String>['79', '760', '26734'],
@@ -16,8 +17,13 @@ class PiVnAddressConverter extends StatefulWidget {
     this.onConverted,
   });
 
+  /// The initial old path configuration value.
   final List<String> initialOldPath;
+
+  /// The locale configuration value.
   final PiGeoLocale locale;
+
+  /// Callback invoked when converted occurs.
   final ValueChanged<PiAddressValue>? onConverted;
 
   @override
@@ -45,10 +51,8 @@ class _PiVnAddressConverterState extends State<PiVnAddressConverter> {
                   label: d.name,
                   children: d.wards
                       .map(
-                        (PiVnOldWard w) => PiCascaderOption(
-                          value: w.code,
-                          label: w.name,
-                        ),
+                        (PiVnOldWard w) =>
+                            PiCascaderOption(value: w.code, label: w.name),
                       )
                       .toList(growable: false),
                 ),
@@ -76,11 +80,13 @@ class _PiVnAddressConverterState extends State<PiVnAddressConverter> {
           widget.onConverted?.call(
             PiAddressValue(
               provinceCode: prov.code,
-              provinceName:
-                  widget.locale == PiGeoLocale.vi ? prov.name : prov.nameEn,
+              provinceName: widget.locale == PiGeoLocale.vi
+                  ? prov.name
+                  : prov.nameEn,
               wardCode: ward.code,
-              wardName:
-                  widget.locale == PiGeoLocale.vi ? ward.name : ward.nameEn,
+              wardName: widget.locale == PiGeoLocale.vi
+                  ? ward.name
+                  : ward.nameEn,
             ),
           );
         }
@@ -101,13 +107,14 @@ class _PiVnAddressConverterState extends State<PiVnAddressConverter> {
             oldWardCode: _path[2],
           )
         : null;
-    final PiVnProvince? mappedProv =
-        mapping != null ? findPiVnProvince(mapping.newProvinceCode) : null;
+    final PiVnProvince? mappedProv = mapping != null
+        ? findPiVnProvince(mapping.newProvinceCode)
+        : null;
     final PiVnWard? mappedWard = mapping != null && mappedProv != null
         ? mappedProv.wards
-            .where((PiVnWard w) => w.code == mapping.newWardCode)
-            .cast<PiVnWard?>()
-            .firstOrNull
+              .where((PiVnWard w) => w.code == mapping.newWardCode)
+              .cast<PiVnWard?>()
+              .firstOrNull
         : null;
 
     return Column(

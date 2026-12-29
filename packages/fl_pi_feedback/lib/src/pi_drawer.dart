@@ -4,14 +4,22 @@ import 'package:flutter/widgets.dart';
 
 /// Slide-in edge placement for [PiDrawer].
 enum PiDrawerPlacement {
+  /// The left option for [PiDrawerPlacement].
   left,
+
+  /// The right option for [PiDrawerPlacement].
   right,
+
+  /// The top option for [PiDrawerPlacement].
   top,
+
+  /// The bottom option for [PiDrawerPlacement].
   bottom,
 }
 
 /// Slide-in drawer panel surface with header, body, and footer slots.
 class PiDrawer extends StatelessWidget {
+  /// Creates a [PiDrawer].
   const PiDrawer({
     super.key,
     required this.body,
@@ -25,38 +33,57 @@ class PiDrawer extends StatelessWidget {
     this.onClose,
   });
 
+  /// Main body content widget.
   final Widget body;
+
+  /// Primary heading text.
   final String? title;
+
+  /// Optional trailing widget rendered opposite the header title.
   final Widget? extra;
+
+  /// Optional custom header widget.
   final Widget? header;
+
+  /// Optional custom footer widget.
   final Widget? footer;
+
+  /// Preferred anchor placement for the overlay.
   final PiDrawerPlacement placement;
+
+  /// The extent configuration value.
   final double extent;
+
+  /// Whether closable is enabled.
   final bool closable;
+
+  /// Callback invoked when dismissed or closed.
   final VoidCallback? onClose;
 
   bool get _isHorizontal =>
-      placement == PiDrawerPlacement.left || placement == PiDrawerPlacement.right;
+      placement == PiDrawerPlacement.left ||
+      placement == PiDrawerPlacement.right;
 
   @override
   Widget build(BuildContext context) {
     final PiTheme theme = context.piTheme;
     final PiColorPalette c = theme.colors;
-    final bool hasHeader = header != null || (title != null && title!.isNotEmpty);
+    final bool hasHeader =
+        header != null || (title != null && title!.isNotEmpty);
 
     final Border border = switch (placement) {
       PiDrawerPlacement.left => Border(
-          right: BorderSide(color: c.borderStrong, width: theme.borders.thin),
-        ),
+        right: BorderSide(color: c.borderStrong, width: theme.borders.thin),
+      ),
       PiDrawerPlacement.right => Border(
-          left: BorderSide(color: c.borderStrong, width: theme.borders.thin),
-        ),
+        left: BorderSide(color: c.borderStrong, width: theme.borders.thin),
+      ),
       PiDrawerPlacement.top => Border(
-          bottom: BorderSide(color: c.borderStrong, width: theme.borders.thin),
-        ),
+        bottom: BorderSide(color: c.borderStrong, width: theme.borders.thin),
+      ),
       PiDrawerPlacement.bottom => Border(
-          top: BorderSide(color: c.borderStrong, width: theme.borders.thin),
-        ),
+        top: BorderSide(color: c.borderStrong, width: theme.borders.thin),
+      ),
     };
 
     return Container(
@@ -85,7 +112,8 @@ class PiDrawer extends StatelessWidget {
                     ),
                   ),
                 ),
-                child: header ??
+                child:
+                    header ??
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: <Widget>[
@@ -120,9 +148,7 @@ class PiDrawer extends StatelessWidget {
               child: SingleChildScrollView(
                 padding: const EdgeInsets.all(24),
                 child: DefaultTextStyle.merge(
-                  style: theme.typography.body.copyWith(
-                    color: c.textSecondary,
-                  ),
+                  style: theme.typography.body.copyWith(color: c.textSecondary),
                   child: body,
                 ),
               ),
@@ -136,10 +162,7 @@ class PiDrawer extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: c.bgSubtle,
                   border: Border(
-                    top: BorderSide(
-                      color: c.border,
-                      width: theme.borders.thin,
-                    ),
+                    top: BorderSide(color: c.border, width: theme.borders.thin),
                   ),
                 ),
                 child: footer,
@@ -184,45 +207,47 @@ Future<T?> showPiDrawer<T>({
       barrierLabel: 'Dismiss drawer',
       transitionDuration: motion.slow,
       reverseTransitionDuration: motion.normal,
-      pageBuilder: (
-        BuildContext routeContext,
-        Animation<double> animation,
-        Animation<double> secondaryAnimation,
-      ) {
-        return PiThemeScope(
-          theme: theme,
-          child: DefaultTextStyle(
-            style: theme.typography.body.copyWith(color: theme.colors.text),
-            textHeightBehavior: piNormalizedTextHeightBehavior,
-            child: _PiDrawerEscapeHost(
-              dismissible: barrierDismissible,
-              onDismiss: () => Navigator.of(routeContext).maybePop(),
-              child: Align(
-                alignment: alignment,
-                child: builder(routeContext),
+      pageBuilder:
+          (
+            BuildContext routeContext,
+            Animation<double> animation,
+            Animation<double> secondaryAnimation,
+          ) {
+            return PiThemeScope(
+              theme: theme,
+              child: DefaultTextStyle(
+                style: theme.typography.body.copyWith(color: theme.colors.text),
+                textHeightBehavior: piNormalizedTextHeightBehavior,
+                child: _PiDrawerEscapeHost(
+                  dismissible: barrierDismissible,
+                  onDismiss: () => Navigator.of(routeContext).maybePop(),
+                  child: Align(
+                    alignment: alignment,
+                    child: builder(routeContext),
+                  ),
+                ),
               ),
-            ),
-          ),
-        );
-      },
-      transitionsBuilder: (
-        BuildContext ctx,
-        Animation<double> animation,
-        Animation<double> secondaryAnimation,
-        Widget child,
-      ) {
-        final Animation<double> curved = animation.drive(
-          CurveTween(curve: motion.easeOut),
-        );
-        final Animation<Offset> slide = Tween<Offset>(
-          begin: beginOffset,
-          end: Offset.zero,
-        ).animate(curved);
-        return FadeTransition(
-          opacity: Tween<double>(begin: 0.4, end: 1.0).animate(curved),
-          child: SlideTransition(position: slide, child: child),
-        );
-      },
+            );
+          },
+      transitionsBuilder:
+          (
+            BuildContext ctx,
+            Animation<double> animation,
+            Animation<double> secondaryAnimation,
+            Widget child,
+          ) {
+            final Animation<double> curved = animation.drive(
+              CurveTween(curve: motion.easeOut),
+            );
+            final Animation<Offset> slide = Tween<Offset>(
+              begin: beginOffset,
+              end: Offset.zero,
+            ).animate(curved);
+            return FadeTransition(
+              opacity: Tween<double>(begin: 0.4, end: 1.0).animate(curved),
+              child: SlideTransition(position: slide, child: child),
+            );
+          },
     ),
   );
 }
@@ -270,10 +295,6 @@ class _PiDrawerEscapeHostState extends State<_PiDrawerEscapeHost> {
 
   @override
   Widget build(BuildContext context) {
-    return FocusScope(
-      node: _scopeNode,
-      autofocus: true,
-      child: widget.child,
-    );
+    return FocusScope(node: _scopeNode, autofocus: true, child: widget.child);
   }
 }

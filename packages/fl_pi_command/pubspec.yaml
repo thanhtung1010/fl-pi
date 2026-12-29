@@ -3,6 +3,7 @@ description: Command palette modal with Cmd+K/Ctrl+K shortcut and fuzzy search f
 version: 0.1.1
 homepage: https://fl-pi.tfe.id.vn
 repository: https://github.com/thanhtung1010/fl-pi
+issue_tracker: https://github.com/thanhtung1010/fl-pi/issues
 topics:
   - command-palette
   - search
@@ -22,5 +23,6 @@ dependencies:
     sdk: flutter
 
 dev_dependencies:
+  flutter_lints: ^6.0.0
   flutter_test:
     sdk: flutter

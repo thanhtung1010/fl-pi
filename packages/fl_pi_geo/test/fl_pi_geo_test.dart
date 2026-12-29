@@ -39,7 +39,10 @@ void main() {
         street: '123 Lê Lợi',
       ),
     );
-    expect(formatted, '123 Lê Lợi, Phường Sài Gòn, Thành phố Hồ Chí Minh, Việt Nam');
+    expect(
+      formatted,
+      '123 Lê Lợi, Phường Sài Gòn, Thành phố Hồ Chí Minh, Việt Nam',
+    );
   });
 
   testWidgets('PiAddressPicker, PiCascader, and PiGeoPicker render cleanly', (

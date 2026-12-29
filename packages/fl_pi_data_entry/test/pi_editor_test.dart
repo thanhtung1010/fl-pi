@@ -4,13 +4,16 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('isSafePiEditorUrl accepts http/https only and rejects unsafe schemes', () {
-    expect(isSafePiEditorUrl('https://fl-pi.dev/docs'), isTrue);
-    expect(isSafePiEditorUrl('http://localhost:8080'), isTrue);
-    expect(isSafePiEditorUrl('javascript:alert(1)'), isFalse);
-    expect(isSafePiEditorUrl('data:text/html,<script>1</script>'), isFalse);
-    expect(isSafePiEditorUrl('//evil.com'), isFalse);
-  });
+  test(
+    'isSafePiEditorUrl accepts http/https only and rejects unsafe schemes',
+    () {
+      expect(isSafePiEditorUrl('https://fl-pi.dev/docs'), isTrue);
+      expect(isSafePiEditorUrl('http://localhost:8080'), isTrue);
+      expect(isSafePiEditorUrl('javascript:alert(1)'), isFalse);
+      expect(isSafePiEditorUrl('data:text/html,<script>1</script>'), isFalse);
+      expect(isSafePiEditorUrl('//evil.com'), isFalse);
+    },
+  );
 
   test('piEditorToHtml serializes headings, lists, code, and safe links', () {
     const String doc =
@@ -21,7 +24,9 @@ void main() {
     expect(html, contains('<blockquote>Quote</blockquote>'));
     expect(
       html,
-      contains('<a href="https://fl-pi.dev" rel="noopener noreferrer">Docs</a>'),
+      contains(
+        '<a href="https://fl-pi.dev" rel="noopener noreferrer">Docs</a>',
+      ),
     );
     expect(html, isNot(contains('javascript:')));
   });

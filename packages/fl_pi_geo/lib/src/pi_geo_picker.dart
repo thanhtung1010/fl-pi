@@ -9,19 +9,29 @@ import 'pi_geo_utils.dart';
 /// filter by region, select preset hubs, or click directly on the vector map
 /// canvas to inspect and adjust coordinates.
 class PiGeoPicker extends StatefulWidget {
+  /// Creates an interactive coordinate and region picker.
   const PiGeoPicker({
     super.key,
     required this.coordinate,
     required this.onCoordinateChanged,
     this.provinces = piVnNewProvinces,
-    this.locale = PiGeoLocale.en,
+    this.locale,
     this.height = 240,
   });
 
+  /// Currently selected geographic coordinate.
   final PiGeoCoordinate coordinate;
+
+  /// Callback invoked when the coordinate changes via click, hub button, or input.
   final ValueChanged<PiGeoCoordinate> onCoordinateChanged;
+
+  /// Province hubs plotted on the map canvas.
   final List<PiVnProvince> provinces;
-  final PiGeoLocale locale;
+
+  /// Optional explicit locale override; when `null`, follows [PiLocalizations].
+  final PiGeoLocale? locale;
+
+  /// Height of the interactive map canvas in logical pixels.
   final double height;
 
   @override
@@ -50,12 +60,17 @@ class _PiGeoPickerState extends State<PiGeoPicker> {
   Widget build(BuildContext context) {
     final PiTheme theme = context.piTheme;
     final PiColorPalette c = theme.colors;
+    final PiLocalizations ambientL10n = PiLocalizations.of(context);
+    final PiGeoLocale effectiveLocale =
+        widget.locale ??
+        (ambientL10n.isVietnamese ? PiGeoLocale.vi : PiGeoLocale.en);
+    final PiLocalizations l10n = effectiveLocale == PiGeoLocale.vi
+        ? PiLocalizations.vi
+        : PiLocalizations.en;
     final List<PiVnProvince> visible = _visibleProvinces;
 
     return PiCard(
-      title: widget.locale == PiGeoLocale.vi
-          ? 'Bộ chọn tọa độ & vùng địa lý'
-          : 'Vietnam Coordinate & Region Picker',
+      title: l10n.geoPickerTitle,
       extra: PiBadge(
         label: formatPiCoordinate(widget.coordinate),
         variant: PiBadgeVariant.primary,
@@ -70,7 +85,7 @@ class _PiGeoPickerState extends State<PiGeoPicker> {
             runSpacing: 6,
             children: <Widget>[
               PiButton(
-                label: widget.locale == PiGeoLocale.vi ? 'Tất cả' : 'All Regions',
+                label: l10n.geoAllRegions,
                 size: PiButtonSize.sm,
                 variant: _regionFilter == null
                     ? PiButtonVariant.primary
@@ -79,7 +94,7 @@ class _PiGeoPickerState extends State<PiGeoPicker> {
               ),
               for (final PiVnRegion region in PiVnRegion.values)
                 PiButton(
-                  label: widget.locale == PiGeoLocale.vi
+                  label: effectiveLocale == PiGeoLocale.vi
                       ? region.nameVi
                       : region.nameEn,
                   size: PiButtonSize.sm,
@@ -100,8 +115,10 @@ class _PiGeoPickerState extends State<PiGeoPicker> {
                     ? constraints.maxWidth
                     : 320;
                 final Size canvasSize = Size(mapWidth, widget.height);
-                final Offset activePos =
-                    projectPiGeoCoordinate(widget.coordinate, canvasSize);
+                final Offset activePos = projectPiGeoCoordinate(
+                  widget.coordinate,
+                  canvasSize,
+                );
 
                 return MouseRegion(
                   cursor: SystemMouseCursors.precise,
@@ -179,8 +196,9 @@ class _PiGeoPickerState extends State<PiGeoPicker> {
                             child: DecoratedBox(
                               decoration: BoxDecoration(
                                 color: c.surface.withValues(alpha: 0.92),
-                                borderRadius:
-                                    BorderRadius.circular(theme.radii.sm),
+                                borderRadius: BorderRadius.circular(
+                                  theme.radii.sm,
+                                ),
                                 border: Border.all(
                                   color: c.border,
                                   width: theme.borders.thin,
@@ -192,7 +210,7 @@ class _PiGeoPickerState extends State<PiGeoPicker> {
                                   vertical: 4,
                                 ),
                                 child: Text(
-                                  'Click map or hub pin to reposition',
+                                  l10n.geoMapHint,
                                   style: theme.typography.caption.copyWith(
                                     fontSize: 11,
                                     color: c.textMuted,
@@ -217,7 +235,7 @@ class _PiGeoPickerState extends State<PiGeoPicker> {
             children: <Widget>[
               for (final PiVnProvince p in visible)
                 PiButton(
-                  label: widget.locale == PiGeoLocale.vi ? p.name : p.nameEn,
+                  label: effectiveLocale == PiGeoLocale.vi ? p.name : p.nameEn,
                   size: PiButtonSize.sm,
                   leadingIcon: const PiIcon(PiIcons.mapPin),
                   variant: _selectedCode == p.code
@@ -235,7 +253,7 @@ class _PiGeoPickerState extends State<PiGeoPicker> {
               SizedBox(
                 width: 180,
                 child: PiInputNumber(
-                  label: 'Latitude',
+                  label: l10n.geoLatitude,
                   value: widget.coordinate.latitude,
                   min: PiGeoBounds.minLat,
                   max: PiGeoBounds.maxLat,
@@ -253,7 +271,7 @@ class _PiGeoPickerState extends State<PiGeoPicker> {
               SizedBox(
                 width: 180,
                 child: PiInputNumber(
-                  label: 'Longitude',
+                  label: l10n.geoLongitude,
                   value: widget.coordinate.longitude,
                   min: PiGeoBounds.minLng,
                   max: PiGeoBounds.maxLng,
@@ -300,10 +318,7 @@ class _PiGeoPickerState extends State<PiGeoPicker> {
                   borderRadius: BorderRadius.circular(
                     theme.isPixel ? 0 : theme.radii.full,
                   ),
-                  border: Border.all(
-                    color: c.primary,
-                    width: 2,
-                  ),
+                  border: Border.all(color: c.primary, width: 2),
                 ),
               ),
               const SizedBox(width: 4),

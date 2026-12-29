@@ -6,7 +6,7 @@
     <priority>1.0</priority>
   </url>
 
-  <!-- Docs Guides (5) -->
+  <!-- Docs Guides (7) -->
   <url>
     <loc>https://fl-pi.tfe.id.vn/docs/overview</loc>
     <lastmod>2026-12-29</lastmod>
@@ -23,9 +23,19 @@
     <priority>0.9</priority>
   </url>
   <url>
+    <loc>https://fl-pi.tfe.id.vn/docs/theme-builder</loc>
+    <lastmod>2026-12-29</lastmod>
+    <priority>0.9</priority>
+  </url>
+  <url>
     <loc>https://fl-pi.tfe.id.vn/docs/i18n</loc>
     <lastmod>2026-12-29</lastmod>
     <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://fl-pi.tfe.id.vn/docs/templates</loc>
+    <lastmod>2026-12-29</lastmod>
+    <priority>0.9</priority>
   </url>
   <url>
     <loc>https://fl-pi.tfe.id.vn/docs/changelog</loc>

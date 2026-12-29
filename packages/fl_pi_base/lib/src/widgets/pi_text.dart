@@ -7,38 +7,85 @@ import '../theme/pi_theme_constants.dart';
 /// heading, subtitle (`s1..s3`), body (`b1..b3`), caption (`c1..c2`), and code
 /// scale.
 enum PiTextVariant {
+  /// The h1 option for [PiTextVariant].
   h1,
+
+  /// The h2 option for [PiTextVariant].
   h2,
+
+  /// The h3 option for [PiTextVariant].
   h3,
+
+  /// The h4 option for [PiTextVariant].
   h4,
+
+  /// The h5 option for [PiTextVariant].
   h5,
+
+  /// The s1 option for [PiTextVariant].
   s1,
+
+  /// The s2 option for [PiTextVariant].
   s2,
+
+  /// The s3 option for [PiTextVariant].
   s3,
+
+  /// The b1 option for [PiTextVariant].
   b1,
+
+  /// The b2 option for [PiTextVariant].
   b2,
+
+  /// The b3 option for [PiTextVariant].
   b3,
+
+  /// The c1 option for [PiTextVariant].
   c1,
+
+  /// The c2 option for [PiTextVariant].
   c2,
+
+  /// The body option for [PiTextVariant].
   body,
+
+  /// The caption option for [PiTextVariant].
   caption,
+
+  /// The code option for [PiTextVariant].
   code,
 }
 
 /// Semantic text color tones resolved from [PiColorPalette].
 enum PiTextTone {
+  /// The primary option for [PiTextTone].
   primary,
+
+  /// The secondary option for [PiTextTone].
   secondary,
+
+  /// The muted option for [PiTextTone].
   muted,
+
+  /// The disabled option for [PiTextTone].
   disabled,
+
+  /// The highlight option for [PiTextTone].
   highlight,
+
+  /// The success option for [PiTextTone].
   success,
+
+  /// The warning option for [PiTextTone].
   warning,
+
+  /// The danger option for [PiTextTone].
   danger,
 }
 
 /// Semantic typography primitive built directly on `package:flutter/widgets.dart`.
 class PiText extends StatelessWidget {
+  /// Creates a [PiText].
   const PiText(
     this.data, {
     super.key,
@@ -53,15 +100,34 @@ class PiText extends StatelessWidget {
     this.textHeightBehavior = piNormalizedTextHeightBehavior,
   });
 
+  /// The data configuration value.
   final String data;
+
+  /// Visual style variant.
   final PiTextVariant variant;
+
+  /// Semantic color tone.
   final PiTextTone tone;
+
+  /// The font weight configuration value.
   final FontWeight? fontWeight;
+
+  /// Optional foreground or accent color override.
   final Color? color;
+
+  /// The text align configuration value.
   final TextAlign? textAlign;
+
+  /// The max lines configuration value.
   final int? maxLines;
+
+  /// The overflow configuration value.
   final TextOverflow? overflow;
+
+  /// Whether soft wrap is enabled.
   final bool? softWrap;
+
+  /// The text height behavior configuration value.
   final TextHeightBehavior textHeightBehavior;
 
   @override
@@ -113,47 +179,47 @@ class PiText extends StatelessWidget {
       PiTextVariant.h2 => theme.typography.h2,
       PiTextVariant.h3 => theme.typography.h3,
       PiTextVariant.h4 => theme.typography.h3.copyWith(
-          fontSize: 18,
-          height: 24 / 18,
-          fontWeight: FontWeight.w600,
-        ),
+        fontSize: 18,
+        height: 24 / 18,
+        fontWeight: FontWeight.w600,
+      ),
       PiTextVariant.h5 => theme.typography.body.copyWith(
-          fontSize: 16,
-          height: 24 / 16,
-          fontWeight: FontWeight.w600,
-        ),
+        fontSize: 16,
+        height: 24 / 16,
+        fontWeight: FontWeight.w600,
+      ),
       PiTextVariant.s1 => theme.typography.body.copyWith(
-          fontSize: 16,
-          height: 24 / 16,
-          fontWeight: FontWeight.w600,
-        ),
+        fontSize: 16,
+        height: 24 / 16,
+        fontWeight: FontWeight.w600,
+      ),
       PiTextVariant.s2 => theme.typography.body.copyWith(
-          fontSize: 14,
-          height: 20 / 14,
-          fontWeight: FontWeight.w600,
-        ),
+        fontSize: 14,
+        height: 20 / 14,
+        fontWeight: FontWeight.w600,
+      ),
       PiTextVariant.s3 => theme.typography.caption.copyWith(
-          fontSize: 12,
-          height: 16 / 12,
-          fontWeight: FontWeight.w600,
-        ),
+        fontSize: 12,
+        height: 16 / 12,
+        fontWeight: FontWeight.w600,
+      ),
       PiTextVariant.b1 => theme.typography.body.copyWith(
-          fontSize: 16,
-          height: 24 / 16,
-          fontWeight: FontWeight.w400,
-        ),
+        fontSize: 16,
+        height: 24 / 16,
+        fontWeight: FontWeight.w400,
+      ),
       PiTextVariant.b2 || PiTextVariant.body => theme.typography.body,
       PiTextVariant.b3 => theme.typography.caption.copyWith(
-          fontSize: 12,
-          height: 16 / 12,
-          fontWeight: FontWeight.w400,
-        ),
+        fontSize: 12,
+        height: 16 / 12,
+        fontWeight: FontWeight.w400,
+      ),
       PiTextVariant.c1 || PiTextVariant.caption => theme.typography.caption,
       PiTextVariant.c2 => theme.typography.caption.copyWith(
-          fontSize: 10,
-          height: 14 / 10,
-          fontWeight: FontWeight.w400,
-        ),
+        fontSize: 10,
+        height: 14 / 10,
+        fontWeight: FontWeight.w400,
+      ),
       PiTextVariant.code => theme.typography.code,
     };
   }

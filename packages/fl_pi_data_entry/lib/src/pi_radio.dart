@@ -5,13 +5,17 @@ import 'pi_segmented.dart';
 
 /// Display mode for [PiRadioGroup].
 enum PiRadioGroupStyle {
+  /// The standard option for [PiRadioGroupStyle].
   standard,
+
+  /// The button option for [PiRadioGroupStyle].
   button,
 }
 
 /// Option descriptor for [PiRadioGroup].
 @immutable
 class PiRadioOption<T> {
+  /// Creates a [PiRadioOption].
   const PiRadioOption({
     required this.value,
     required this.label,
@@ -19,14 +23,22 @@ class PiRadioOption<T> {
     this.disabled = false,
   });
 
+  /// Current value represented by this control or item.
   final T value;
+
+  /// Display text label.
   final String label;
+
+  /// Supporting descriptive copy.
   final String? description;
+
+  /// Whether disabled is enabled.
   final bool disabled;
 }
 
 /// Radio button primitive with keyboard focus ring and preset parity.
 class PiRadio<T> extends StatefulWidget {
+  /// Creates a [PiRadio].
   const PiRadio({
     super.key,
     required this.value,
@@ -37,13 +49,25 @@ class PiRadio<T> extends StatefulWidget {
     this.disabled = false,
   });
 
+  /// Current value represented by this control or item.
   final T value;
+
+  /// The group value configuration value.
   final T? groupValue;
+
+  /// Callback invoked whenever the value changes.
   final ValueChanged<T>? onChanged;
+
+  /// Display text label.
   final String? label;
+
+  /// Supporting descriptive copy.
   final String? description;
+
+  /// Whether disabled is enabled.
   final bool disabled;
 
+  /// Whether this widget is selected.
   bool get isSelected => value == groupValue;
 
   @override
@@ -71,13 +95,13 @@ class _PiRadioState<T> extends State<PiRadio<T>> {
     final Color bg = widget.disabled
         ? (selected ? c.bgMuted : c.bgDisabled)
         : (selected
-            ? (_hovered ? c.primaryHover : c.primary)
-            : (_hovered ? c.surfaceHover : c.surface));
+              ? (_hovered ? c.primaryHover : c.primary)
+              : (_hovered ? c.surfaceHover : c.surface));
     final Color border = widget.disabled
         ? c.border
         : (selected
-            ? (_hovered ? c.primaryHover : c.primary)
-            : (_hovered ? c.borderHover : c.borderStrong));
+              ? (_hovered ? c.primaryHover : c.primary)
+              : (_hovered ? c.borderHover : c.borderStrong));
     final Color dotColor = widget.disabled ? c.textDisabled : c.primaryFg;
 
     final double radius = theme.isPixel ? 0 : theme.radii.full;
@@ -105,9 +129,13 @@ class _PiRadioState<T> extends State<PiRadio<T>> {
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: interactive ? _select : null,
-          onTapDown: interactive ? (_) => setState(() => _pressed = true) : null,
+          onTapDown: interactive
+              ? (_) => setState(() => _pressed = true)
+              : null,
           onTapUp: interactive ? (_) => setState(() => _pressed = false) : null,
-          onTapCancel: interactive ? () => setState(() => _pressed = false) : null,
+          onTapCancel: interactive
+              ? () => setState(() => _pressed = false)
+              : null,
           child: Row(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: widget.description != null
@@ -115,7 +143,9 @@ class _PiRadioState<T> extends State<PiRadio<T>> {
                 : CrossAxisAlignment.center,
             children: <Widget>[
               Padding(
-                padding: EdgeInsets.only(top: widget.description != null ? 2 : 0),
+                padding: EdgeInsets.only(
+                  top: widget.description != null ? 2 : 0,
+                ),
                 child: AnimatedScale(
                   scale: _pressed && interactive && !theme.isPixel ? 0.92 : 1.0,
                   duration: theme.motion.fast,
@@ -163,7 +193,8 @@ class _PiRadioState<T> extends State<PiRadio<T>> {
                   ),
                 ),
               ),
-              if (widget.label != null || widget.description != null) ...<Widget>[
+              if (widget.label != null ||
+                  widget.description != null) ...<Widget>[
                 const SizedBox(width: PiSpacing.sm),
                 Flexible(
                   child: Column(
@@ -185,7 +216,9 @@ class _PiRadioState<T> extends State<PiRadio<T>> {
                           widget.description!,
                           textHeightBehavior: piNormalizedTextHeightBehavior,
                           style: theme.typography.caption.copyWith(
-                            color: widget.disabled ? c.textDisabled : c.textMuted,
+                            color: widget.disabled
+                                ? c.textDisabled
+                                : c.textMuted,
                           ),
                         ),
                     ],
@@ -202,6 +235,7 @@ class _PiRadioState<T> extends State<PiRadio<T>> {
 
 /// Group of mutually exclusive [PiRadio] controls or segmented radio buttons.
 class PiRadioGroup<T> extends StatelessWidget {
+  /// Creates a [PiRadioGroup].
   const PiRadioGroup({
     super.key,
     required this.options,
@@ -212,11 +246,22 @@ class PiRadioGroup<T> extends StatelessWidget {
     this.disabled = false,
   });
 
+  /// Selectable option descriptors.
   final List<PiRadioOption<T>> options;
+
+  /// Current value represented by this control or item.
   final T? value;
+
+  /// Callback invoked whenever the value changes.
   final ValueChanged<T> onChanged;
+
+  /// Primary layout axis direction.
   final Axis direction;
+
+  /// The style configuration value.
   final PiRadioGroupStyle style;
+
+  /// Whether disabled is enabled.
   final bool disabled;
 
   @override
@@ -259,10 +304,6 @@ class PiRadioGroup<T> extends StatelessWidget {
       );
     }
 
-    return Wrap(
-      spacing: 20,
-      runSpacing: 10,
-      children: items,
-    );
+    return Wrap(spacing: 20, runSpacing: 10, children: items);
   }
 }

@@ -8,6 +8,7 @@ import 'pi_watermark_constants.dart';
 /// Non-interactive multi-line diagonal repeating watermark overlay rendered
 /// via [CustomPainter] with theme-aware ink color.
 class PiWatermark extends StatelessWidget {
+  /// Creates a [PiWatermark].
   const PiWatermark({
     super.key,
     required this.child,
@@ -21,14 +22,31 @@ class PiWatermark extends StatelessWidget {
     this.color,
   });
 
+  /// Primary child widget rendered inside this widget.
   final Widget child;
+
+  /// The lines configuration value.
   final List<String> lines;
+
+  /// The angle degrees configuration value.
   final double angleDegrees;
+
+  /// The gap x configuration value.
   final double gapX;
+
+  /// The gap y configuration value.
   final double gapY;
+
+  /// The opacity configuration value.
   final double opacity;
+
+  /// The font size configuration value.
   final double fontSize;
+
+  /// The font weight configuration value.
   final FontWeight fontWeight;
+
+  /// Optional foreground or accent color override.
   final Color? color;
 
   @override
@@ -42,25 +60,34 @@ class PiWatermark extends StatelessWidget {
       return child;
     }
 
-    final double rawOpacity =
-        opacity.isFinite ? opacity : PiWatermarkConstants.defaultOpacity;
+    final double rawOpacity = opacity.isFinite
+        ? opacity
+        : PiWatermarkConstants.defaultOpacity;
     final double safeOpacity = rawOpacity.clamp(
       PiWatermarkConstants.minOpacity,
       PiWatermarkConstants.maxOpacity,
     );
-    final double rawFontSize =
-        fontSize.isFinite ? fontSize : PiWatermarkConstants.defaultFontSize;
-    final double safeFontSize =
-        math.max(PiWatermarkConstants.minFontSize, rawFontSize);
+    final double rawFontSize = fontSize.isFinite
+        ? fontSize
+        : PiWatermarkConstants.defaultFontSize;
+    final double safeFontSize = math.max(
+      PiWatermarkConstants.minFontSize,
+      rawFontSize,
+    );
     final double safeAngle = angleDegrees.isFinite
         ? angleDegrees
         : PiWatermarkConstants.defaultAngleDegrees;
-    final double safeGapX =
-        math.max(24, gapX.isFinite ? gapX : PiWatermarkConstants.defaultGapX);
-    final double safeGapY =
-        math.max(20, gapY.isFinite ? gapY : PiWatermarkConstants.defaultGapY);
-    final Color inkColor =
-        (color ?? theme.colors.text).withValues(alpha: safeOpacity);
+    final double safeGapX = math.max(
+      24,
+      gapX.isFinite ? gapX : PiWatermarkConstants.defaultGapX,
+    );
+    final double safeGapY = math.max(
+      20,
+      gapY.isFinite ? gapY : PiWatermarkConstants.defaultGapY,
+    );
+    final Color inkColor = (color ?? theme.colors.text).withValues(
+      alpha: safeOpacity,
+    );
 
     final TextStyle textStyle = theme.typography.body.copyWith(
       fontSize: safeFontSize,
@@ -84,8 +111,8 @@ class PiWatermark extends StatelessWidget {
                       angleRadians: safeAngle * (math.pi / 180.0),
                       gapX: safeGapX,
                       gapY: safeGapY,
-                      textDirection: Directionality.maybeOf(context) ??
-                          TextDirection.ltr,
+                      textDirection:
+                          Directionality.maybeOf(context) ?? TextDirection.ltr,
                     ),
                   ),
                 ),

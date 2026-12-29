@@ -10,25 +10,42 @@ import 'pi_command_utils.dart';
 /// `ArrowUp`/`ArrowDown`/`Home`/`End`/`Enter`/`Escape` navigation, and empty
 /// state.
 class PiCommandPalette extends StatefulWidget {
+  /// Creates a searchable command palette panel.
   const PiCommandPalette({
     super.key,
     required this.items,
     this.onSelect,
     this.onSearchChanged,
     this.onDismiss,
-    this.placeholder = PiCommandConstants.defaultPlaceholder,
-    this.emptyText = PiCommandConstants.defaultEmptyText,
+    this.placeholder,
+    this.emptyText,
     this.initialQuery = '',
     this.autofocus = true,
   });
 
+  /// Commands available to filter and execute.
   final List<PiCommandItem> items;
+
+  /// Callback invoked when a command item is activated.
   final ValueChanged<PiCommandItem>? onSelect;
+
+  /// Callback invoked whenever the search query changes.
   final ValueChanged<String>? onSearchChanged;
+
+  /// Callback invoked when the user presses `Escape` or clicks the `ESC` chip.
   final VoidCallback? onDismiss;
-  final String placeholder;
-  final String emptyText;
+
+  /// Search field placeholder; defaults to [PiLocalizations.commandPlaceholder].
+  final String? placeholder;
+
+  /// Message shown when no items match; defaults to
+  /// [PiLocalizations.commandEmptyText].
+  final String? emptyText;
+
+  /// Initial query pre-filled into the search field.
   final String initialQuery;
+
+  /// Whether the search input automatically requests focus on mount.
   final bool autofocus;
 
   @override
@@ -65,8 +82,10 @@ class _PiCommandPaletteState extends State<PiCommandPalette> {
   void didUpdateWidget(PiCommandPalette oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.items != widget.items) {
-      final List<PiCommandItem> filtered =
-          piFilterCommandItems(widget.items, _query);
+      final List<PiCommandItem> filtered = piFilterCommandItems(
+        widget.items,
+        _query,
+      );
       if (_activeIndex >= filtered.length ||
           (_activeIndex >= 0 && filtered[_activeIndex].disabled)) {
         _activeIndex = _firstEnabledIndex(filtered);
@@ -146,10 +165,7 @@ class _PiCommandPaletteState extends State<PiCommandPalette> {
     widget.onSelect?.call(item);
   }
 
-  KeyEventResult _handleKeyEvent(
-    List<PiCommandItem> filtered,
-    KeyEvent event,
-  ) {
+  KeyEventResult _handleKeyEvent(List<PiCommandItem> filtered, KeyEvent event) {
     if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
       return KeyEventResult.ignored;
     }
@@ -191,8 +207,14 @@ class _PiCommandPaletteState extends State<PiCommandPalette> {
   Widget build(BuildContext context) {
     final PiTheme theme = context.piTheme;
     final PiColorPalette c = theme.colors;
-    final List<PiCommandItem> filtered =
-        piFilterCommandItems(widget.items, _query);
+    final PiLocalizations l10n = PiLocalizations.of(context);
+    final String resolvedPlaceholder =
+        widget.placeholder ?? l10n.commandPlaceholder;
+    final String resolvedEmptyText = widget.emptyText ?? l10n.commandEmptyText;
+    final List<PiCommandItem> filtered = piFilterCommandItems(
+      widget.items,
+      _query,
+    );
 
     // Group items while preserving first-seen group order.
     final Map<String, List<({PiCommandItem item, int flatIndex})>> grouped =
@@ -201,8 +223,8 @@ class _PiCommandPaletteState extends State<PiCommandPalette> {
       final PiCommandItem item = filtered[i];
       final String groupName =
           (item.group != null && item.group!.trim().isNotEmpty)
-              ? item.group!.trim()
-              : '';
+          ? item.group!.trim()
+          : '';
       grouped
           .putIfAbsent(
             groupName,
@@ -211,165 +233,189 @@ class _PiCommandPaletteState extends State<PiCommandPalette> {
           .add((item: item, flatIndex: i));
     }
 
-    return Focus(
-      onKeyEvent: (FocusNode node, KeyEvent event) =>
-          _handleKeyEvent(filtered, event),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(
-          maxWidth: PiCommandConstants.maxWidth,
-          maxHeight: PiCommandConstants.maxHeight,
-        ),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: c.surface,
-            borderRadius: BorderRadius.circular(theme.radii.xl),
-            border: Border.all(
-              color: theme.isPixel ? c.borderStrong : c.border,
-              width: theme.borders.thin,
-            ),
-            boxShadow: theme.shadows.lg,
+    return Semantics(
+      scopesRoute: true,
+      explicitChildNodes: true,
+      label: resolvedPlaceholder,
+      child: Focus(
+        onKeyEvent: (FocusNode node, KeyEvent event) =>
+            _handleKeyEvent(filtered, event),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            maxWidth: PiCommandConstants.maxWidth,
+            maxHeight: PiCommandConstants.maxHeight,
           ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(theme.radii.xl),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                // Search header
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    PiSpacing.lg,
-                    PiSpacing.md,
-                    PiSpacing.lg,
-                    PiSpacing.md,
-                  ),
-                  child: Row(
-                    children: <Widget>[
-                      Expanded(
-                        child: PiInput(
-                          controller: _searchController,
-                          focusNode: _searchFocusNode,
-                          variant: PiInputVariant.borderless,
-                          prefixIcon: PiIcons.search,
-                          placeholder: widget.placeholder,
-                          allowClear: true,
-                          onChanged: (String value) {
-                            final List<PiCommandItem> next =
-                                piFilterCommandItems(widget.items, value);
-                            setState(() {
-                              _query = value;
-                              _activeIndex = _firstEnabledIndex(next);
-                            });
-                            widget.onSearchChanged?.call(value);
-                          },
-                        ),
-                      ),
-                      const SizedBox(width: PiSpacing.md),
-                      _buildKeyCap(theme, 'ESC'),
-                    ],
-                  ),
-                ),
-                const PiDivider(),
-                // Results list
-                Flexible(
-                  child: filtered.isEmpty
-                      ? Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: PiSpacing.xl,
-                            vertical: 44,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: c.surface,
+              borderRadius: BorderRadius.circular(theme.radii.xl),
+              border: Border.all(
+                color: theme.isPixel ? c.borderStrong : c.border,
+                width: theme.borders.thin,
+              ),
+              boxShadow: theme.shadows.lg,
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(theme.radii.xl),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  // Search header
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      PiSpacing.lg,
+                      PiSpacing.md,
+                      PiSpacing.lg,
+                      PiSpacing.md,
+                    ),
+                    child: Row(
+                      children: <Widget>[
+                        Expanded(
+                          child: PiInput(
+                            controller: _searchController,
+                            focusNode: _searchFocusNode,
+                            variant: PiInputVariant.borderless,
+                            prefixIcon: PiIcons.search,
+                            placeholder: resolvedPlaceholder,
+                            allowClear: true,
+                            onChanged: (String value) {
+                              final List<PiCommandItem> next =
+                                  piFilterCommandItems(widget.items, value);
+                              setState(() {
+                                _query = value;
+                                _activeIndex = _firstEnabledIndex(next);
+                              });
+                              widget.onSearchChanged?.call(value);
+                            },
                           ),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: <Widget>[
-                              PiIcon(
-                                PiIcons.search,
-                                size: 26,
-                                color: c.textMuted,
-                              ),
-                              const SizedBox(height: PiSpacing.md),
-                              Text(
-                                widget.emptyText,
-                                style: theme.typography.body.copyWith(
+                        ),
+                        const SizedBox(width: PiSpacing.md),
+                        Semantics(
+                          button: true,
+                          label: l10n.commandCloseHint,
+                          child: MouseRegion(
+                            cursor: widget.onDismiss != null
+                                ? SystemMouseCursors.click
+                                : SystemMouseCursors.basic,
+                            child: GestureDetector(
+                              onTap: widget.onDismiss,
+                              child: _buildKeyCap(theme, 'ESC'),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const PiDivider(),
+                  // Results list
+                  Flexible(
+                    child: filtered.isEmpty
+                        ? Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: PiSpacing.xl,
+                              vertical: 44,
+                            ),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: <Widget>[
+                                PiIcon(
+                                  PiIcons.search,
+                                  size: 26,
                                   color: c.textMuted,
                                 ),
-                              ),
-                            ],
-                          ),
-                        )
-                      : SingleChildScrollView(
-                          controller: _scrollController,
-                          padding: const EdgeInsets.fromLTRB(
-                            PiSpacing.md,
-                            PiSpacing.sm,
-                            PiSpacing.md,
-                            PiSpacing.lg,
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: <Widget>[
-                              for (int gIndex = 0;
+                                const SizedBox(height: PiSpacing.md),
+                                Text(
+                                  resolvedEmptyText,
+                                  style: theme.typography.body.copyWith(
+                                    color: c.textMuted,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          )
+                        : SingleChildScrollView(
+                            controller: _scrollController,
+                            padding: const EdgeInsets.fromLTRB(
+                              PiSpacing.md,
+                              PiSpacing.sm,
+                              PiSpacing.md,
+                              PiSpacing.lg,
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: <Widget>[
+                                for (
+                                  int gIndex = 0;
                                   gIndex < grouped.entries.length;
-                                  gIndex++) ...<Widget>[
-                                if (grouped.entries
-                                    .elementAt(gIndex)
-                                    .key
-                                    .isNotEmpty)
-                                  Padding(
-                                    padding: EdgeInsets.fromLTRB(
-                                      PiSpacing.md,
-                                      gIndex == 0 ? PiSpacing.sm : PiSpacing.lg,
-                                      PiSpacing.md,
-                                      PiSpacing.sm,
-                                    ),
-                                    child: Text(
-                                      grouped.entries
-                                          .elementAt(gIndex)
-                                          .key
-                                          .toUpperCase(),
-                                      style: theme.typography.caption.copyWith(
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w700,
-                                        letterSpacing: 0.6,
-                                        color: c.textMuted,
+                                  gIndex++
+                                ) ...<Widget>[
+                                  if (grouped.entries
+                                      .elementAt(gIndex)
+                                      .key
+                                      .isNotEmpty)
+                                    Padding(
+                                      padding: EdgeInsets.fromLTRB(
+                                        PiSpacing.md,
+                                        gIndex == 0
+                                            ? PiSpacing.sm
+                                            : PiSpacing.lg,
+                                        PiSpacing.md,
+                                        PiSpacing.sm,
+                                      ),
+                                      child: Text(
+                                        grouped.entries
+                                            .elementAt(gIndex)
+                                            .key
+                                            .toUpperCase(),
+                                        style: theme.typography.caption
+                                            .copyWith(
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.w700,
+                                              letterSpacing: 0.6,
+                                              color: c.textMuted,
+                                            ),
                                       ),
                                     ),
-                                  ),
-                                for (final ({
-                                  PiCommandItem item,
-                                  int flatIndex
-                                }) record in grouped.entries
-                                    .elementAt(gIndex)
-                                    .value)
-                                  _buildCommandRow(
-                                    theme: theme,
-                                    item: record.item,
-                                    index: record.flatIndex,
-                                  ),
+                                  for (final ({
+                                        PiCommandItem item,
+                                        int flatIndex,
+                                      })
+                                      record
+                                      in grouped.entries
+                                          .elementAt(gIndex)
+                                          .value)
+                                    _buildCommandRow(
+                                      theme: theme,
+                                      item: record.item,
+                                      index: record.flatIndex,
+                                    ),
+                                ],
                               ],
-                            ],
+                            ),
                           ),
-                        ),
-                ),
-                const PiDivider(),
-                // Keyboard hint footer
-                Container(
-                  color: c.bgSubtle,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: PiSpacing.lg,
-                    vertical: PiSpacing.md,
                   ),
-                  child: Wrap(
-                    spacing: PiSpacing.x20,
-                    runSpacing: PiSpacing.sm,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: <Widget>[
-                      _buildHint(theme, '↑↓', 'Navigate'),
-                      _buildHint(theme, '↵', 'Select'),
-                      _buildHint(theme, 'ESC', 'Close'),
-                    ],
+                  const PiDivider(),
+                  // Keyboard hint footer
+                  Container(
+                    color: c.bgSubtle,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: PiSpacing.lg,
+                      vertical: PiSpacing.md,
+                    ),
+                    child: Wrap(
+                      spacing: PiSpacing.x20,
+                      runSpacing: PiSpacing.sm,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: <Widget>[
+                        _buildHint(theme, '↑↓', l10n.commandNavigateHint),
+                        _buildHint(theme, '↵', l10n.commandSelectHint),
+                        _buildHint(theme, 'ESC', l10n.commandCloseHint),
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -393,103 +439,112 @@ class _PiCommandPaletteState extends State<PiCommandPalette> {
         ? c.textDisabled
         : (isActive ? c.highlight : c.text);
 
-    return MouseRegion(
-      cursor: item.disabled
-          ? SystemMouseCursors.forbidden
-          : SystemMouseCursors.click,
-      onEnter: (_) {
-        if (!item.disabled && _activeIndex != index) {
-          setState(() => _activeIndex = index);
-        }
-      },
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: item.disabled ? null : () => _execute(item),
-        onTapDown: item.disabled
-            ? null
-            : (_) => setState(() => _pressedIndex = index),
-        onTapUp: item.disabled
-            ? null
-            : (_) => setState(() => _pressedIndex = null),
-        onTapCancel: item.disabled
-            ? null
-            : () => setState(() => _pressedIndex = null),
-        child: AnimatedScale(
-          scale: isPressed && !theme.isPixel ? 0.99 : 1.0,
-          duration: theme.motion.fast,
-          curve: theme.motion.easeOut,
-          child: AnimatedContainer(
+    return Semantics(
+      button: true,
+      selected: isActive,
+      enabled: !item.disabled,
+      label: item.description != null && item.description!.isNotEmpty
+          ? '${item.label}. ${item.description}'
+          : item.label,
+      child: MouseRegion(
+        cursor: item.disabled
+            ? SystemMouseCursors.forbidden
+            : SystemMouseCursors.click,
+        onEnter: (_) {
+          if (!item.disabled && _activeIndex != index) {
+            setState(() => _activeIndex = index);
+          }
+        },
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: item.disabled ? null : () => _execute(item),
+          onTapDown: item.disabled
+              ? null
+              : (_) => setState(() => _pressedIndex = index),
+          onTapUp: item.disabled
+              ? null
+              : (_) => setState(() => _pressedIndex = null),
+          onTapCancel: item.disabled
+              ? null
+              : () => setState(() => _pressedIndex = null),
+          child: AnimatedScale(
+            scale: isPressed && !theme.isPixel ? 0.99 : 1.0,
             duration: theme.motion.fast,
             curve: theme.motion.easeOut,
-            margin: const EdgeInsets.only(bottom: 4),
-            padding: const EdgeInsets.symmetric(
-              horizontal: 14,
-              vertical: 11,
-            ),
-            decoration: BoxDecoration(
-              color: bg,
-              borderRadius: BorderRadius.circular(theme.radii.md),
-              border: Border.all(
-                color: isActive
-                    ? (theme.isPixel
-                        ? c.borderStrong
-                        : c.primary.withValues(alpha: 0.25))
-                    : c.surface.withValues(alpha: 0),
-                width: theme.borders.thin,
+            child: AnimatedContainer(
+              duration: theme.motion.fast,
+              curve: theme.motion.easeOut,
+              margin: const EdgeInsets.only(bottom: 4),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+              decoration: BoxDecoration(
+                color: bg,
+                borderRadius: BorderRadius.circular(theme.radii.md),
+                border: Border.all(
+                  color: isActive
+                      ? (theme.isPixel
+                            ? c.borderStrong
+                            : c.primary.withValues(alpha: 0.45))
+                      : c.surface.withValues(alpha: 0),
+                  width: isActive && theme.isPixel
+                      ? theme.borders.focusRingWidth
+                      : theme.borders.thin,
+                ),
               ),
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: <Widget>[
-                if (item.icon != null) ...<Widget>[
-                  PiIcon(
-                    item.icon!,
-                    size: 16,
-                    color: item.disabled
-                        ? c.textDisabled
-                        : (isActive ? c.highlight : c.textMuted),
-                  ),
-                  const SizedBox(width: PiSpacing.md),
-                ],
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: <Widget>[
-                      Text(
-                        item.label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        textHeightBehavior: piNormalizedTextHeightBehavior,
-                        style: theme.typography.body.copyWith(
-                          fontSize: 13.5,
-                          fontWeight:
-                              isActive ? FontWeight.w600 : FontWeight.w500,
-                          color: fg,
-                        ),
-                      ),
-                      if (item.description != null &&
-                          item.description!.isNotEmpty) ...<Widget>[
-                        const SizedBox(height: 3),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: <Widget>[
+                  if (item.icon != null) ...<Widget>[
+                    PiIcon(
+                      item.icon!,
+                      size: 16,
+                      color: item.disabled
+                          ? c.textDisabled
+                          : (isActive ? c.highlight : c.textMuted),
+                    ),
+                    const SizedBox(width: PiSpacing.md),
+                  ],
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
                         Text(
-                          item.description!,
+                          item.label,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           textHeightBehavior: piNormalizedTextHeightBehavior,
-                          style: theme.typography.caption.copyWith(
-                            color:
-                                item.disabled ? c.textDisabled : c.textMuted,
+                          style: theme.typography.body.copyWith(
+                            fontSize: 13.5,
+                            fontWeight: isActive
+                                ? FontWeight.w600
+                                : FontWeight.w500,
+                            color: fg,
                           ),
                         ),
+                        if (item.description != null &&
+                            item.description!.isNotEmpty) ...<Widget>[
+                          const SizedBox(height: 3),
+                          Text(
+                            item.description!,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            textHeightBehavior: piNormalizedTextHeightBehavior,
+                            style: theme.typography.caption.copyWith(
+                              color: item.disabled
+                                  ? c.textDisabled
+                                  : c.textMuted,
+                            ),
+                          ),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
-                ),
-                if (item.shortcut != null) ...<Widget>[
-                  const SizedBox(width: PiSpacing.md),
-                  _buildKeyCap(theme, item.shortcut!),
+                  if (item.shortcut != null) ...<Widget>[
+                    const SizedBox(width: PiSpacing.md),
+                    _buildKeyCap(theme, item.shortcut!),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
         ),
@@ -503,10 +558,7 @@ class _PiCommandPaletteState extends State<PiCommandPalette> {
       decoration: BoxDecoration(
         color: c.surface,
         borderRadius: BorderRadius.circular(theme.radii.xs),
-        border: Border.all(
-          color: c.borderStrong,
-          width: theme.borders.thin,
-        ),
+        border: Border.all(color: c.borderStrong, width: theme.borders.thin),
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
@@ -546,8 +598,8 @@ Future<PiCommandItem?> showPiCommandPalette({
   required List<PiCommandItem> items,
   ValueChanged<PiCommandItem>? onSelect,
   ValueChanged<String>? onSearchChanged,
-  String placeholder = PiCommandConstants.defaultPlaceholder,
-  String emptyText = PiCommandConstants.defaultEmptyText,
+  String? placeholder,
+  String? emptyText,
   String initialQuery = '',
   bool closeOnSelect = true,
 }) {
@@ -562,70 +614,72 @@ Future<PiCommandItem?> showPiCommandPalette({
       barrierLabel: 'Close command palette',
       transitionDuration: motion.normal,
       reverseTransitionDuration: motion.fast,
-      pageBuilder: (
-        BuildContext routeContext,
-        Animation<double> animation,
-        Animation<double> secondaryAnimation,
-      ) {
-        return PiThemeScope(
-          theme: theme,
-          child: DefaultTextStyle(
-            style: theme.typography.body.copyWith(color: theme.colors.text),
-            textHeightBehavior: piNormalizedTextHeightBehavior,
-            child: SafeArea(
-              child: Align(
-                alignment: const Alignment(0, -0.55),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 24,
-                  ),
-                  child: PiCommandPalette(
-                    items: items,
-                    placeholder: placeholder,
-                    emptyText: emptyText,
-                    initialQuery: initialQuery,
-                    onSearchChanged: onSearchChanged,
-                    onDismiss: () => Navigator.of(routeContext).maybePop(),
-                    onSelect: (PiCommandItem item) {
-                      onSelect?.call(item);
-                      if (closeOnSelect) {
-                        Navigator.of(routeContext).pop(item);
-                      }
-                    },
+      pageBuilder:
+          (
+            BuildContext routeContext,
+            Animation<double> animation,
+            Animation<double> secondaryAnimation,
+          ) {
+            return PiThemeScope(
+              theme: theme,
+              child: DefaultTextStyle(
+                style: theme.typography.body.copyWith(color: theme.colors.text),
+                textHeightBehavior: piNormalizedTextHeightBehavior,
+                child: SafeArea(
+                  child: Align(
+                    alignment: const Alignment(0, -0.55),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 24,
+                      ),
+                      child: PiCommandPalette(
+                        items: items,
+                        placeholder: placeholder,
+                        emptyText: emptyText,
+                        initialQuery: initialQuery,
+                        onSearchChanged: onSearchChanged,
+                        onDismiss: () => Navigator.of(routeContext).maybePop(),
+                        onSelect: (PiCommandItem item) {
+                          onSelect?.call(item);
+                          if (closeOnSelect) {
+                            Navigator.of(routeContext).pop(item);
+                          }
+                        },
+                      ),
+                    ),
                   ),
                 ),
               ),
-            ),
-          ),
-        );
-      },
-      transitionsBuilder: (
-        BuildContext ctx,
-        Animation<double> animation,
-        Animation<double> secondaryAnimation,
-        Widget child,
-      ) {
-        final Animation<double> curved = animation.drive(
-          CurveTween(curve: motion.easeOut),
-        );
-        return FadeTransition(
-          opacity: curved,
-          child: SlideTransition(
-            position: Tween<Offset>(
-              begin: const Offset(0, -0.04),
-              end: Offset.zero,
-            ).animate(curved),
-            child: ScaleTransition(
-              scale: Tween<double>(
-                begin: motion.overlayEnterScale,
-                end: 1.0,
-              ).animate(curved),
-              child: child,
-            ),
-          ),
-        );
-      },
+            );
+          },
+      transitionsBuilder:
+          (
+            BuildContext ctx,
+            Animation<double> animation,
+            Animation<double> secondaryAnimation,
+            Widget child,
+          ) {
+            final Animation<double> curved = animation.drive(
+              CurveTween(curve: motion.easeOut),
+            );
+            return FadeTransition(
+              opacity: curved,
+              child: SlideTransition(
+                position: Tween<Offset>(
+                  begin: const Offset(0, -0.04),
+                  end: Offset.zero,
+                ).animate(curved),
+                child: ScaleTransition(
+                  scale: Tween<double>(
+                    begin: motion.overlayEnterScale,
+                    end: 1.0,
+                  ).animate(curved),
+                  child: child,
+                ),
+              ),
+            );
+          },
     ),
   );
 }
@@ -633,6 +687,7 @@ Future<PiCommandItem?> showPiCommandPalette({
 /// Global keyboard shortcut listener (`Cmd+K` / `Ctrl+K`) that invokes
 /// [onTrigger] when pressed.
 class PiCommandShortcut extends StatefulWidget {
+  /// Creates a [PiCommandShortcut].
   const PiCommandShortcut({
     super.key,
     required this.onTrigger,
@@ -640,8 +695,13 @@ class PiCommandShortcut extends StatefulWidget {
     this.enabled = true,
   });
 
+  /// Callback invoked when trigger occurs.
   final VoidCallback onTrigger;
+
+  /// Primary child widget rendered inside this widget.
   final Widget child;
+
+  /// Whether enabled is enabled.
   final bool enabled;
 
   @override
@@ -665,7 +725,8 @@ class _PiCommandShortcutState extends State<PiCommandShortcut> {
     if (!widget.enabled || event is! KeyDownEvent) {
       return false;
     }
-    final bool hasModifier = HardwareKeyboard.instance.isMetaPressed ||
+    final bool hasModifier =
+        HardwareKeyboard.instance.isMetaPressed ||
         HardwareKeyboard.instance.isControlPressed;
     if (hasModifier && event.logicalKey == LogicalKeyboardKey.keyK) {
       widget.onTrigger();

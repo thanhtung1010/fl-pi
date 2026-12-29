@@ -5,10 +5,7 @@ import 'pi_demo_box.dart';
 import 'pi_docs_constants.dart';
 
 class PiCommandPage extends StatefulWidget {
-  const PiCommandPage({
-    super.key,
-    required this.onOpenGlobalCommand,
-  });
+  const PiCommandPage({super.key, required this.onOpenGlobalCommand});
 
   final VoidCallback onOpenGlobalCommand;
 
@@ -215,22 +212,19 @@ class _PiTourPageState extends State<PiTourPage> {
       steps: <PiTourStep>[
         PiTourStep(
           title: 'Start Interactive Tour',
-          description:
-              'PiTour highlights any target widget via GlobalKey cutout mask with smooth RectTween transitions.',
+          description: 'PiTour highlights any target widget via GlobalKey cutout mask with smooth RectTween transitions.',
           targetKey: _startKey,
           placement: PiOverlayPlacement.bottomStart,
         ),
         PiTourStep(
           title: 'Clickable Step Dots & Status',
-          description:
-              'Click any progress dot, use Left/Right arrows, or press Escape to exit.',
+          description: 'Click any progress dot, use Left/Right arrows, or press Escape to exit.',
           targetKey: _statusKey,
           placement: PiOverlayPlacement.bottom,
         ),
         const PiTourStep(
           title: 'Centered Modal Step',
-          description:
-              'When targetKey is omitted, PiTour centers gracefully inside the viewport.',
+          description: 'When targetKey is omitted, PiTour centers gracefully inside the viewport.',
         ),
       ],
       child: Column(

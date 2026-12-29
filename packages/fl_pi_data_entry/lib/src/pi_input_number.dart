@@ -8,14 +8,20 @@ import 'pi_input.dart';
 
 /// Stepper button layout for [PiInputNumber].
 enum PiInputNumberControls {
+  /// The stacked option for [PiInputNumberControls].
   stacked,
+
+  /// The split option for [PiInputNumberControls].
   split,
+
+  /// The none option for [PiInputNumberControls].
   none,
 }
 
 /// Numeric input with step up/down controls, keyboard arrow stepping, and
 /// min/max/step clamping.
 class PiInputNumber extends StatefulWidget {
+  /// Creates a [PiInputNumber].
   const PiInputNumber({
     super.key,
     required this.value,
@@ -34,19 +40,46 @@ class PiInputNumber extends StatefulWidget {
     this.disabled = false,
   });
 
+  /// Current value represented by this control or item.
   final double value;
+
+  /// Callback invoked whenever the value changes.
   final ValueChanged<double> onChanged;
+
+  /// Minimum allowed numeric value.
   final double? min;
+
+  /// Maximum allowed numeric value or visible item count.
   final double? max;
+
+  /// Increment step size.
   final double step;
+
+  /// The precision configuration value.
   final int precision;
+
+  /// Visual control size variant.
   final PiInputSize size;
+
+  /// The controls configuration value.
   final PiInputNumberControls controls;
+
+  /// The prefix configuration value.
   final String? prefix;
+
+  /// The suffix configuration value.
   final String? suffix;
+
+  /// Display text label.
   final String? label;
+
+  /// Optional helper text shown below the control.
   final String? hintText;
+
+  /// Optional validation error message shown below the control.
   final String? errorText;
+
+  /// Whether disabled is enabled.
   final bool disabled;
 
   @override
@@ -82,8 +115,9 @@ class _PiInputNumberState extends State<PiInputNumber> {
     super.dispose();
   }
 
-  String _format(double v) =>
-      widget.precision > 0 ? v.toStringAsFixed(widget.precision) : v.round().toString();
+  String _format(double v) => widget.precision > 0
+      ? v.toStringAsFixed(widget.precision)
+      : v.round().toString();
 
   double _clampAndRound(double v) {
     double clamped = v;
@@ -162,8 +196,10 @@ class _PiInputNumberState extends State<PiInputNumber> {
     final Color borderColor = widget.disabled
         ? c.border
         : (hasError
-            ? c.error
-            : (_focused ? c.primary : (_hovered ? c.borderHover : c.borderStrong)));
+              ? c.error
+              : (_focused
+                    ? c.primary
+                    : (_hovered ? c.borderHover : c.borderStrong)));
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -244,7 +280,8 @@ class _PiInputNumberState extends State<PiInputNumber> {
                         child: EditableText(
                           controller: _controller,
                           focusNode: _focusNode,
-                          textAlign: widget.controls == PiInputNumberControls.split
+                          textAlign:
+                              widget.controls == PiInputNumberControls.split
                               ? TextAlign.center
                               : TextAlign.start,
                           style: theme.typography.code.copyWith(
@@ -332,7 +369,8 @@ class _PiInputNumberState extends State<PiInputNumber> {
           ),
         ),
         if (hasError ||
-            (widget.hintText != null && widget.hintText!.isNotEmpty)) ...<Widget>[
+            (widget.hintText != null &&
+                widget.hintText!.isNotEmpty)) ...<Widget>[
           SizedBox(height: theme.spacing(1)),
           Text(
             hasError ? widget.errorText! : widget.hintText!,
@@ -390,10 +428,7 @@ class _PiInputNumberState extends State<PiInputNumber> {
           width: height,
           height: height,
           alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: c.bgSubtle,
-            border: borderSide,
-          ),
+          decoration: BoxDecoration(color: c.bgSubtle, border: borderSide),
           child: PiIcon(
             icon,
             size: 14,

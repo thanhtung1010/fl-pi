@@ -51,8 +51,7 @@ class PiAlertPage extends StatelessWidget {
               PiAlert(
                 type: PiAlertType.warning,
                 title: 'Density Changed',
-                description:
-                    'Control heights scale cleanly across 32px (Compact), 40px (Default), and 48px (Comfortable).',
+                description: 'Control heights scale cleanly across 32px (Compact), 40px (Default), and 48px (Comfortable).',
                 closable: true,
               ),
               PiAlert(
@@ -116,18 +115,14 @@ PiNotification.show(
               PiButton(
                 label: 'Info Toast',
                 variant: PiButtonVariant.outline,
-                onPressed: () => PiToast.info(
-                  context,
-                  'Token snapshot copied to clipboard',
-                ),
+                onPressed: () =>
+                    PiToast.info(context, 'Token snapshot copied to clipboard'),
               ),
               PiButton(
                 label: 'Success Toast',
                 variant: PiButtonVariant.secondary,
-                onPressed: () => PiToast.success(
-                  context,
-                  'Build succeeded with 0 warnings',
-                ),
+                onPressed: () =>
+                    PiToast.success(context, 'Build succeeded with 0 warnings'),
               ),
               PiButton(
                 label: 'Warning Toast',
@@ -140,10 +135,8 @@ PiNotification.show(
               PiButton(
                 label: 'Danger Toast',
                 variant: PiButtonVariant.danger,
-                onPressed: () => PiToast.danger(
-                  context,
-                  'Failed to connect to mock server',
-                ),
+                onPressed: () =>
+                    PiToast.danger(context, 'Failed to connect to mock server'),
               ),
               PiButton(
                 label: 'Loading Toast',
@@ -160,8 +153,7 @@ PiNotification.show(
                 onPressed: () => PiNotification.show(
                   context,
                   title: 'Deployment Ready',
-                  description:
-                      'fl_pi_docs bundle compiled cleanly. Stack limit enforces max 4 visible items.',
+                  description: 'fl_pi_docs bundle compiled cleanly. Stack limit enforces max 4 visible items.',
                   type: PiToastType.info,
                   actionLabel: 'Inspect',
                   onAction: () =>
@@ -199,8 +191,9 @@ class _PiDialogPageState extends State<PiDialogPage> {
             onConfirm: () {
               Navigator.of(dialogContext).pop(true);
               setState(
-                () => _status =
-                    danger ? 'Confirmed danger modal' : 'Published v0.1.0',
+                () => _status = danger
+                    ? 'Confirmed danger modal'
+                    : 'Published v0.1.0',
               );
               PiToast.success(
                 context,
@@ -290,7 +283,8 @@ class PiDrawerPage extends StatelessWidget {
           return PiDrawer(
             title: 'Drawer (${placement.name.toUpperCase()})',
             placement: placement,
-            extent: placement == PiDrawerPlacement.top ||
+            extent:
+                placement == PiDrawerPlacement.top ||
                     placement == PiDrawerPlacement.bottom
                 ? 260
                 : 360,
@@ -501,8 +495,7 @@ class _PiPopconfirmPageState extends State<PiPopconfirmPage> {
             children: <Widget>[
               PiPopconfirm(
                 title: 'Reset all counters?',
-                description:
-                    'This confirmation anchors cleanly to the button.',
+                description: 'This confirmation anchors cleanly to the button.',
                 danger: true,
                 onConfirm: () {
                   setState(() => _result = 'Confirmed destructive action');
@@ -609,8 +602,7 @@ class _PiSkeletonPageState extends State<PiSkeletonPage> {
                 child: const PiAlert(
                   type: PiAlertType.success,
                   title: 'Content Loaded',
-                  description:
-                      'Toggle "Skeleton" back on to preview the RepaintBoundary-isolated shimmer placeholder.',
+                  description: 'Toggle "Skeleton" back on to preview the RepaintBoundary-isolated shimmer placeholder.',
                 ),
               ),
               const SizedBox(height: PiSpacing.lg),
@@ -672,10 +664,8 @@ class _PiAddressPickerPageState extends State<PiAddressPickerPage> {
                   label: d.name,
                   children: d.wards
                       .map(
-                        (PiVnOldWard w) => PiCascaderOption(
-                          value: w.code,
-                          label: w.name,
-                        ),
+                        (PiVnOldWard w) =>
+                            PiCascaderOption(value: w.code, label: w.name),
                       )
                       .toList(growable: false),
                 ),
@@ -694,13 +684,14 @@ class _PiAddressPickerPageState extends State<PiAddressPickerPage> {
             oldWardCode: _cascaderPath[2],
           )
         : null;
-    final PiVnProvince? mappedProv =
-        mapping != null ? findPiVnProvince(mapping.newProvinceCode) : null;
+    final PiVnProvince? mappedProv = mapping != null
+        ? findPiVnProvince(mapping.newProvinceCode)
+        : null;
     final PiVnWard? mappedWard = mapping != null && mappedProv != null
         ? mappedProv.wards
-            .where((PiVnWard w) => w.code == mapping.newWardCode)
-            .cast<PiVnWard?>()
-            .firstOrNull
+              .where((PiVnWard w) => w.code == mapping.newWardCode)
+              .cast<PiVnWard?>()
+              .firstOrNull
         : null;
 
     return Column(
@@ -718,7 +709,8 @@ class _PiAddressPickerPageState extends State<PiAddressPickerPage> {
               PiRadioOption<PiGeoLocale>(value: PiGeoLocale.en, label: 'EN'),
             ],
           ),
-          code: '''PiAddressPicker(
+          code:
+              '''PiAddressPicker(
   value: _address,
   locale: PiGeoLocale.${_locale.name},
   onChanged: (PiAddressValue next) => setState(() => _address = next),
@@ -732,7 +724,8 @@ class _PiAddressPickerPageState extends State<PiAddressPickerPage> {
         const SizedBox(height: PiSpacing.xl),
         PiDemoBox(
           title: 'PiVnAddressConverter & PiCascader (Legacy 3-Tier → 2-Tier)',
-          code: '''PiVnAddressConverter(
+          code:
+              '''PiVnAddressConverter(
   locale: PiGeoLocale.${_locale.name},
   onConverted: (PiAddressValue converted) => setState(() => _address = converted),
 )''',
@@ -770,7 +763,8 @@ class _PiAddressPickerPageState extends State<PiAddressPickerPage> {
                   type: PiAlertType.info,
                   title:
                       'Mapped 2-Tier Unit: ${mappedWard.name}, ${mappedProv.name}',
-                  description: mapping?.note ??
+                  description:
+                      mapping?.note ??
                       'Retained administrative boundary (${mappedProv.code}/${mappedWard.code}).',
                 ),
               ],
@@ -813,7 +807,8 @@ class _PiGeoPickerPageState extends State<PiGeoPickerPage> {
               PiRadioOption<PiGeoLocale>(value: PiGeoLocale.en, label: 'EN'),
             ],
           ),
-          code: '''PiGeoPicker(
+          code:
+              '''PiGeoPicker(
   coordinate: _coordinate,
   locale: PiGeoLocale.${_locale.name},
   onCoordinateChanged: (PiGeoCoordinate next) => setState(() => _coordinate = next),

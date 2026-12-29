@@ -3,18 +3,26 @@ import 'package:flutter/widgets.dart';
 
 /// Size options for [PiCheckbox] and [PiCheckboxGroup].
 enum PiCheckboxSize {
+  /// The sm option for [PiCheckboxSize].
   sm(16, 12),
+
+  /// The md option for [PiCheckboxSize].
   md(20, 14);
 
+  /// Creates a [PiCheckboxSize].
   const PiCheckboxSize(this.boxSize, this.iconSize);
 
+  /// The box size configuration value.
   final double boxSize;
+
+  /// The icon size configuration value.
   final double iconSize;
 }
 
 /// Option descriptor for [PiCheckboxGroup].
 @immutable
 class PiCheckboxOption<T> {
+  /// Creates a [PiCheckboxOption].
   const PiCheckboxOption({
     required this.value,
     required this.label,
@@ -22,15 +30,23 @@ class PiCheckboxOption<T> {
     this.disabled = false,
   });
 
+  /// Current value represented by this control or item.
   final T value;
+
+  /// Display text label.
   final String label;
+
+  /// Supporting descriptive copy.
   final String? description;
+
+  /// Whether disabled is enabled.
   final bool disabled;
 }
 
 /// Checkbox primitive supporting checked, unchecked, and indeterminate states,
 /// keyboard activation, and high-contrast focus ring.
 class PiCheckbox extends StatefulWidget {
+  /// Creates a [PiCheckbox].
   const PiCheckbox({
     super.key,
     required this.checked,
@@ -43,13 +59,28 @@ class PiCheckbox extends StatefulWidget {
     this.hasError = false,
   });
 
+  /// Whether checked is enabled.
   final bool checked;
+
+  /// Callback invoked whenever the value changes.
   final ValueChanged<bool>? onChanged;
+
+  /// Whether indeterminate is enabled.
   final bool indeterminate;
+
+  /// Display text label.
   final String? label;
+
+  /// Supporting descriptive copy.
   final String? description;
+
+  /// Visual control size variant.
   final PiCheckboxSize size;
+
+  /// Whether disabled is enabled.
   final bool disabled;
+
+  /// Whether this entry has error.
   final bool hasError;
 
   @override
@@ -123,9 +154,13 @@ class _PiCheckboxState extends State<PiCheckbox> {
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: interactive ? _toggle : null,
-          onTapDown: interactive ? (_) => setState(() => _pressed = true) : null,
+          onTapDown: interactive
+              ? (_) => setState(() => _pressed = true)
+              : null,
           onTapUp: interactive ? (_) => setState(() => _pressed = false) : null,
-          onTapCancel: interactive ? () => setState(() => _pressed = false) : null,
+          onTapCancel: interactive
+              ? () => setState(() => _pressed = false)
+              : null,
           child: Row(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: widget.description != null
@@ -133,7 +168,9 @@ class _PiCheckboxState extends State<PiCheckbox> {
                 : CrossAxisAlignment.center,
             children: <Widget>[
               Padding(
-                padding: EdgeInsets.only(top: widget.description != null ? 2 : 0),
+                padding: EdgeInsets.only(
+                  top: widget.description != null ? 2 : 0,
+                ),
                 child: AnimatedScale(
                   scale: _pressed && interactive && !theme.isPixel ? 0.92 : 1.0,
                   duration: theme.motion.fast,
@@ -179,7 +216,8 @@ class _PiCheckboxState extends State<PiCheckbox> {
                   ),
                 ),
               ),
-              if (widget.label != null || widget.description != null) ...<Widget>[
+              if (widget.label != null ||
+                  widget.description != null) ...<Widget>[
                 const SizedBox(width: PiSpacing.sm),
                 Flexible(
                   child: Column(
@@ -191,7 +229,9 @@ class _PiCheckboxState extends State<PiCheckbox> {
                           widget.label!,
                           textHeightBehavior: piNormalizedTextHeightBehavior,
                           style: theme.typography.body.copyWith(
-                            fontSize: widget.size == PiCheckboxSize.sm ? 13 : 14,
+                            fontSize: widget.size == PiCheckboxSize.sm
+                                ? 13
+                                : 14,
                             fontWeight: FontWeight.w500,
                             color: widget.disabled ? c.textDisabled : c.text,
                           ),
@@ -201,7 +241,9 @@ class _PiCheckboxState extends State<PiCheckbox> {
                           widget.description!,
                           textHeightBehavior: piNormalizedTextHeightBehavior,
                           style: theme.typography.caption.copyWith(
-                            color: widget.disabled ? c.textDisabled : c.textMuted,
+                            color: widget.disabled
+                                ? c.textDisabled
+                                : c.textMuted,
                           ),
                         ),
                     ],
@@ -218,6 +260,7 @@ class _PiCheckboxState extends State<PiCheckbox> {
 
 /// Group of [PiCheckbox] controls bound to a set/list of values.
 class PiCheckboxGroup<T> extends StatelessWidget {
+  /// Creates a [PiCheckboxGroup].
   const PiCheckboxGroup({
     super.key,
     required this.options,
@@ -228,11 +271,22 @@ class PiCheckboxGroup<T> extends StatelessWidget {
     this.disabled = false,
   });
 
+  /// Selectable option descriptors.
   final List<PiCheckboxOption<T>> options;
+
+  /// Current list of selected values.
   final List<T> values;
+
+  /// Callback invoked whenever the value changes.
   final ValueChanged<List<T>> onChanged;
+
+  /// Primary layout axis direction.
   final Axis direction;
+
+  /// Visual control size variant.
   final PiCheckboxSize size;
+
+  /// Whether disabled is enabled.
   final bool disabled;
 
   void _handleItemChange(T itemValue, bool nextChecked) {
@@ -270,10 +324,6 @@ class PiCheckboxGroup<T> extends StatelessWidget {
       );
     }
 
-    return Wrap(
-      spacing: 20,
-      runSpacing: 10,
-      children: items,
-    );
+    return Wrap(spacing: 20, runSpacing: 10, children: items);
   }
 }

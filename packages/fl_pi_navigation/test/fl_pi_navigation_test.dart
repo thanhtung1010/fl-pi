@@ -36,11 +36,7 @@ void main() {
                   label: 'Overview',
                   content: PiText('Overview Content'),
                 ),
-                PiTabItem(
-                  id: 'locked',
-                  label: 'Locked',
-                  disabled: true,
-                ),
+                PiTabItem(id: 'locked', label: 'Locked', disabled: true),
                 PiTabItem(
                   id: 'settings',
                   label: 'Settings',
@@ -64,135 +60,137 @@ void main() {
     expect(find.text('Settings Content'), findsOneWidget);
   });
 
-  testWidgets('PiBreadcrumb, PiMenu, PiPageHeader, PiFloatButton, PiAnchor render', (
-    WidgetTester tester,
-  ) async {
-    String selectedMenu = 'home';
-    String selectedAnchor = 'intro';
-    int floatClicks = 0;
+  testWidgets(
+    'PiBreadcrumb, PiMenu, PiPageHeader, PiFloatButton, PiAnchor render',
+    (WidgetTester tester) async {
+      String selectedMenu = 'home';
+      String selectedAnchor = 'intro';
+      int floatClicks = 0;
 
-    await tester.pumpWidget(
-      _wrap(
-        SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              PiBreadcrumb(
-                items: <PiBreadcrumbItem>[
-                  PiBreadcrumbItem(label: 'Home', onTap: () {}),
-                  PiBreadcrumbItem(label: 'Docs', onTap: () {}),
-                  const PiBreadcrumbItem(label: 'Navigation'),
-                ],
-              ),
-              PiPageHeader(
-                title: 'Navigation',
-                subTitle: 'Core navigation patterns',
-                showBack: true,
-                onBack: () {},
-              ),
-              PiMenu(
-                selectedId: selectedMenu,
-                onSelect: (String id) => selectedMenu = id,
-                items: const <PiMenuItem>[
-                  PiMenuItem(id: 'home', label: 'Home', icon: PiIcons.home),
-                  PiMenuItem(
-                    id: 'team',
-                    label: 'Team',
-                    icon: PiIcons.users,
-                    children: <PiMenuItem>[
-                      PiMenuItem(id: 'members', label: 'Members'),
-                    ],
-                  ),
-                ],
-              ),
-              PiFloatButton(
-                icon: PiIcons.plus,
-                badgeCount: 5,
-                onPressed: () => floatClicks++,
-              ),
-              PiAnchor(
-                activeId: selectedAnchor,
-                onSelect: (String id) => selectedAnchor = id,
-                items: const <PiAnchorItem>[
-                  PiAnchorItem(id: 'intro', title: 'Introduction'),
-                  PiAnchorItem(id: 'api', title: 'API'),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-
-    expect(find.text('Navigation'), findsNWidgets(2));
-    expect(find.text('5'), findsOneWidget);
-
-    await tester.tap(find.byType(PiFloatButton));
-    await tester.pump();
-    expect(floatClicks, 1);
-
-    await tester.tap(find.text('API'));
-    await tester.pump();
-    expect(selectedAnchor, 'api');
-  });
-
-  testWidgets('PiMenu supports inline groups and auto-expands active category', (
-    WidgetTester tester,
-  ) async {
-    String selected = 'overview';
-
-    await tester.pumpWidget(
-      _wrap(
-        StatefulBuilder(
-          builder: (BuildContext context, StateSetter setState) {
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+      await tester.pumpWidget(
+        _wrap(
+          SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                PiButton(
-                  label: 'Jump to Slider',
-                  onPressed: () => setState(() => selected = 'slider'),
+                PiBreadcrumb(
+                  items: <PiBreadcrumbItem>[
+                    PiBreadcrumbItem(label: 'Home', onTap: () {}),
+                    PiBreadcrumbItem(label: 'Docs', onTap: () {}),
+                    const PiBreadcrumbItem(label: 'Navigation'),
+                  ],
+                ),
+                PiPageHeader(
+                  title: 'Navigation',
+                  subTitle: 'Core navigation patterns',
+                  showBack: true,
+                  onBack: () {},
                 ),
                 PiMenu(
-                  inline: true,
-                  selectedId: selected,
-                  onSelect: (String id) => setState(() => selected = id),
+                  selectedId: selectedMenu,
+                  onSelect: (String id) => selectedMenu = id,
                   items: const <PiMenuItem>[
+                    PiMenuItem(id: 'home', label: 'Home', icon: PiIcons.home),
                     PiMenuItem(
-                      id: 'intro-group',
-                      label: 'Introduction',
-                      type: PiMenuItemType.group,
+                      id: 'team',
+                      label: 'Team',
+                      icon: PiIcons.users,
                       children: <PiMenuItem>[
-                        PiMenuItem(id: 'overview', label: 'Overview'),
-                      ],
-                    ),
-                    PiMenuItem(
-                      id: 'sep',
-                      label: '',
-                      type: PiMenuItemType.divider,
-                    ),
-                    PiMenuItem(
-                      id: 'data-entry',
-                      label: 'Data Entry',
-                      icon: PiIcons.edit,
-                      badge: '1',
-                      children: <PiMenuItem>[
-                        PiMenuItem(id: 'slider', label: 'Slider'),
+                        PiMenuItem(id: 'members', label: 'Members'),
                       ],
                     ),
                   ],
                 ),
+                PiFloatButton(
+                  icon: PiIcons.plus,
+                  badgeCount: 5,
+                  onPressed: () => floatClicks++,
+                ),
+                PiAnchor(
+                  activeId: selectedAnchor,
+                  onSelect: (String id) => selectedAnchor = id,
+                  items: const <PiAnchorItem>[
+                    PiAnchorItem(id: 'intro', title: 'Introduction'),
+                    PiAnchorItem(id: 'api', title: 'API'),
+                  ],
+                ),
               ],
-            );
-          },
+            ),
+          ),
         ),
-      ),
-    );
+      );
 
-    expect(find.text('Introduction'), findsOneWidget);
-    expect(find.text('Slider'), findsNothing);
+      expect(find.text('Navigation'), findsNWidgets(2));
+      expect(find.text('5'), findsOneWidget);
 
-    await tester.tap(find.text('Jump to Slider'));
-    await tester.pumpAndSettle();
-    expect(find.text('Slider'), findsOneWidget);
-  });
+      await tester.tap(find.byType(PiFloatButton));
+      await tester.pump();
+      expect(floatClicks, 1);
+
+      await tester.tap(find.text('API'));
+      await tester.pump();
+      expect(selectedAnchor, 'api');
+    },
+  );
+
+  testWidgets(
+    'PiMenu supports inline groups and auto-expands active category',
+    (WidgetTester tester) async {
+      String selected = 'overview';
+
+      await tester.pumpWidget(
+        _wrap(
+          StatefulBuilder(
+            builder: (BuildContext context, StateSetter setState) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  PiButton(
+                    label: 'Jump to Slider',
+                    onPressed: () => setState(() => selected = 'slider'),
+                  ),
+                  PiMenu(
+                    inline: true,
+                    selectedId: selected,
+                    onSelect: (String id) => setState(() => selected = id),
+                    items: const <PiMenuItem>[
+                      PiMenuItem(
+                        id: 'intro-group',
+                        label: 'Introduction',
+                        type: PiMenuItemType.group,
+                        children: <PiMenuItem>[
+                          PiMenuItem(id: 'overview', label: 'Overview'),
+                        ],
+                      ),
+                      PiMenuItem(
+                        id: 'sep',
+                        label: '',
+                        type: PiMenuItemType.divider,
+                      ),
+                      PiMenuItem(
+                        id: 'data-entry',
+                        label: 'Data Entry',
+                        icon: PiIcons.edit,
+                        badge: '1',
+                        children: <PiMenuItem>[
+                          PiMenuItem(id: 'slider', label: 'Slider'),
+                        ],
+                      ),
+                    ],
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+      );
+
+      expect(find.text('Introduction'), findsOneWidget);
+      expect(find.text('Slider'), findsNothing);
+
+      await tester.tap(find.text('Jump to Slider'));
+      await tester.pumpAndSettle();
+      expect(find.text('Slider'), findsOneWidget);
+    },
+  );
 }

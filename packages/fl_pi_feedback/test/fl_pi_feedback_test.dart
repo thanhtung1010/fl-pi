@@ -9,14 +9,14 @@ Widget _wrapApp(Widget child) {
     pageRouteBuilder: <T>(RouteSettings settings, WidgetBuilder builder) {
       return PageRouteBuilder<T>(
         settings: settings,
-        pageBuilder: (BuildContext ctx, Animation<double> a, Animation<double> b) =>
-            builder(ctx),
+        pageBuilder: (
+          BuildContext ctx,
+          Animation<double> a,
+          Animation<double> b,
+        ) => builder(ctx),
       );
     },
-    home: PiThemeScope(
-      theme: PiTheme.light(),
-      child: child,
-    ),
+    home: PiThemeScope(theme: PiTheme.light(), child: child),
   );
 }
 

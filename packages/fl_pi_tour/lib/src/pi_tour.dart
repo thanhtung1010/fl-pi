@@ -10,6 +10,7 @@ import 'pi_tour_constants.dart';
 /// over each target [GlobalKey] and an anchored step popover with step counter,
 /// Previous/Next/Finish actions, and `Escape` dismissal.
 class PiTour extends StatefulWidget {
+  /// Creates a [PiTour].
   const PiTour({
     super.key,
     required this.open,
@@ -26,17 +27,40 @@ class PiTour extends StatefulWidget {
     this.maskClosable = false,
   });
 
+  /// Whether open is enabled.
   final bool open;
+
+  /// Ordered list of tour step descriptors.
   final List<PiTourStep> steps;
+
+  /// Primary child widget rendered inside this widget.
   final Widget child;
+
+  /// Zero-based index of the active step.
   final int currentStep;
+
+  /// Callback invoked when navigating to another step index.
   final ValueChanged<int>? onStepChanged;
+
+  /// Callback invoked when dismissed or closed.
   final VoidCallback? onClose;
+
+  /// Callback invoked when the final step is completed.
   final VoidCallback? onFinish;
+
+  /// Extra padding around the highlighted target bounds.
   final double spotlightPadding;
+
+  /// Whether mask is enabled.
   final bool mask;
+
+  /// Whether closable is enabled.
   final bool closable;
+
+  /// Whether keyboard is enabled.
   final bool keyboard;
+
+  /// Whether mask closable is enabled.
   final bool maskClosable;
 
   @override
@@ -244,6 +268,7 @@ class _PiTourState extends State<PiTour> with SingleTickerProviderStateMixin {
     }
     final PiTheme theme = context.piTheme;
     final PiColorPalette c = theme.colors;
+    final PiLocalizations l10n = PiLocalizations.of(context);
     final Size viewport = MediaQuery.sizeOf(overlayContext);
     final int idx = _clampedStep;
     final PiTourStep step = widget.steps[idx];
@@ -317,7 +342,8 @@ class _PiTourState extends State<PiTour> with SingleTickerProviderStateMixin {
               final double t = motion.easeOut.transform(
                 _overlayController.value,
               );
-              final double cardScale = motion.overlayEnterScale +
+              final double cardScale =
+                  motion.overlayEnterScale +
                   (1.0 - motion.overlayEnterScale) * t;
 
               return Opacity(
@@ -336,8 +362,9 @@ class _PiTourState extends State<PiTour> with SingleTickerProviderStateMixin {
                                       scrimColor: c.scrim,
                                       ringColor: c.primary,
                                       spotlightRect: null,
-                                      radius:
-                                          theme.isPixel ? 0 : theme.radii.md,
+                                      radius: theme.isPixel
+                                          ? 0
+                                          : theme.radii.md,
                                       isPixel: theme.isPixel,
                                     ),
                                   )
@@ -345,23 +372,24 @@ class _PiTourState extends State<PiTour> with SingleTickerProviderStateMixin {
                                     tween: RectTween(end: spotlight),
                                     duration: motion.normal,
                                     curve: motion.easeOut,
-                                    builder: (
-                                      BuildContext ctx,
-                                      Rect? animatedRect,
-                                      Widget? _,
-                                    ) {
-                                      return CustomPaint(
-                                        painter: _PiTourSpotlightPainter(
-                                          scrimColor: c.scrim,
-                                          ringColor: c.primary,
-                                          spotlightRect: animatedRect,
-                                          radius: theme.isPixel
-                                              ? 0
-                                              : theme.radii.md,
-                                          isPixel: theme.isPixel,
-                                        ),
-                                      );
-                                    },
+                                    builder:
+                                        (
+                                          BuildContext ctx,
+                                          Rect? animatedRect,
+                                          Widget? _,
+                                        ) {
+                                          return CustomPaint(
+                                            painter: _PiTourSpotlightPainter(
+                                              scrimColor: c.scrim,
+                                              ringColor: c.primary,
+                                              spotlightRect: animatedRect,
+                                              radius: theme.isPixel
+                                                  ? 0
+                                                  : theme.radii.md,
+                                              isPixel: theme.isPixel,
+                                            ),
+                                          );
+                                        },
                                   ),
                           ),
                         ),
@@ -374,157 +402,150 @@ class _PiTourState extends State<PiTour> with SingleTickerProviderStateMixin {
                       width: cardWidth,
                       child: Transform.scale(
                         scale: cardScale,
-                        child: KeyedSubtree(
-                          key: _cardKey,
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              color: c.surface,
-                              borderRadius:
-                                  BorderRadius.circular(theme.radii.xl),
-                              border: Border.all(
-                                color:
-                                    theme.isPixel ? c.borderStrong : c.border,
-                                width: theme.borders.thin,
-                              ),
-                              boxShadow: theme.shadows.lg,
-                            ),
-                            child: Padding(
-                              padding: const EdgeInsets.all(PiSpacing.lg),
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: <Widget>[
-                                  Row(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.center,
-                                    children: <Widget>[
-                                      PiBadge(
-                                        label:
-                                            'Step ${idx + 1} / ${widget.steps.length}',
-                                        variant: PiBadgeVariant.primary,
-                                      ),
-                                      const Spacer(),
-                                      if (widget.closable)
-                                        Semantics(
-                                          button: true,
-                                          label: 'Close tour',
-                                          child: MouseRegion(
-                                            cursor: SystemMouseCursors.click,
-                                            child: GestureDetector(
-                                              onTap: widget.onClose,
-                                              child: PiIcon(
-                                                PiIcons.close,
-                                                size: 15,
-                                                color: c.textMuted,
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                    ],
+                        child: Semantics(
+                          scopesRoute: true,
+                          explicitChildNodes: true,
+                          label: '${step.title}. ${step.description}',
+                          child: FocusScope(
+                            autofocus: true,
+                            child: KeyedSubtree(
+                              key: _cardKey,
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  color: c.surface,
+                                  borderRadius: BorderRadius.circular(
+                                    theme.radii.xl,
                                   ),
-                                  const SizedBox(height: PiSpacing.md),
-                                  AnimatedSwitcher(
-                                    duration: motion.fast,
-                                    switchInCurve: motion.easeOut,
-                                    child: Column(
-                                      key: ValueKey<int>(idx),
-                                      mainAxisSize: MainAxisSize.min,
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.stretch,
-                                      children: <Widget>[
-                                        Text(
-                                          step.title,
-                                          textHeightBehavior:
-                                              piNormalizedTextHeightBehavior,
-                                          style: theme.typography.body.copyWith(
-                                            fontSize: 15.5,
-                                            fontWeight: FontWeight.w700,
-                                            color: c.text,
-                                          ),
-                                        ),
-                                        const SizedBox(height: PiSpacing.xs),
-                                        Text(
-                                          step.description,
-                                          textHeightBehavior:
-                                              piNormalizedTextHeightBehavior,
-                                          style: theme.typography.body.copyWith(
-                                            fontSize: 13.5,
-                                            color: c.textSecondary,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
+                                  border: Border.all(
+                                    color: theme.isPixel
+                                        ? c.borderStrong
+                                        : c.border,
+                                    width: theme.borders.thin,
                                   ),
-                                  const SizedBox(height: PiSpacing.lg),
-                                  Row(
+                                  boxShadow: theme.shadows.lg,
+                                ),
+                                child: Padding(
+                                  padding: const EdgeInsets.all(PiSpacing.lg),
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
                                     crossAxisAlignment:
-                                        CrossAxisAlignment.center,
+                                        CrossAxisAlignment.stretch,
                                     children: <Widget>[
                                       Row(
-                                        mainAxisSize: MainAxisSize.min,
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.center,
                                         children: <Widget>[
-                                          for (int i = 0;
-                                              i < widget.steps.length;
-                                              i++) ...<Widget>[
-                                            MouseRegion(
-                                              cursor: SystemMouseCursors.click,
-                                              child: GestureDetector(
-                                                onTap: () => widget
-                                                    .onStepChanged
-                                                    ?.call(i),
-                                                child: AnimatedContainer(
-                                                  duration: motion.fast,
-                                                  curve: motion.easeOut,
-                                                  width: i == idx ? 18 : 6,
-                                                  height: 6,
-                                                  decoration: BoxDecoration(
-                                                    color: i == idx
-                                                        ? c.primary
-                                                        : (i < idx
-                                                            ? c.sweetPressed
-                                                            : (theme.isPixel
-                                                                ? c.textDisabled
-                                                                : c.borderStrong)),
-                                                    borderRadius:
-                                                        BorderRadius.circular(
-                                                      theme.isPixel
-                                                          ? 0
-                                                          : theme.radii.full,
-                                                    ),
-                                                  ),
-                                                ),
-                                              ),
+                                          PiBadge(
+                                            label: l10n.tourStepCounter(
+                                              idx + 1,
+                                              widget.steps.length,
                                             ),
-                                            if (i < widget.steps.length - 1)
-                                              const SizedBox(width: 4),
-                                          ],
+                                            variant: PiBadgeVariant.primary,
+                                          ),
+                                          const Spacer(),
+                                          if (widget.closable)
+                                            PiButton(
+                                              size: PiButtonSize.sm,
+                                              variant: PiButtonVariant.ghost,
+                                              leadingIcon: const PiIcon(
+                                                PiIcons.close,
+                                                size: 14,
+                                              ),
+                                              semanticLabel: l10n.tourClose,
+                                              onPressed: widget.onClose,
+                                            ),
                                         ],
                                       ),
-                                      const Spacer(),
-                                      if (idx > 0) ...<Widget>[
-                                        PiButton(
-                                          label: step.prevText ??
-                                              PiTourConstants.defaultPrevText,
-                                          size: PiButtonSize.sm,
-                                          variant: PiButtonVariant.outline,
-                                          onPressed: _prev,
+                                      const SizedBox(height: PiSpacing.md),
+                                      AnimatedSwitcher(
+                                        duration: motion.fast,
+                                        switchInCurve: motion.easeOut,
+                                        child: Column(
+                                          key: ValueKey<int>(idx),
+                                          mainAxisSize: MainAxisSize.min,
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.stretch,
+                                          children: <Widget>[
+                                            Text(
+                                              step.title,
+                                              textHeightBehavior:
+                                                  piNormalizedTextHeightBehavior,
+                                              style: theme.typography.body
+                                                  .copyWith(
+                                                    fontSize: 15.5,
+                                                    fontWeight: FontWeight.w700,
+                                                    color: c.text,
+                                                  ),
+                                            ),
+                                            const SizedBox(
+                                              height: PiSpacing.xs,
+                                            ),
+                                            Text(
+                                              step.description,
+                                              textHeightBehavior:
+                                                  piNormalizedTextHeightBehavior,
+                                              style: theme.typography.body
+                                                  .copyWith(
+                                                    fontSize: 13.5,
+                                                    color: c.textSecondary,
+                                                  ),
+                                            ),
+                                          ],
                                         ),
-                                        const SizedBox(width: PiSpacing.sm),
-                                      ],
-                                      PiButton(
-                                        label: isLast
-                                            ? (step.nextText ??
-                                                PiTourConstants
-                                                    .defaultFinishText)
-                                            : (step.nextText ??
-                                                PiTourConstants
-                                                    .defaultNextText),
-                                        size: PiButtonSize.sm,
-                                        onPressed: _next,
+                                      ),
+                                      const SizedBox(height: PiSpacing.lg),
+                                      Row(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.center,
+                                        children: <Widget>[
+                                          Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: <Widget>[
+                                              for (
+                                                int i = 0;
+                                                i < widget.steps.length;
+                                                i++
+                                              ) ...<Widget>[
+                                                _PiTourProgressDot(
+                                                  active: i == idx,
+                                                  completed: i < idx,
+                                                  semanticLabel: l10n
+                                                      .tourGoToStep(i + 1),
+                                                  onTap: () => widget
+                                                      .onStepChanged
+                                                      ?.call(i),
+                                                ),
+                                                if (i < widget.steps.length - 1)
+                                                  const SizedBox(width: 4),
+                                              ],
+                                            ],
+                                          ),
+                                          const Spacer(),
+                                          if (idx > 0) ...<Widget>[
+                                            PiButton(
+                                              label:
+                                                  step.prevText ??
+                                                  l10n.tourPrevious,
+                                              size: PiButtonSize.sm,
+                                              variant: PiButtonVariant.outline,
+                                              onPressed: _prev,
+                                            ),
+                                            const SizedBox(width: PiSpacing.sm),
+                                          ],
+                                          PiButton(
+                                            label: isLast
+                                                ? (step.nextText ??
+                                                      l10n.tourFinish)
+                                                : (step.nextText ??
+                                                      l10n.tourNext),
+                                            size: PiButtonSize.sm,
+                                            onPressed: _next,
+                                          ),
+                                        ],
                                       ),
                                     ],
                                   ),
-                                ],
+                                ),
                               ),
                             ),
                           ),
@@ -543,6 +564,89 @@ class _PiTourState extends State<PiTour> with SingleTickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) => widget.child;
+}
+
+class _PiTourProgressDot extends StatefulWidget {
+  const _PiTourProgressDot({
+    required this.active,
+    required this.completed,
+    required this.semanticLabel,
+    required this.onTap,
+  });
+
+  final bool active;
+  final bool completed;
+  final String semanticLabel;
+  final VoidCallback onTap;
+
+  @override
+  State<_PiTourProgressDot> createState() => _PiTourProgressDotState();
+}
+
+class _PiTourProgressDotState extends State<_PiTourProgressDot> {
+  bool _focused = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final PiTheme theme = context.piTheme;
+    final PiColorPalette c = theme.colors;
+    return Semantics(
+      button: true,
+      selected: widget.active,
+      label: widget.semanticLabel,
+      child: FocusableActionDetector(
+        mouseCursor: SystemMouseCursors.click,
+        onShowFocusHighlight: (bool focused) {
+          if (_focused != focused) {
+            setState(() => _focused = focused);
+          }
+        },
+        actions: <Type, Action<Intent>>{
+          ActivateIntent: CallbackAction<ActivateIntent>(
+            onInvoke: (_) {
+              widget.onTap();
+              return null;
+            },
+          ),
+          ButtonActivateIntent: CallbackAction<ButtonActivateIntent>(
+            onInvoke: (_) {
+              widget.onTap();
+              return null;
+            },
+          ),
+        },
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: widget.onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: AnimatedContainer(
+              duration: theme.motion.fast,
+              curve: theme.motion.easeOut,
+              width: widget.active ? 18 : 6,
+              height: 6,
+              decoration: BoxDecoration(
+                color: widget.active
+                    ? c.primary
+                    : (widget.completed
+                          ? c.sweetPressed
+                          : (theme.isPixel ? c.textDisabled : c.borderStrong)),
+                borderRadius: BorderRadius.circular(
+                  theme.isPixel ? 0 : theme.radii.full,
+                ),
+                border: _focused
+                    ? Border.all(
+                        color: c.primary,
+                        width: theme.borders.focusRingWidth,
+                      )
+                    : null,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _PiTourSpotlightPainter extends CustomPainter {

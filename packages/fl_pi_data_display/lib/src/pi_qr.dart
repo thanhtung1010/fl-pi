@@ -12,6 +12,7 @@ import 'pi_qr_utils.dart';
 /// [PiPreset.pixel], supports L/M/Q/H error correction, quiet zone, center
 /// logo/badge slot (auto-upgrading ECC to High), and status overlays.
 class PiQr extends StatefulWidget {
+  /// Creates a [PiQr].
   const PiQr({
     super.key,
     required this.value,
@@ -31,20 +32,49 @@ class PiQr extends StatefulWidget {
     this.semanticLabel = 'QR code',
   });
 
+  /// Current value represented by this control or item.
   final String value;
+
+  /// Visual control size variant.
   final double size;
+
+  /// The error correction configuration value.
   final PiQrErrorCorrection errorCorrection;
+
+  /// The quiet zone configuration value.
   final int quietZone;
+
+  /// The foreground color configuration value.
   final Color? foregroundColor;
+
+  /// Optional background color override.
   final Color? backgroundColor;
+
+  /// The center badge configuration value.
   final Widget? centerBadge;
+
+  /// Whether bordered is enabled.
   final bool bordered;
+
+  /// Current semantic status state.
   final PiQrStatus status;
+
+  /// Callback invoked when refresh occurs.
   final VoidCallback? onRefresh;
+
+  /// The expired text configuration value.
   final String expiredText;
+
+  /// The refresh text configuration value.
   final String refreshText;
+
+  /// The scanned text configuration value.
   final String scannedText;
+
+  /// The loading text configuration value.
   final String loadingText;
+
+  /// Accessibility label announced by screen readers.
   final String semanticLabel;
 
   @override
@@ -83,13 +113,14 @@ class _PiQrState extends State<PiQr> {
   Widget build(BuildContext context) {
     final PiTheme theme = context.piTheme;
     final PiColorPalette c = theme.colors;
-    final double safeSize =
-        math.max(PiQrConstants.minSize.toDouble(), widget.size);
+    final double safeSize = math.max(
+      PiQrConstants.minSize.toDouble(),
+      widget.size,
+    );
     final Color fg = widget.foregroundColor ?? c.text;
     final Color bg = widget.backgroundColor ?? c.surface;
 
-    final double badgeBoxSize =
-        (safeSize * 0.24).clamp(28.0, safeSize * 0.32);
+    final double badgeBoxSize = (safeSize * 0.24).clamp(28.0, safeSize * 0.32);
 
     final Widget qrCanvas = RepaintBoundary(
       child: SizedBox(
@@ -134,9 +165,7 @@ class _PiQrState extends State<PiQr> {
                     color: c.surface.withValues(alpha: 0.88),
                     borderRadius: BorderRadius.circular(theme.radii.sm),
                   ),
-                  child: Center(
-                    child: _buildStatusOverlay(theme),
-                  ),
+                  child: Center(child: _buildStatusOverlay(theme)),
                 ),
               ),
           ],
@@ -170,57 +199,59 @@ class _PiQrState extends State<PiQr> {
   Widget _buildStatusOverlay(PiTheme theme) {
     final PiColorPalette c = theme.colors;
     return switch (widget.status) {
-      PiQrStatus.loading =>
-        PiSpinner(size: PiSpinnerSize.md, tip: widget.loadingText),
+      PiQrStatus.loading => PiSpinner(
+        size: PiSpinnerSize.md,
+        tip: widget.loadingText,
+      ),
       PiQrStatus.scanned => Column(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            Container(
-              width: 36,
-              height: 36,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: c.successBg,
-                borderRadius: BorderRadius.circular(
-                  theme.isPixel ? 0 : theme.radii.full,
-                ),
-                border: Border.all(
-                  color: c.successBorder,
-                  width: theme.borders.thin,
-                ),
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Container(
+            width: 36,
+            height: 36,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: c.successBg,
+              borderRadius: BorderRadius.circular(
+                theme.isPixel ? 0 : theme.radii.full,
               ),
-              child: PiIcon(PiIcons.check, size: 18, color: c.success),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              widget.scannedText,
-              style: theme.typography.caption.copyWith(
-                fontWeight: FontWeight.w600,
-                color: c.text,
+              border: Border.all(
+                color: c.successBorder,
+                width: theme.borders.thin,
               ),
             ),
-          ],
-        ),
+            child: PiIcon(PiIcons.check, size: 18, color: c.success),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            widget.scannedText,
+            style: theme.typography.caption.copyWith(
+              fontWeight: FontWeight.w600,
+              color: c.text,
+            ),
+          ),
+        ],
+      ),
       PiQrStatus.expired => Column(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            Text(
-              widget.expiredText,
-              style: theme.typography.caption.copyWith(
-                fontWeight: FontWeight.w600,
-                color: c.text,
-              ),
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Text(
+            widget.expiredText,
+            style: theme.typography.caption.copyWith(
+              fontWeight: FontWeight.w600,
+              color: c.text,
             ),
-            const SizedBox(height: 8),
-            PiButton(
-              label: widget.refreshText,
-              size: PiButtonSize.sm,
-              leadingIcon: const PiIcon(PiIcons.refresh),
-              disabled: widget.onRefresh == null,
-              onPressed: widget.onRefresh,
-            ),
-          ],
-        ),
+          ),
+          const SizedBox(height: 8),
+          PiButton(
+            label: widget.refreshText,
+            size: PiButtonSize.sm,
+            leadingIcon: const PiIcon(PiIcons.refresh),
+            disabled: widget.onRefresh == null,
+            onPressed: widget.onRefresh,
+          ),
+        ],
+      ),
       PiQrStatus.active => const SizedBox.shrink(),
     };
   }
@@ -264,8 +295,9 @@ class _PiQrPainter extends CustomPainter {
       ..color = foreground
       ..isAntiAlias = roundedModules;
 
-    final Radius moduleRadius =
-        roundedModules ? Radius.circular(cell * 0.34) : Radius.zero;
+    final Radius moduleRadius = roundedModules
+        ? Radius.circular(cell * 0.34)
+        : Radius.zero;
 
     for (int r = 0; r < n; r++) {
       for (int c = 0; c < n; c++) {

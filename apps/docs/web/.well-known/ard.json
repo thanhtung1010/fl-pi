@@ -6,12 +6,12 @@
       "displayName": "fl-pi Documentation Index (llms.txt)",
       "type": "text/plain",
       "url": "https://fl-pi.tfe.id.vn/llms.txt",
-      "description": "Concise AI-readable overview and package map for all 10 modular fl-pi Flutter design system packages built directly on package:flutter/widgets.dart.",
+      "description": "Concise AI-readable overview and package map for all 10 modular fl-pi Flutter design system packages built directly on package:flutter/widgets.dart, including PiLocalizations, Theme Builder, and Screen Templates.",
       "representativeQueries": [
         "What packages are included in the fl-pi Flutter design system?",
-        "How do I install and bootstrap fl-pi with PiThemeScope without Material?",
-        "Overview of fl-pi Modern and Pixel presets and 4px density scaling",
-        "List all fl-pi Flutter widgets, Vietnamese geo pickers, and standalone overlays"
+        "How do I install and bootstrap fl-pi with PiThemeScope and PiLocalizations without Material?",
+        "Overview of fl-pi Modern and Pixel presets, Interactive Theme Builder, and 4px density scaling",
+        "List all fl-pi Flutter widgets, Screen Templates, Vietnamese geo pickers, and standalone overlays"
       ]
     },
     {
@@ -42,14 +42,14 @@
     },
     {
       "identifier": "urn:air:fl-pi.tfe.id.vn:skill:fl-pi-theme-and-presets",
-      "displayName": "fl-pi Theme, Presets & Tokens Skill Reference",
+      "displayName": "fl-pi Theme, Presets, Localization & Tokens Skill Reference",
       "type": "application/ai-skill+md",
       "url": "https://raw.githubusercontent.com/thanhtung1010/fl-pi-skills/main/references/theme-and-presets.md",
-      "description": "Focused skill reference for PiTheme, PiThemeScope, context.piTheme, PiPreset.modern vs PiPreset.pixel, PiDensity scaling, PiSpacing, and PiColorPalette semantic color tokens.",
+      "description": "Focused skill reference for PiTheme/PiThemeData, PiTheme.fromSeed, PiThemeScope, PiLocalizations (en/vi delegate), PiPreset.modern vs PiPreset.pixel, PiDensity scaling, PiSpacing, and PiColorPalette tokens.",
       "representativeQueries": [
         "How do PiPreset.modern and PiPreset.pixel differ in radii, borders, shadows, and typography?",
-        "How to switch Light/Dark mode and PiDensity (compact, standard, comfortable) with PiThemeScope",
-        "List all semantic color tokens available on context.piTheme.colors",
+        "How to customize primary/surface seed colors and corner radii with PiThemeData and Theme Builder",
+        "How to configure PiLocalizations.delegate for English and Vietnamese translations in fl-pi",
         "How to attach PiTheme as a ThemeExtension in an existing MaterialApp"
       ]
     },
@@ -97,7 +97,7 @@
       "displayName": "fl-pi Documentation Sitemap",
       "type": "application/xml",
       "url": "https://fl-pi.tfe.id.vn/sitemap.xml",
-      "description": "XML sitemap listing all documentation guides and 51 widget showcase routes on https://fl-pi.tfe.id.vn.",
+      "description": "XML sitemap listing all 7 documentation guides (including Theme Builder and Screen Templates) and 51 widget showcase routes on https://fl-pi.tfe.id.vn.",
       "representativeQueries": [
         "List all documentation guides and widget showcase URLs on fl-pi.tfe.id.vn",
         "Find canonical routes for fl-pi Flutter widget pages and theme guides",

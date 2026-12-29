@@ -13,8 +13,10 @@ Install the umbrella package (`flutter pub add fl_pi`) or pick only the modular 
 
 - [Overview](https://fl-pi.tfe.id.vn/docs/overview): Architecture overview, 10 modular packages, `WidgetsApp` independence, Modern/Pixel presets, and 4px density grid (`fl_pi`).
 - [Getting Started](https://fl-pi.tfe.id.vn/docs/getting-started): Installation via `pubspec.yaml`, package matrix, `PiThemeScope` bootstrap, and first widgets (`fl_pi`).
-- [Theme & Density](https://fl-pi.tfe.id.vn/docs/theme): `PiTheme`, `PiThemeScope`, `PiPreset.modern` vs `PiPreset.pixel`, `PiDensity` (`compact`, `standard`, `comfortable`), and `PiColorPalette` tokens (`fl_pi_base`).
-- [Localization (i18n)](https://fl-pi.tfe.id.vn/docs/i18n): EN/VI `PiCurrencyInput` presets and `PiGeoLocale` Vietnamese administrative labels (`fl_pi_geo`).
+- [Theme & Density](https://fl-pi.tfe.id.vn/docs/theme): `PiTheme`/`PiThemeData`, `PiThemeScope`, `PiPreset.modern` vs `PiPreset.pixel`, `PiDensity` (`compact`, `standard`, `comfortable`), and `PiColorPalette` tokens (`fl_pi_base`).
+- [Theme Builder](https://fl-pi.tfe.id.vn/docs/theme-builder): Interactive live theme studio to switch presets and density, adjust primary/surface seed colors and corner radii, preview widgets live, and copy ready-to-paste `PiThemeData(...)` Dart code (`fl_pi_base`).
+- [Localization (i18n)](https://fl-pi.tfe.id.vn/docs/i18n): Built-in `PiLocalizations` (`LocalizationsDelegate<PiLocalizations>`) supporting `en` and `vi` with graceful English fallback, plus EN/VI currency formatting and `PiGeoLocale` labels (`fl_pi_base`, `fl_pi_geo`).
+- [Screen Templates](https://fl-pi.tfe.id.vn/docs/templates): Complete multi-package screen templates — Admin Dashboard, Mobile Checkout with `PiGeo`, and Onboarding Flow with `PiTour` (`fl_pi`).
 - [Changelog](https://fl-pi.tfe.id.vn/docs/changelog): Release history across all 10 `fl-pi` packages (`v0.1.1`).
 
 ## General & Layout (`fl_pi_base`, `fl_pi_navigation`)

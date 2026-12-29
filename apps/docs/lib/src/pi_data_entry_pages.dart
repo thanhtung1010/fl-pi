@@ -15,8 +15,7 @@ class PiInputPage extends StatelessWidget {
         PiDocsPageHeader(page: PiDocsPage.input),
         PiDemoBox(
           title: 'Variants, Icons, Password Toggle & Validation',
-          description:
-              'Built on EditableText with focus rings, clear buttons, character counters, and crisp unclipped helper captions.',
+          description: 'Built on EditableText with focus rings, clear buttons, character counters, and crisp unclipped helper captions.',
           code: '''Wrap(
   spacing: 16,
   runSpacing: 16,
@@ -419,10 +418,7 @@ class _PiSelectPageState extends State<PiSelectPage> {
                       value: 'a11y',
                       label: 'Accessibility',
                     ),
-                    PiSelectOption<String>(
-                      value: 'geo',
-                      label: 'Vietnam Geo',
-                    ),
+                    PiSelectOption<String>(value: 'geo', label: 'Vietnam Geo'),
                   ],
                 ),
               ),
@@ -717,8 +713,7 @@ class PiEditorPage extends StatelessWidget {
   initialValue: '# fl-pi Architecture\\n\\nBuild **crisp**, *platform-independent* UI primitives.',
 )''',
           child: PiEditor(
-            initialValue:
-                '# fl-pi Architecture\n\nBuild **crisp**, *platform-independent* UI primitives with [fl-pi docs](https://fl-pi.tfe.id.vn).\n\n- Zero Material dependencies in widget trees\n- Strict `*_constants.dart` vs `*_utils.dart` separation\n\n> Modern rounded surfaces & Pixel 8-bit frames from one token engine.',
+            initialValue: '# fl-pi Architecture\n\nBuild **crisp**, *platform-independent* UI primitives with [fl-pi docs](https://fl-pi.tfe.id.vn).\n\n- Zero Material dependencies in widget trees\n- Strict `*_constants.dart` vs `*_utils.dart` separation\n\n> Modern rounded surfaces & Pixel 8-bit frames from one token engine.',
           ),
         ),
       ],

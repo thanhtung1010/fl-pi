@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 /// Structured page header with optional breadcrumb, back button, title,
 /// subtitle, tags, extra actions, and footer bar.
 class PiPageHeader extends StatelessWidget {
+  /// Creates a [PiPageHeader].
   const PiPageHeader({
     super.key,
     required this.title,
@@ -17,14 +18,31 @@ class PiPageHeader extends StatelessWidget {
     this.bordered = true,
   });
 
+  /// Primary heading text.
   final String title;
+
+  /// Secondary subtitle text rendered alongside the title.
   final String? subTitle;
+
+  /// Whether to show back.
   final bool showBack;
+
+  /// Callback invoked when back occurs.
   final VoidCallback? onBack;
+
+  /// The breadcrumb configuration value.
   final Widget? breadcrumb;
+
+  /// The tags configuration value.
   final Widget? tags;
+
+  /// Optional trailing widget rendered opposite the header title.
   final Widget? extra;
+
+  /// Optional custom footer widget.
   final Widget? footer;
+
+  /// Whether bordered is enabled.
   final bool bordered;
 
   @override
@@ -126,10 +144,7 @@ class PiPageHeader extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
               decoration: BoxDecoration(
                 border: Border(
-                  top: BorderSide(
-                    color: c.border,
-                    width: theme.borders.thin,
-                  ),
+                  top: BorderSide(color: c.border, width: theme.borders.thin),
                 ),
               ),
               child: footer,

@@ -9,10 +9,7 @@ import 'pi_docs_constants.dart';
 /// Kept eager so initial startup downloads only the docs shell and Overview
 /// page while all other guide and widget showcase libraries load on demand.
 class PiDocsOverviewPage extends StatelessWidget {
-  const PiDocsOverviewPage({
-    super.key,
-    required this.onNavigate,
-  });
+  const PiDocsOverviewPage({super.key, required this.onNavigate});
 
   final ValueChanged<PiDocsPage> onNavigate;
 
@@ -47,11 +44,18 @@ class PiDocsOverviewPage extends StatelessWidget {
               onPressed: () => onNavigate(PiDocsPage.button),
             ),
             PiButton(
-              label: 'Theme & Density',
+              label: 'Theme Builder',
               size: PiButtonSize.lg,
               variant: PiButtonVariant.secondary,
               leadingIcon: const PiIcon(PiIcons.palette),
-              onPressed: () => onNavigate(PiDocsPage.themeDensity),
+              onPressed: () => onNavigate(PiDocsPage.themeBuilder),
+            ),
+            PiButton(
+              label: 'Templates',
+              size: PiButtonSize.lg,
+              variant: PiButtonVariant.ghost,
+              leadingIcon: const PiIcon(PiIcons.table),
+              onPressed: () => onNavigate(PiDocsPage.templates),
             ),
           ],
         ),
@@ -66,29 +70,25 @@ class PiDocsOverviewPage extends StatelessWidget {
               context: context,
               icon: PiIcons.box,
               title: '10 Modular Packages',
-              description:
-                  'Install the umbrella fl_pi package or pull individual zero-bloat packages.',
+              description: 'Install the umbrella fl_pi package or pull individual zero-bloat packages.',
             ),
             _buildHighlightCard(
               context: context,
               icon: PiIcons.layers,
               title: 'Zero Material Coupling',
-              description:
-                  'Built directly on package:flutter/widgets.dart for identical cross-platform rendering.',
+              description: 'Built directly on package:flutter/widgets.dart for identical cross-platform rendering.',
             ),
             _buildHighlightCard(
               context: context,
               icon: PiIcons.palette,
               title: 'Modern & Pixel Presets',
-              description:
-                  'Switch seamlessly between rounded hairline surfaces and crisp 8-bit 2px frames.',
+              description: 'Switch seamlessly between rounded hairline surfaces and crisp 8-bit 2px frames.',
             ),
             _buildHighlightCard(
               context: context,
               icon: PiIcons.sliders,
               title: '4px Density Grid',
-              description:
-                  'Compact (3.5px), Default (4.0px), and Comfortable (4.5px) scaling out of the box.',
+              description: 'Compact (3.5px), Default (4.0px), and Comfortable (4.5px) scaling out of the box.',
             ),
           ],
         ),
@@ -96,8 +96,7 @@ class PiDocsOverviewPage extends StatelessWidget {
         const PiAlert(
           type: PiAlertType.info,
           title: 'Full @ng-pi Design System Parity',
-          description:
-              'Every semantic color token, keyboard shortcut, overlay positioning guard, and standalone module mirrors @ng-pi while staying 100% idiomatic Flutter.',
+          description: 'Every semantic color token, keyboard shortcut, overlay positioning guard, and standalone module mirrors @ng-pi while staying 100% idiomatic Flutter.',
         ),
         const SizedBox(height: PiSpacing.xxl),
         const PiGrid(
@@ -157,17 +156,14 @@ class PiDocsOverviewPage extends StatelessWidget {
                   spacing: PiSpacing.sm,
                   runSpacing: PiSpacing.sm,
                   children: <Widget>[
-                    for (final PiDocsPage p in PiDocsPage.values
-                        .where((PiDocsPage page) => page.category == cat))
+                    for (final PiDocsPage p in PiDocsPage.values.where(
+                      (PiDocsPage page) => page.category == cat,
+                    ))
                       PiButton(
                         label: p.title,
                         size: PiButtonSize.sm,
                         variant: PiButtonVariant.ghost,
-                        leadingIcon: PiIcon(
-                          p.icon,
-                          size: 13,
-                          color: c.primary,
-                        ),
+                        leadingIcon: PiIcon(p.icon, size: 13, color: c.primary),
                         onPressed: () => onNavigate(p),
                       ),
                   ],

@@ -3,24 +3,41 @@ import 'package:flutter/widgets.dart';
 
 /// Semantic tones for [PiTimelineItem].
 enum PiTimelineTone {
+  /// The neutral option for [PiTimelineTone].
   neutral,
+
+  /// The primary option for [PiTimelineTone].
   primary,
+
+  /// The success option for [PiTimelineTone].
   success,
+
+  /// The warning option for [PiTimelineTone].
   warning,
+
+  /// The danger option for [PiTimelineTone].
   danger,
 }
 
 /// Lifecycle status for [PiTimelineItem].
 enum PiTimelineStatus {
+  /// The wait option for [PiTimelineStatus].
   wait,
+
+  /// The process option for [PiTimelineStatus].
   process,
+
+  /// The finish option for [PiTimelineStatus].
   finish,
+
+  /// The error option for [PiTimelineStatus].
   error,
 }
 
 /// Single event node inside [PiTimeline].
 @immutable
 class PiTimelineItem {
+  /// Creates a [PiTimelineItem].
   const PiTimelineItem({
     required this.title,
     this.timestamp,
@@ -30,22 +47,32 @@ class PiTimelineItem {
     this.icon,
   });
 
+  /// Primary heading text.
   final String title;
+
+  /// Optional formatted timestamp string.
   final String? timestamp;
+
+  /// Supporting descriptive copy.
   final String? description;
+
+  /// Semantic color tone.
   final PiTimelineTone tone;
+
+  /// Current semantic status state.
   final PiTimelineStatus status;
+
+  /// Vector icon data rendered by this widget or entry.
   final PiIconData? icon;
 }
 
 /// Chronological event list with status nodes, process halo ring, and
 /// connecting progress rail.
 class PiTimeline extends StatelessWidget {
-  const PiTimeline({
-    super.key,
-    required this.items,
-  });
+  /// Creates a [PiTimeline].
+  const PiTimeline({super.key, required this.items});
 
+  /// Ordered list of item descriptors.
   final List<PiTimelineItem> items;
 
   @override
@@ -77,13 +104,14 @@ class PiTimeline extends StatelessWidget {
     final Color nodeColor = switch (item.status) {
       PiTimelineStatus.error => colors.error,
       PiTimelineStatus.wait => colors.borderStrong,
-      PiTimelineStatus.process || PiTimelineStatus.finish => switch (item.tone) {
-          PiTimelineTone.neutral => colors.textMuted,
-          PiTimelineTone.primary => colors.primary,
-          PiTimelineTone.success => colors.success,
-          PiTimelineTone.warning => colors.warning,
-          PiTimelineTone.danger => colors.error,
-        },
+      PiTimelineStatus.process ||
+      PiTimelineStatus.finish => switch (item.tone) {
+        PiTimelineTone.neutral => colors.textMuted,
+        PiTimelineTone.primary => colors.primary,
+        PiTimelineTone.success => colors.success,
+        PiTimelineTone.warning => colors.warning,
+        PiTimelineTone.danger => colors.error,
+      },
     };
 
     final double radius = theme.isPixel ? 0 : theme.radii.full;

@@ -7,6 +7,7 @@ import 'pi_input.dart';
 /// Multi-line pure-Flutter text area with optional auto-resize, character
 /// counter, and validation states.
 class PiTextarea extends StatefulWidget {
+  /// Creates a [PiTextarea].
   const PiTextarea({
     super.key,
     this.controller,
@@ -27,21 +28,52 @@ class PiTextarea extends StatefulWidget {
     this.readOnly = false,
   });
 
+  /// Optional external text editing controller.
   final TextEditingController? controller;
+
+  /// Optional external focus node for keyboard focus management.
   final FocusNode? focusNode;
+
+  /// Initial value used when unmanaged by an external controller.
   final String? initialValue;
+
+  /// Callback invoked whenever the value changes.
   final ValueChanged<String>? onChanged;
+
+  /// Display text label.
   final String? label;
+
+  /// Hint text displayed when the field is empty.
   final String? placeholder;
+
+  /// Optional helper text shown below the control.
   final String? hintText;
+
+  /// Optional validation error message shown below the control.
   final String? errorText;
+
+  /// The min lines configuration value.
   final int minLines;
+
+  /// The max lines configuration value.
   final int maxLines;
+
+  /// Whether to automatically resize.
   final bool autoResize;
+
+  /// Whether to show count.
   final bool showCount;
+
+  /// The max length configuration value.
   final int? maxLength;
+
+  /// Current semantic status state.
   final PiInputStatus status;
+
+  /// Whether disabled is enabled.
   final bool disabled;
+
+  /// Whether read only is enabled.
   final bool readOnly;
 
   @override
@@ -58,7 +90,8 @@ class _PiTextareaState extends State<PiTextarea> {
       widget.controller ??
       (_ownedController ??= TextEditingController(text: widget.initialValue));
 
-  FocusNode get _focusNode => widget.focusNode ?? (_ownedFocusNode ??= FocusNode());
+  FocusNode get _focusNode =>
+      widget.focusNode ?? (_ownedFocusNode ??= FocusNode());
 
   @override
   void initState() {
@@ -71,7 +104,9 @@ class _PiTextareaState extends State<PiTextarea> {
   void didUpdateWidget(PiTextarea oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.controller != widget.controller) {
-      (oldWidget.controller ?? _ownedController)?.removeListener(_onTextChanged);
+      (oldWidget.controller ?? _ownedController)?.removeListener(
+        _onTextChanged,
+      );
       if (widget.controller != null && _ownedController != null) {
         _ownedController!.dispose();
         _ownedController = null;
@@ -115,8 +150,8 @@ class _PiTextareaState extends State<PiTextarea> {
     final PiColorPalette c = theme.colors;
     final PiInputStatus effectiveStatus =
         (widget.errorText != null && widget.errorText!.isNotEmpty)
-            ? PiInputStatus.error
-            : widget.status;
+        ? PiInputStatus.error
+        : widget.status;
 
     final Color statusColor = switch (effectiveStatus) {
       PiInputStatus.error => c.error,
@@ -127,8 +162,8 @@ class _PiTextareaState extends State<PiTextarea> {
     final Color borderColor = widget.disabled
         ? c.border
         : (_focused || effectiveStatus != PiInputStatus.standard
-            ? statusColor
-            : (_hovered ? c.borderHover : c.borderStrong));
+              ? statusColor
+              : (_hovered ? c.borderHover : c.borderStrong));
 
     final TextStyle style = theme.typography.body.copyWith(
       fontSize: 14,
@@ -235,7 +270,8 @@ class _PiTextareaState extends State<PiTextarea> {
           ),
         ),
         if ((widget.errorText != null && widget.errorText!.isNotEmpty) ||
-            (widget.hintText != null && widget.hintText!.isNotEmpty)) ...<Widget>[
+            (widget.hintText != null &&
+                widget.hintText!.isNotEmpty)) ...<Widget>[
           SizedBox(height: theme.spacing(1)),
           Padding(
             padding: const EdgeInsets.only(bottom: 2),

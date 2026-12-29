@@ -3,15 +3,23 @@ import 'package:flutter/widgets.dart';
 
 /// Semantic severity types for [PiAlert].
 enum PiAlertType {
+  /// The info option for [PiAlertType].
   info,
+
+  /// The success option for [PiAlertType].
   success,
+
+  /// The warning option for [PiAlertType].
   warning,
+
+  /// The danger option for [PiAlertType].
   danger,
 }
 
 /// Inline status banner / alert card with semantic tones, title, description,
 /// optional icon, action slot, and closable dismiss behavior.
 class PiAlert extends StatefulWidget {
+  /// Creates a [PiAlert].
   const PiAlert({
     super.key,
     required this.title,
@@ -25,14 +33,31 @@ class PiAlert extends StatefulWidget {
     this.action,
   });
 
+  /// Primary heading text.
   final String title;
+
+  /// Supporting descriptive copy.
   final String? description;
+
+  /// Structural or semantic variant type.
   final PiAlertType type;
+
+  /// Whether to show icon.
   final bool showIcon;
+
+  /// Vector icon data rendered by this widget or entry.
   final PiIconData? icon;
+
+  /// Whether closable is enabled.
   final bool closable;
+
+  /// Callback invoked when dismissed or closed.
   final VoidCallback? onClose;
+
+  /// Whether banner is enabled.
   final bool banner;
+
+  /// The action configuration value.
   final Widget? action;
 
   @override
@@ -51,36 +76,41 @@ class _PiAlertState extends State<PiAlert> {
     final PiTheme theme = context.piTheme;
     final PiColorPalette c = theme.colors;
 
-    final (Color bg, Color border, Color fg, Color iconColor, PiIconData defaultIcon) =
-        switch (widget.type) {
+    final (
+      Color bg,
+      Color border,
+      Color fg,
+      Color iconColor,
+      PiIconData defaultIcon,
+    ) = switch (widget.type) {
       PiAlertType.info => (
-          c.infoBg,
-          c.infoBorder,
-          c.infoText,
-          c.info,
-          PiIcons.info,
-        ),
+        c.infoBg,
+        c.infoBorder,
+        c.infoText,
+        c.info,
+        PiIcons.info,
+      ),
       PiAlertType.success => (
-          c.successBg,
-          c.successBorder,
-          c.successText,
-          c.success,
-          PiIcons.success,
-        ),
+        c.successBg,
+        c.successBorder,
+        c.successText,
+        c.success,
+        PiIcons.success,
+      ),
       PiAlertType.warning => (
-          c.warningBg,
-          c.warningBorder,
-          c.warningText,
-          c.warning,
-          PiIcons.circleAlert,
-        ),
+        c.warningBg,
+        c.warningBorder,
+        c.warningText,
+        c.warning,
+        PiIcons.circleAlert,
+      ),
       PiAlertType.danger => (
-          c.errorBg,
-          c.errorBorder,
-          c.errorText,
-          c.error,
-          PiIcons.error,
-        ),
+        c.errorBg,
+        c.errorBorder,
+        c.errorText,
+        c.error,
+        PiIcons.error,
+      ),
     };
 
     final bool hasDescription =

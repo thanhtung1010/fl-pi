@@ -4,14 +4,20 @@ import 'pi_overlay_constants.dart';
 
 /// Computed screen coordinates and final placement after viewport flip/clamp.
 class PiOverlayPositionResult {
+  /// Creates a [PiOverlayPositionResult].
   const PiOverlayPositionResult({
     required this.offset,
     required this.placement,
     required this.flipped,
   });
 
+  /// Pixel gap between anchor and overlay.
   final Offset offset;
+
+  /// Preferred anchor placement for the overlay.
   final PiOverlayPlacement placement;
+
+  /// Whether flipped is enabled.
   final bool flipped;
 }
 
@@ -96,16 +102,13 @@ PiOverlayPositionResult computePiOverlayPosition({
     }
   }
 
-  final double maxX =
-      (viewportSize.width - overlaySize.width - viewportPadding).clamp(
-    viewportPadding,
-    double.infinity,
-  );
+  final double maxX = (viewportSize.width - overlaySize.width - viewportPadding)
+      .clamp(viewportPadding, double.infinity);
   final double maxY =
       (viewportSize.height - overlaySize.height - viewportPadding).clamp(
-    viewportPadding,
-    double.infinity,
-  );
+        viewportPadding,
+        double.infinity,
+      );
 
   final double clampedX = raw.dx.clamp(viewportPadding, maxX);
   final double clampedY = raw.dy.clamp(viewportPadding, maxY);
@@ -125,53 +128,53 @@ Offset _rawPosition({
 }) {
   return switch (placement) {
     PiOverlayPlacement.top => Offset(
-        targetRect.center.dx - overlaySize.width / 2,
-        targetRect.top - overlaySize.height - offset,
-      ),
+      targetRect.center.dx - overlaySize.width / 2,
+      targetRect.top - overlaySize.height - offset,
+    ),
     PiOverlayPlacement.topStart => Offset(
-        targetRect.left,
-        targetRect.top - overlaySize.height - offset,
-      ),
+      targetRect.left,
+      targetRect.top - overlaySize.height - offset,
+    ),
     PiOverlayPlacement.topEnd => Offset(
-        targetRect.right - overlaySize.width,
-        targetRect.top - overlaySize.height - offset,
-      ),
+      targetRect.right - overlaySize.width,
+      targetRect.top - overlaySize.height - offset,
+    ),
     PiOverlayPlacement.bottom => Offset(
-        targetRect.center.dx - overlaySize.width / 2,
-        targetRect.bottom + offset,
-      ),
+      targetRect.center.dx - overlaySize.width / 2,
+      targetRect.bottom + offset,
+    ),
     PiOverlayPlacement.bottomStart => Offset(
-        targetRect.left,
-        targetRect.bottom + offset,
-      ),
+      targetRect.left,
+      targetRect.bottom + offset,
+    ),
     PiOverlayPlacement.bottomEnd => Offset(
-        targetRect.right - overlaySize.width,
-        targetRect.bottom + offset,
-      ),
+      targetRect.right - overlaySize.width,
+      targetRect.bottom + offset,
+    ),
     PiOverlayPlacement.left => Offset(
-        targetRect.left - overlaySize.width - offset,
-        targetRect.center.dy - overlaySize.height / 2,
-      ),
+      targetRect.left - overlaySize.width - offset,
+      targetRect.center.dy - overlaySize.height / 2,
+    ),
     PiOverlayPlacement.leftStart => Offset(
-        targetRect.left - overlaySize.width - offset,
-        targetRect.top,
-      ),
+      targetRect.left - overlaySize.width - offset,
+      targetRect.top,
+    ),
     PiOverlayPlacement.leftEnd => Offset(
-        targetRect.left - overlaySize.width - offset,
-        targetRect.bottom - overlaySize.height,
-      ),
+      targetRect.left - overlaySize.width - offset,
+      targetRect.bottom - overlaySize.height,
+    ),
     PiOverlayPlacement.right => Offset(
-        targetRect.right + offset,
-        targetRect.center.dy - overlaySize.height / 2,
-      ),
+      targetRect.right + offset,
+      targetRect.center.dy - overlaySize.height / 2,
+    ),
     PiOverlayPlacement.rightStart => Offset(
-        targetRect.right + offset,
-        targetRect.top,
-      ),
+      targetRect.right + offset,
+      targetRect.top,
+    ),
     PiOverlayPlacement.rightEnd => Offset(
-        targetRect.right + offset,
-        targetRect.bottom - overlaySize.height,
-      ),
+      targetRect.right + offset,
+      targetRect.bottom - overlaySize.height,
+    ),
   };
 }
 

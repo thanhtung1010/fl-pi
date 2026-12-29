@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 /// Menu item descriptor for [PiDropdown].
 @immutable
 class PiDropdownItem {
+  /// Creates a [PiDropdownItem].
   const PiDropdownItem({
     required this.id,
     required this.label,
@@ -15,18 +16,32 @@ class PiDropdownItem {
     this.dividerBefore = false,
   });
 
+  /// Unique identifier for this item.
   final String id;
+
+  /// Display text label.
   final String label;
+
+  /// Vector icon data rendered by this widget or entry.
   final PiIconData? icon;
+
+  /// Optional keyboard shortcut display label.
   final String? shortcut;
+
+  /// Whether disabled is enabled.
   final bool disabled;
+
+  /// Whether danger is enabled.
   final bool danger;
+
+  /// Whether divider before is enabled.
   final bool dividerBefore;
 }
 
 /// Anchored dropdown menu backed by [PiOverlay] with keyboard navigation,
 /// dividers, icons, shortcuts, and danger items.
 class PiDropdown extends StatefulWidget {
+  /// Creates a [PiDropdown].
   const PiDropdown({
     super.key,
     required this.items,
@@ -38,12 +53,25 @@ class PiDropdown extends StatefulWidget {
     this.disabled = false,
   });
 
+  /// Ordered list of item descriptors.
   final List<PiDropdownItem> items;
+
+  /// Callback invoked when an item is selected.
   final ValueChanged<PiDropdownItem> onSelect;
+
+  /// Primary child widget rendered inside this widget.
   final Widget child;
+
+  /// Preferred anchor placement for the overlay.
   final PiOverlayPlacement placement;
+
+  /// The menu width configuration value.
   final double menuWidth;
+
+  /// Whether close on select is enabled.
   final bool closeOnSelect;
+
+  /// Whether disabled is enabled.
   final bool disabled;
 
   /// Returns whether the nearest enclosing [PiDropdown] is currently open.
@@ -61,13 +89,13 @@ class PiDropdown extends StatefulWidget {
 /// Rotating chevron icon that automatically animates (`0` to `0.5` turns) when
 /// placed inside a [PiDropdown] trigger.
 class PiDropdownChevron extends StatelessWidget {
-  const PiDropdownChevron({
-    super.key,
-    this.size,
-    this.color,
-  });
+  /// Creates a [PiDropdownChevron].
+  const PiDropdownChevron({super.key, this.size, this.color});
 
+  /// Visual control size variant.
   final double? size;
+
+  /// Optional foreground or accent color override.
   final Color? color;
 
   @override
@@ -78,20 +106,13 @@ class PiDropdownChevron extends StatelessWidget {
       duration: theme.motion.fast,
       curve: theme.motion.easeOut,
       turns: isOpen ? 0.5 : 0.0,
-      child: PiIcon(
-        PiIcons.chevronDown,
-        size: size,
-        color: color,
-      ),
+      child: PiIcon(PiIcons.chevronDown, size: size, color: color),
     );
   }
 }
 
 class _PiDropdownScope extends InheritedWidget {
-  const _PiDropdownScope({
-    required this.isOpen,
-    required super.child,
-  });
+  const _PiDropdownScope({required this.isOpen, required super.child});
 
   final bool isOpen;
 
@@ -214,45 +235,45 @@ class _PiDropdownState extends State<PiDropdown> {
       onDismiss: _close,
       placement: widget.placement,
       offset: 6,
-      overlayBuilder: (
-        BuildContext overlayContext,
-        PiOverlayPlacement resolvedPlacement,
-      ) {
-        final PiTheme theme = overlayContext.piTheme;
-        final PiColorPalette c = theme.colors;
+      overlayBuilder:
+          (BuildContext overlayContext, PiOverlayPlacement resolvedPlacement) {
+            final PiTheme theme = overlayContext.piTheme;
+            final PiColorPalette c = theme.colors;
 
-        return Container(
-          width: widget.menuWidth,
-          padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(
-            color: c.surface,
-            borderRadius: BorderRadius.circular(theme.radii.lg),
-            border: Border.all(
-              color: c.borderStrong,
-              width: theme.borders.thin,
-            ),
-            boxShadow: theme.shadows.lg,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              for (int i = 0; i < widget.items.length; i++) ...<Widget>[
-                if (widget.items[i].dividerBefore && i > 0)
-                  Padding(
-                    padding: EdgeInsets.symmetric(vertical: theme.spacing(1)),
-                    child: const PiDivider(),
-                  ),
-                _buildMenuItem(
-                  theme: theme,
-                  item: widget.items[i],
-                  index: i,
+            return Container(
+              width: widget.menuWidth,
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: c.surface,
+                borderRadius: BorderRadius.circular(theme.radii.lg),
+                border: Border.all(
+                  color: c.borderStrong,
+                  width: theme.borders.thin,
                 ),
-              ],
-            ],
-          ),
-        );
-      },
+                boxShadow: theme.shadows.lg,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  for (int i = 0; i < widget.items.length; i++) ...<Widget>[
+                    if (widget.items[i].dividerBefore && i > 0)
+                      Padding(
+                        padding: EdgeInsets.symmetric(
+                          vertical: theme.spacing(1),
+                        ),
+                        child: const PiDivider(),
+                      ),
+                    _buildMenuItem(
+                      theme: theme,
+                      item: widget.items[i],
+                      index: i,
+                    ),
+                  ],
+                ],
+              ),
+            );
+          },
       child: _PiDropdownScope(
         isOpen: _open,
         child: Focus(
@@ -285,8 +306,8 @@ class _PiDropdownState extends State<PiDropdown> {
     final Color bg = pressed
         ? (item.danger ? c.errorBg : c.bgPressed)
         : (highlighted
-            ? (item.danger ? c.errorBg : c.surfaceHover)
-            : c.surface.withValues(alpha: 0));
+              ? (item.danger ? c.errorBg : c.surfaceHover)
+              : c.surface.withValues(alpha: 0));
     final Color fg = item.disabled
         ? c.textDisabled
         : (item.danger ? c.error : c.text);

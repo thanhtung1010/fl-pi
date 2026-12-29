@@ -10,11 +10,7 @@ import 'pi_docs_constants.dart';
 
 /// Standard header block rendered at the top of every Docs and Widget page.
 class PiDocsPageHeader extends StatelessWidget {
-  const PiDocsPageHeader({
-    super.key,
-    required this.page,
-    this.extra,
-  });
+  const PiDocsPageHeader({super.key, required this.page, this.extra});
 
   final PiDocsPage page;
   final Widget? extra;
@@ -150,10 +146,7 @@ class _PiDemoBoxState extends State<PiDemoBox> {
                     alignment: WrapAlignment.spaceBetween,
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: <Widget>[
-                      PiText(
-                        widget.title,
-                        variant: PiTextVariant.s1,
-                      ),
+                      PiText(widget.title, variant: PiTextVariant.s1),
                       if (widget.extra != null) widget.extra!,
                     ],
                   ),
@@ -191,10 +184,7 @@ class _PiDemoBoxState extends State<PiDemoBox> {
                 decoration: BoxDecoration(
                   color: c.bgSubtle,
                   border: Border(
-                    top: BorderSide(
-                      color: c.border,
-                      width: theme.borders.thin,
-                    ),
+                    top: BorderSide(color: c.border, width: theme.borders.thin),
                   ),
                 ),
                 child: Padding(
@@ -252,9 +242,7 @@ class _PiDemoBoxState extends State<PiDemoBox> {
                     ? CrossFadeState.showSecond
                     : CrossFadeState.showFirst,
                 firstChild: const SizedBox.shrink(),
-                secondChild: _PiSyntaxCodeSurface(
-                  code: widget.code.trim(),
-                ),
+                secondChild: _PiSyntaxCodeSurface(code: widget.code.trim()),
               ),
             ],
           ],
@@ -387,10 +375,7 @@ class _PiCodeBlockState extends State<PiCodeBlock> {
 }
 
 class _PiSyntaxCodeSurface extends StatelessWidget {
-  const _PiSyntaxCodeSurface({
-    required this.code,
-    this.topBorder = true,
-  });
+  const _PiSyntaxCodeSurface({required this.code, this.topBorder = true});
 
   final String code;
   final bool topBorder;
@@ -407,10 +392,7 @@ class _PiSyntaxCodeSurface extends StatelessWidget {
           color: c.bgSubtle,
           border: topBorder
               ? Border(
-                  top: BorderSide(
-                    color: c.border,
-                    width: theme.borders.thin,
-                  ),
+                  top: BorderSide(color: c.border, width: theme.borders.thin),
                 )
               : null,
         ),

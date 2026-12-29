@@ -25,14 +25,8 @@ class FlPiDataDisplayExampleApp extends StatelessWidget {
             child: Center(
               child: PiCard(
                 title: 'fl_pi_data_display',
-                extra: PiTag(
-                  label: 'ISO QR',
-                  variant: PiTagVariant.primary,
-                ),
-                body: PiQr(
-                  value: 'https://fl-pi.tfe.id.vn',
-                  size: 160,
-                ),
+                extra: PiTag(label: 'ISO QR', variant: PiTagVariant.primary),
+                body: PiQr(value: 'https://fl-pi.tfe.id.vn', size: 160),
               ),
             ),
           ),

@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 /// Panel descriptor for [PiCollapse].
 @immutable
 class PiCollapseItem {
+  /// Creates a [PiCollapseItem].
   const PiCollapseItem({
     required this.id,
     required this.header,
@@ -13,17 +14,29 @@ class PiCollapseItem {
     this.disabled = false,
   });
 
+  /// Unique identifier for this item.
   final String id;
+
+  /// Optional custom header widget.
   final String header;
+
+  /// Main body content widget.
   final Widget body;
+
+  /// Optional trailing widget rendered opposite the header title.
   final String? extra;
+
+  /// Vector icon data rendered by this widget or entry.
   final PiIconData? icon;
+
+  /// Whether disabled is enabled.
   final bool disabled;
 }
 
 /// Accordion / collapsible panel container with smooth animated height
 /// expansion and optional single-open accordion mode.
 class PiCollapse extends StatefulWidget {
+  /// Creates a [PiCollapse].
   const PiCollapse({
     super.key,
     required this.items,
@@ -38,15 +51,34 @@ class PiCollapse extends StatefulWidget {
     this.onChanged,
   });
 
+  /// Ordered list of item descriptors.
   final List<PiCollapseItem> items;
+
+  /// The initial expanded ids configuration value.
   final Set<String> initialExpandedIds;
+
+  /// The expanded ids configuration value.
   final Set<String>? expandedIds;
+
+  /// Whether accordion is enabled.
   final bool accordion;
+
+  /// Whether ghost is enabled.
   final bool ghost;
+
+  /// Whether to show dividers.
   final bool showDividers;
+
+  /// The header padding configuration value.
   final EdgeInsetsGeometry? headerPadding;
+
+  /// The body padding configuration value.
   final EdgeInsetsGeometry? bodyPadding;
+
+  /// The header text style configuration value.
   final TextStyle? headerTextStyle;
+
+  /// Callback invoked whenever the value changes.
   final ValueChanged<Set<String>>? onChanged;
 
   @override
@@ -61,7 +93,9 @@ class _PiCollapseState extends State<PiCollapse> {
   @override
   void initState() {
     super.initState();
-    _expanded = Set<String>.from(widget.expandedIds ?? widget.initialExpandedIds);
+    _expanded = Set<String>.from(
+      widget.expandedIds ?? widget.initialExpandedIds,
+    );
   }
 
   void _toggle(PiCollapseItem item) {
@@ -267,19 +301,17 @@ class _PiCollapsePanelState extends State<_PiCollapsePanel>
             child: AnimatedContainer(
               duration: motion.fast,
               curve: motion.easeOut,
-              padding: widget.headerPadding ??
-                  const EdgeInsets.symmetric(
-                    horizontal: 18,
-                    vertical: 14,
-                  ),
+              padding:
+                  widget.headerPadding ??
+                  const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
               decoration: BoxDecoration(
                 color: _pressed && !item.disabled
                     ? c.bgPressed.withValues(alpha: 0.7)
                     : (isHovered
-                        ? c.surfaceHover.withValues(alpha: 0.65)
-                        : (widget.ghost
-                            ? c.surface.withValues(alpha: 0)
-                            : c.surface)),
+                          ? c.surfaceHover.withValues(alpha: 0.65)
+                          : (widget.ghost
+                                ? c.surface.withValues(alpha: 0)
+                                : c.surface)),
                 borderRadius: widget.ghost
                     ? BorderRadius.circular(theme.radii.md)
                     : null,
@@ -316,7 +348,8 @@ class _PiCollapsePanelState extends State<_PiCollapsePanel>
                     child: Text(
                       item.header,
                       textHeightBehavior: piNormalizedTextHeightBehavior,
-                      style: widget.headerTextStyle ??
+                      style:
+                          widget.headerTextStyle ??
                           theme.typography.body.copyWith(
                             fontWeight: FontWeight.w600,
                             color: item.disabled ? c.textDisabled : c.text,
@@ -363,10 +396,12 @@ class _PiCollapsePanelState extends State<_PiCollapsePanel>
                 opacity: _curvedAnimation,
                 child: Container(
                   width: double.infinity,
-                  padding: widget.bodyPadding ??
+                  padding:
+                      widget.bodyPadding ??
                       const EdgeInsets.fromLTRB(44, 10, 18, 18),
-                  color:
-                      widget.ghost ? null : c.bgSubtle.withValues(alpha: 0.4),
+                  color: widget.ghost
+                      ? null
+                      : c.bgSubtle.withValues(alpha: 0.4),
                   child: DefaultTextStyle.merge(
                     style: theme.typography.body.copyWith(
                       color: c.textSecondary,

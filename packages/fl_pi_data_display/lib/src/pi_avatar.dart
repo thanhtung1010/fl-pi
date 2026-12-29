@@ -10,6 +10,7 @@ import 'pi_avatar_utils.dart';
 /// User or entity avatar with safe URL validation, initials fallback, icon
 /// fallback, and optional presence status dot.
 class PiAvatar extends StatefulWidget {
+  /// Creates a [PiAvatar].
   const PiAvatar({
     super.key,
     this.src,
@@ -22,13 +23,28 @@ class PiAvatar extends StatefulWidget {
     this.semanticLabel,
   });
 
+  /// The src configuration value.
   final String? src;
+
+  /// Primary high-contrast foreground text color.
   final String? text;
+
+  /// Vector icon data rendered by this widget or entry.
   final PiIconData icon;
+
+  /// Visual control size variant.
   final PiAvatarSize size;
+
+  /// Corner and silhouette geometry variant.
   final PiAvatarShape shape;
+
+  /// Semantic color tone.
   final PiAvatarTone tone;
+
+  /// Current semantic status state.
   final PiAvatarStatus? status;
+
+  /// Accessibility label announced by screen readers.
   final String? semanticLabel;
 
   @override
@@ -55,8 +71,8 @@ class _PiAvatarState extends State<PiAvatar> {
     final double radius = theme.isPixel
         ? 0
         : (widget.shape == PiAvatarShape.circle
-            ? theme.radii.full
-            : theme.radii.md);
+              ? theme.radii.full
+              : theme.radii.md);
 
     final (Color bg, Color fg, Color border) = switch (widget.tone) {
       PiAvatarTone.standard => (c.bgMuted, c.text, c.borderStrong),
@@ -69,7 +85,8 @@ class _PiAvatarState extends State<PiAvatar> {
 
     final String? trimmedSrc = widget.src?.trim();
     final bool isSafeSrc = !_imageFailed && isSafePiAvatarSrc(trimmedSrc);
-    final bool canUseNetworkImage = isSafeSrc &&
+    final bool canUseNetworkImage =
+        isSafeSrc &&
         (trimmedSrc!.startsWith('http://') ||
             trimmedSrc.startsWith('https://'));
     final bool canUseDataImage =
@@ -84,11 +101,7 @@ class _PiAvatarState extends State<PiAvatar> {
         width: dim,
         height: dim,
         fit: BoxFit.cover,
-        errorBuilder: (
-          BuildContext ctx,
-          Object error,
-          StackTrace? stackTrace,
-        ) {
+        errorBuilder: (BuildContext ctx, Object error, StackTrace? stackTrace) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (mounted && !_imageFailed) {
               setState(() => _imageFailed = true);
@@ -119,19 +132,16 @@ class _PiAvatarState extends State<PiAvatar> {
               width: dim,
               height: dim,
               fit: BoxFit.cover,
-              errorBuilder: (
-                BuildContext ctx,
-                Object error,
-                StackTrace? stackTrace,
-              ) {
-                return _buildFallback(
-                  theme: theme,
-                  initials: initials,
-                  iconDim: iconDim,
-                  fg: fg,
-                  dim: dim,
-                );
-              },
+              errorBuilder:
+                  (BuildContext ctx, Object error, StackTrace? stackTrace) {
+                    return _buildFallback(
+                      theme: theme,
+                      initials: initials,
+                      iconDim: iconDim,
+                      fg: fg,
+                      dim: dim,
+                    );
+                  },
             )
           : _buildFallback(
               theme: theme,
@@ -202,10 +212,7 @@ class _PiAvatarState extends State<PiAvatar> {
                 borderRadius: BorderRadius.circular(
                   theme.isPixel ? 0 : theme.radii.full,
                 ),
-                border: Border.all(
-                  color: c.surface,
-                  width: 1.5,
-                ),
+                border: Border.all(color: c.surface, width: 1.5),
               ),
             ),
           ),
@@ -236,12 +243,15 @@ class _PiAvatarState extends State<PiAvatar> {
         ),
       );
     }
-    return Center(child: PiIcon(widget.icon, size: iconDim, color: fg));
+    return Center(
+      child: PiIcon(widget.icon, size: iconDim, color: fg),
+    );
   }
 }
 
 /// Overlapping group of [PiAvatar] items with a `+N` overflow badge.
 class PiAvatarGroup extends StatelessWidget {
+  /// Creates a [PiAvatarGroup].
   const PiAvatarGroup({
     super.key,
     required this.avatars,
@@ -249,8 +259,13 @@ class PiAvatarGroup extends StatelessWidget {
     this.size = PiAvatarSize.md,
   });
 
+  /// The avatars configuration value.
   final List<PiAvatar> avatars;
+
+  /// Maximum allowed numeric value or visible item count.
   final int max;
+
+  /// Visual control size variant.
   final PiAvatarSize size;
 
   @override

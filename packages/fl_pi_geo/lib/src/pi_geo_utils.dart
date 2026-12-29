@@ -64,21 +64,29 @@ String formatPiCoordinate(PiGeoCoordinate coord) {
 /// Projects a WGS-84 coordinate inside [PiGeoBounds] onto normalized canvas
 /// coordinates `(0..width, 0..height)`.
 Offset projectPiGeoCoordinate(PiGeoCoordinate coord, Size canvasSize) {
-  final double nx = ((coord.longitude - PiGeoBounds.minLng) /
-          (PiGeoBounds.maxLng - PiGeoBounds.minLng))
-      .clamp(0.05, 0.95);
-  final double ny = (1.0 -
-          (coord.latitude - PiGeoBounds.minLat) /
-              (PiGeoBounds.maxLat - PiGeoBounds.minLat))
-      .clamp(0.05, 0.95);
+  final double nx =
+      ((coord.longitude - PiGeoBounds.minLng) /
+              (PiGeoBounds.maxLng - PiGeoBounds.minLng))
+          .clamp(0.05, 0.95);
+  final double ny =
+      (1.0 -
+              (coord.latitude - PiGeoBounds.minLat) /
+                  (PiGeoBounds.maxLat - PiGeoBounds.minLat))
+          .clamp(0.05, 0.95);
   return Offset(nx * canvasSize.width, ny * canvasSize.height);
 }
 
 /// Converts a tapped canvas offset back into a WGS-84 coordinate within
 /// [PiGeoBounds].
 PiGeoCoordinate unprojectPiGeoOffset(Offset local, Size canvasSize) {
-  final double nx = (local.dx / math.max(1.0, canvasSize.width)).clamp(0.0, 1.0);
-  final double ny = (local.dy / math.max(1.0, canvasSize.height)).clamp(0.0, 1.0);
+  final double nx = (local.dx / math.max(1.0, canvasSize.width)).clamp(
+    0.0,
+    1.0,
+  );
+  final double ny = (local.dy / math.max(1.0, canvasSize.height)).clamp(
+    0.0,
+    1.0,
+  );
   final double lng =
       PiGeoBounds.minLng + nx * (PiGeoBounds.maxLng - PiGeoBounds.minLng);
   final double lat =

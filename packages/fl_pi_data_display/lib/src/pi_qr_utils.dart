@@ -5,14 +5,20 @@ import 'pi_qr_constants.dart';
 
 /// Encoded QR code matrix (`modules[row][col] == true` for dark modules).
 class PiQrMatrix {
+  /// Creates a [PiQrMatrix].
   const PiQrMatrix({
     required this.version,
     required this.size,
     required this.modules,
   });
 
+  /// The version configuration value.
   final int version;
+
+  /// Visual control size variant.
   final int size;
+
+  /// The modules configuration value.
   final List<List<bool>> modules;
 }
 
@@ -41,8 +47,10 @@ PiQrMatrix encodePiQrMatrix(
   final int size = version * 4 + 17;
   final int charCountBits = version <= 9 ? 8 : 16;
   final int maxPayloadBytes =
-      ((chosen.totalDataCodewords * 8 - 4 - charCountBits) ~/ 8)
-          .clamp(0, utf8Bytes.length);
+      ((chosen.totalDataCodewords * 8 - 4 - charCountBits) ~/ 8).clamp(
+        0,
+        utf8Bytes.length,
+      );
   final List<int> payload = utf8Bytes.sublist(0, maxPayloadBytes);
 
   // Build bit stream: Byte mode (0100) + length + payload + terminator + padding.
@@ -117,10 +125,14 @@ PiQrMatrix encodePiQrMatrix(
   }
 
   // Prepare matrix and reserve function patterns.
-  final List<List<bool>> modules =
-      List<List<bool>>.generate(size, (_) => List<bool>.filled(size, false));
-  final List<List<bool>> isFunction =
-      List<List<bool>>.generate(size, (_) => List<bool>.filled(size, false));
+  final List<List<bool>> modules = List<List<bool>>.generate(
+    size,
+    (_) => List<bool>.filled(size, false),
+  );
+  final List<List<bool>> isFunction = List<List<bool>>.generate(
+    size,
+    (_) => List<bool>.filled(size, false),
+  );
 
   void setFunction(int r, int c, bool dark) {
     if (r >= 0 && r < size && c >= 0 && c < size) {
@@ -145,7 +157,8 @@ PiQrMatrix encodePiQrMatrix(
           continue;
         }
         final bool inside = dr >= 0 && dr <= 6 && dc >= 0 && dc <= 6;
-        final bool dark = inside &&
+        final bool dark =
+            inside &&
             (dr == 0 ||
                 dr == 6 ||
                 dc == 0 ||
@@ -164,7 +177,8 @@ PiQrMatrix encodePiQrMatrix(
   final List<int> align = piQrAlignmentCenters[version] ?? const <int>[];
   for (int i = 0; i < align.length; i++) {
     for (int j = 0; j < align.length; j++) {
-      final bool isCorner = (i == 0 && j == 0) ||
+      final bool isCorner =
+          (i == 0 && j == 0) ||
           (i == 0 && j == align.length - 1) ||
           (i == align.length - 1 && j == 0);
       if (isCorner) {
@@ -227,8 +241,8 @@ PiQrMatrix encodePiQrMatrix(
         if (!isFunction[r][c]) {
           bool dark = false;
           if (bitIdx < totalBits) {
-            dark = ((finalCodewords[bitIdx >> 3] >> (7 - (bitIdx & 7))) & 1) !=
-                0;
+            dark =
+                ((finalCodewords[bitIdx >> 3] >> (7 - (bitIdx & 7))) & 1) != 0;
             bitIdx++;
           }
           modules[r][c] = dark;
@@ -267,11 +281,7 @@ PiQrMatrix encodePiQrMatrix(
   // Ensure format bits are set for chosen mask.
   _applyFormatBits(bestModules, errorCorrection.formatBits, bestMask);
 
-  return PiQrMatrix(
-    version: version,
-    size: size,
-    modules: bestModules,
-  );
+  return PiQrMatrix(version: version, size: size, modules: bestModules);
 }
 
 bool _maskPredicate(int mask, int r, int c) {

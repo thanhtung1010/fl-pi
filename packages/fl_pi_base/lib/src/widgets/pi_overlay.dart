@@ -16,6 +16,7 @@ typedef PiOverlayContentBuilder = Widget Function(
 /// Anchored portal overlay primitive with automatic viewport flip/clamp,
 /// click-outside dismissal, and `Escape` key dismissal.
 class PiOverlay extends StatefulWidget {
+  /// Creates a [PiOverlay].
   const PiOverlay({
     super.key,
     required this.open,
@@ -31,16 +32,37 @@ class PiOverlay extends StatefulWidget {
     this.overlayPointerPassThrough = false,
   });
 
+  /// Whether open is enabled.
   final bool open;
+
+  /// The overlay builder configuration value.
   final PiOverlayContentBuilder overlayBuilder;
+
+  /// Primary child widget rendered inside this widget.
   final Widget child;
+
+  /// Callback invoked when the overlay is dismissed.
   final VoidCallback? onDismiss;
+
+  /// Preferred anchor placement for the overlay.
   final PiOverlayPlacement placement;
+
+  /// Pixel gap between anchor and overlay.
   final double offset;
+
+  /// The viewport padding configuration value.
   final double viewportPadding;
+
+  /// Whether match target width is enabled.
   final bool matchTargetWidth;
+
+  /// Whether dismiss on outside tap is enabled.
   final bool dismissOnOutsideTap;
+
+  /// Whether dismiss on escape is enabled.
   final bool dismissOnEscape;
+
+  /// Whether overlay pointer pass through is enabled.
   final bool overlayPointerPassThrough;
 
   @override
@@ -64,10 +86,7 @@ class _PiOverlayState extends State<PiOverlay>
   @override
   void initState() {
     super.initState();
-    _animController = AnimationController(
-      vsync: this,
-      duration: PiMotion.fast,
-    );
+    _animController = AnimationController(vsync: this, duration: PiMotion.fast);
     _animController.addStatusListener(_handleAnimationStatus);
     if (widget.open) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -159,8 +178,10 @@ class _PiOverlayState extends State<PiOverlay>
     if (!mounted) {
       return;
     }
-    final OverlayState? overlayState =
-        Overlay.maybeOf(context, rootOverlay: true);
+    final OverlayState? overlayState = Overlay.maybeOf(
+      context,
+      rootOverlay: true,
+    );
     if (overlayState == null) {
       return;
     }
@@ -312,20 +333,16 @@ class _PiOverlayState extends State<PiOverlay>
     final Offset enterSlide = switch (computed.placement) {
       PiOverlayPlacement.top ||
       PiOverlayPlacement.topStart ||
-      PiOverlayPlacement.topEnd =>
-        Offset(0, slideDist),
+      PiOverlayPlacement.topEnd => Offset(0, slideDist),
       PiOverlayPlacement.bottom ||
       PiOverlayPlacement.bottomStart ||
-      PiOverlayPlacement.bottomEnd =>
-        Offset(0, -slideDist),
+      PiOverlayPlacement.bottomEnd => Offset(0, -slideDist),
       PiOverlayPlacement.left ||
       PiOverlayPlacement.leftStart ||
-      PiOverlayPlacement.leftEnd =>
-        Offset(slideDist, 0),
+      PiOverlayPlacement.leftEnd => Offset(slideDist, 0),
       PiOverlayPlacement.right ||
       PiOverlayPlacement.rightStart ||
-      PiOverlayPlacement.rightEnd =>
-        Offset(-slideDist, 0),
+      PiOverlayPlacement.rightEnd => Offset(-slideDist, 0),
     };
 
     final PiMotionTokens motion = theme.motion;
@@ -354,10 +371,11 @@ class _PiOverlayState extends State<PiOverlay>
                   final double t = motion.easeOut.transform(
                     _animController.value,
                   );
-                  final double scale = motion.overlayEnterScale +
+                  final double scale =
+                      motion.overlayEnterScale +
                       (1.0 - motion.overlayEnterScale) * t;
-                  final Offset offset = Offset.lerp(enterSlide, Offset.zero, t) ??
-                      Offset.zero;
+                  final Offset offset =
+                      Offset.lerp(enterSlide, Offset.zero, t) ?? Offset.zero;
                   return Opacity(
                     opacity: t.clamp(0.0, 1.0),
                     child: Transform.translate(
@@ -381,9 +399,6 @@ class _PiOverlayState extends State<PiOverlay>
 
   @override
   Widget build(BuildContext context) {
-    return KeyedSubtree(
-      key: _targetKey,
-      child: widget.child,
-    );
+    return KeyedSubtree(key: _targetKey, child: widget.child);
   }
 }

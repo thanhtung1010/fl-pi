@@ -5,7 +5,10 @@ import '../theme/pi_theme_constants.dart';
 
 /// Size presets for [PiCard].
 enum PiCardSize {
+  /// The sm option for [PiCardSize].
   sm,
+
+  /// The md option for [PiCardSize].
   md,
 }
 
@@ -15,6 +18,7 @@ enum PiCardSize {
 /// Automatically adapts border radius, border stroke, and shadows between
 /// [PiPreset.modern] and [PiPreset.pixel].
 class PiCard extends StatefulWidget {
+  /// Creates a [PiCard].
   const PiCard({
     super.key,
     required this.body,
@@ -31,17 +35,40 @@ class PiCard extends StatefulWidget {
     this.padding,
   });
 
+  /// Main body content widget.
   final Widget body;
+
+  /// The cover configuration value.
   final Widget? cover;
+
+  /// Optional custom header widget.
   final Widget? header;
+
+  /// Primary heading text.
   final String? title;
+
+  /// Optional trailing widget rendered opposite the header title.
   final Widget? extra;
+
+  /// Optional custom footer widget.
   final Widget? footer;
+
+  /// Visual control size variant.
   final PiCardSize size;
+
+  /// Whether bordered is enabled.
   final bool bordered;
+
+  /// Whether elevated is enabled.
   final bool elevated;
+
+  /// Whether hoverable is enabled.
   final bool hoverable;
+
+  /// Callback invoked when tapped.
   final VoidCallback? onTap;
+
+  /// Interior padding around the content.
   final EdgeInsetsGeometry? padding;
 
   bool get _hasHeader => header != null || title != null || extra != null;
@@ -65,27 +92,27 @@ class _PiCardState extends State<PiCard> {
     final BorderRadius borderRadius = BorderRadius.circular(theme.radii.lg);
     final bool isClickable = widget.onTap != null;
     final bool interactiveHover = widget.hoverable || isClickable;
-    final bool themeChanged = (_lastBrightness != null &&
-            _lastBrightness != theme.brightness) ||
+    final bool themeChanged =
+        (_lastBrightness != null && _lastBrightness != theme.brightness) ||
         (_lastPreset != null && _lastPreset != theme.preset);
     _lastBrightness = theme.brightness;
     _lastPreset = theme.preset;
 
     final List<BoxShadow> boxShadows = theme.isPixel
         ? (_pressed && isClickable
-            ? const <BoxShadow>[]
-            : ((_hovered || _focused) && interactiveHover
-                ? theme.shadows.lg
-                : theme.shadows.md))
+              ? const <BoxShadow>[]
+              : ((_hovered || _focused) && interactiveHover
+                    ? theme.shadows.lg
+                    : theme.shadows.md))
         : (((_hovered || _focused) && interactiveHover) || widget.elevated
-            ? theme.shadows.md
-            : theme.shadows.sm);
+              ? theme.shadows.md
+              : theme.shadows.sm);
 
     final Color borderColor = _focused && isClickable
         ? colors.primary
         : ((_hovered && interactiveHover)
-            ? colors.borderHover
-            : (theme.isPixel ? colors.borderStrong : colors.border));
+              ? colors.borderHover
+              : (theme.isPixel ? colors.borderStrong : colors.border));
 
     final PiMotionTokens motion = theme.motion;
     final double cardPad = widget.size == PiCardSize.sm
@@ -118,7 +145,8 @@ class _PiCardState extends State<PiCard> {
                 horizontal: cardPad,
                 vertical: headerVPad,
               ),
-              child: widget.header ??
+              child:
+                  widget.header ??
                   Wrap(
                     spacing: theme.spacing(3),
                     runSpacing: theme.spacing(2),
@@ -174,10 +202,7 @@ class _PiCardState extends State<PiCard> {
       color: _pressed && isClickable ? colors.surfaceHover : colors.surface,
       borderRadius: borderRadius,
       border: widget.bordered
-          ? Border.all(
-              color: borderColor,
-              width: theme.borders.thin,
-            )
+          ? Border.all(color: borderColor, width: theme.borders.thin)
           : null,
       boxShadow: boxShadows,
     );
@@ -194,15 +219,13 @@ class _PiCardState extends State<PiCard> {
             decoration: cardDecoration,
             child: clippedContent,
           )
-        : DecoratedBox(
-            decoration: cardDecoration,
-            child: clippedContent,
-          );
+        : DecoratedBox(decoration: cardDecoration, child: clippedContent);
 
     if (isClickable) {
       if (theme.isPixel) {
-        final Offset pixelOffset =
-            _pressed ? motion.pixelPressOffset : Offset.zero;
+        final Offset pixelOffset = _pressed
+            ? motion.pixelPressOffset
+            : Offset.zero;
         card = TweenAnimationBuilder<Offset>(
           tween: Tween<Offset>(end: pixelOffset),
           duration: motion.fast,

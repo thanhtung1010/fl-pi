@@ -3,25 +3,37 @@ import 'package:flutter/widgets.dart';
 
 /// Empty-state placeholder matching `@ng-pi` `PiResult(status: 'empty')`.
 class PiEmpty extends StatelessWidget {
+  /// Creates an empty-state placeholder widget.
   const PiEmpty({
     super.key,
-    this.title = 'No data available',
+    this.title,
     this.description,
     this.icon = PiIcons.inbox,
     this.action,
     this.compact = false,
   });
 
-  final String title;
+  /// Headline message; defaults to [PiLocalizations.emptyTitle].
+  final String? title;
+
+  /// Optional supporting copy rendered below [title].
   final String? description;
+
+  /// Center vector icon rendered above [title].
   final PiIconData icon;
+
+  /// Optional recovery action widget rendered below [description].
   final Widget? action;
+
+  /// Whether to use tighter vertical padding and a smaller icon container.
   final bool compact;
 
   @override
   Widget build(BuildContext context) {
     final PiTheme theme = context.piTheme;
     final PiColorPalette c = theme.colors;
+    final String resolvedTitle =
+        title ?? PiLocalizations.of(context).emptyTitle;
 
     return Padding(
       padding: EdgeInsets.symmetric(
@@ -41,20 +53,13 @@ class PiEmpty extends StatelessWidget {
                 borderRadius: BorderRadius.circular(
                   theme.isPixel ? 0 : theme.radii.full,
                 ),
-                border: Border.all(
-                  color: c.border,
-                  width: theme.borders.thin,
-                ),
+                border: Border.all(color: c.border, width: theme.borders.thin),
               ),
-              child: PiIcon(
-                icon,
-                size: compact ? 20 : 26,
-                color: c.textMuted,
-              ),
+              child: PiIcon(icon, size: compact ? 20 : 26, color: c.textMuted),
             ),
             SizedBox(height: theme.spacing(3)),
             Text(
-              title,
+              resolvedTitle,
               textAlign: TextAlign.center,
               style: theme.typography.body.copyWith(
                 fontWeight: FontWeight.w600,
@@ -68,9 +73,7 @@ class PiEmpty extends StatelessWidget {
                 child: Text(
                   description!,
                   textAlign: TextAlign.center,
-                  style: theme.typography.caption.copyWith(
-                    color: c.textMuted,
-                  ),
+                  style: theme.typography.caption.copyWith(color: c.textMuted),
                 ),
               ),
             ],

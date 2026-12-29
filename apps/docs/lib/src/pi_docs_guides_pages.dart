@@ -62,28 +62,22 @@ class _PiDocsGettingStartedPageState extends State<PiDocsGettingStartedPage> {
                 key: 'name',
                 title: 'Package',
                 flex: 2,
-                cellBuilder: (_, row) => PiText(
-                  row.name,
-                  variant: PiTextVariant.code,
-                ),
+                cellBuilder: (_, row) =>
+                    PiText(row.name, variant: PiTextVariant.code),
               ),
               PiTableColumn<({String name, String role, String deps})>(
                 key: 'role',
                 title: 'Contents',
                 flex: 4,
-                cellBuilder: (_, row) => PiText(
-                  row.role,
-                  variant: PiTextVariant.b3,
-                ),
+                cellBuilder: (_, row) =>
+                    PiText(row.role, variant: PiTextVariant.b3),
               ),
               PiTableColumn<({String name, String role, String deps})>(
                 key: 'deps',
                 title: 'Internal Deps',
                 flex: 2,
-                cellBuilder: (_, row) => PiBadge(
-                  label: row.deps,
-                  variant: PiBadgeVariant.outline,
-                ),
+                cellBuilder: (_, row) =>
+                    PiBadge(label: row.deps, variant: PiBadgeVariant.outline),
               ),
             ],
           ),
@@ -146,8 +140,7 @@ class MyApp extends StatelessWidget {
         const SizedBox(height: PiSpacing.xl),
         PiDemoBox(
           title: '4. Your First Interactive Screen',
-          description:
-              'Every widget reads semantic tokens from context.piTheme automatically.',
+          description: 'Every widget reads semantic tokens from context.piTheme automatically.',
           defaultExpanded: true,
           code: '''PiSpace(
   wrap: true,
@@ -220,8 +213,11 @@ class PiDocsThemeDensityPage extends StatelessWidget {
   final ValueChanged<PiDensity> onDensityChanged;
 
   String _formatHex(Color color) {
-    final String argb =
-        color.toARGB32().toRadixString(16).padLeft(8, '0').toUpperCase();
+    final String argb = color
+        .toARGB32()
+        .toRadixString(16)
+        .padLeft(8, '0')
+        .toUpperCase();
     return '#${argb.substring(2)}';
   }
 
@@ -230,9 +226,11 @@ class PiDocsThemeDensityPage extends StatelessWidget {
     final PiTheme theme = context.piTheme;
     final PiColorPalette c = theme.colors;
 
-    final String factoryName =
-        brightness == Brightness.dark ? 'PiTheme.dark' : 'PiTheme.light';
-    final String liveSnippet = '''final PiTheme theme = $factoryName(
+    final String factoryName = brightness == Brightness.dark
+        ? 'PiTheme.dark'
+        : 'PiTheme.light';
+    final String liveSnippet =
+        '''final PiTheme theme = $factoryName(
   preset: PiPreset.${preset.name},
   density: PiDensity.${density.name},
 );
@@ -244,23 +242,23 @@ PiThemeScope(
 
     final List<({String name, Color color})> swatches =
         <({String name, Color color})>[
-      (name: 'bg', color: c.bg),
-      (name: 'surface', color: c.surface),
-      (name: 'bgSubtle', color: c.bgSubtle),
-      (name: 'bgMuted', color: c.bgMuted),
-      (name: 'primary', color: c.primary),
-      (name: 'primaryHover', color: c.primaryHover),
-      (name: 'sweet', color: c.sweet),
-      (name: 'highlight', color: c.highlight),
-      (name: 'text', color: c.text),
-      (name: 'textSecondary', color: c.textSecondary),
-      (name: 'textMuted', color: c.textMuted),
-      (name: 'borderStrong', color: c.borderStrong),
-      (name: 'success', color: c.success),
-      (name: 'warning', color: c.warning),
-      (name: 'error', color: c.error),
-      (name: 'info', color: c.info),
-    ];
+          (name: 'bg', color: c.bg),
+          (name: 'surface', color: c.surface),
+          (name: 'bgSubtle', color: c.bgSubtle),
+          (name: 'bgMuted', color: c.bgMuted),
+          (name: 'primary', color: c.primary),
+          (name: 'primaryHover', color: c.primaryHover),
+          (name: 'sweet', color: c.sweet),
+          (name: 'highlight', color: c.highlight),
+          (name: 'text', color: c.text),
+          (name: 'textSecondary', color: c.textSecondary),
+          (name: 'textMuted', color: c.textMuted),
+          (name: 'borderStrong', color: c.borderStrong),
+          (name: 'success', color: c.success),
+          (name: 'warning', color: c.warning),
+          (name: 'error', color: c.error),
+          (name: 'info', color: c.info),
+        ];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -268,8 +266,7 @@ PiThemeScope(
         const PiDocsPageHeader(page: PiDocsPage.themeDensity),
         PiDemoBox(
           title: 'Live Theme & Density Playground',
-          description:
-              'Toggle brightness, preset, and density live. The generated Dart configuration updates immediately.',
+          description: 'Toggle brightness, preset, and density live. The generated Dart configuration updates immediately.',
           defaultExpanded: true,
           code: liveSnippet,
           child: PiGrid(
@@ -553,7 +550,9 @@ PiThemeScope(
         color: theme.colors.surface,
         borderRadius: BorderRadius.circular(radius),
         border: Border.all(
-          color: theme.isPixel ? theme.colors.borderStrong : theme.colors.border,
+          color: theme.isPixel
+              ? theme.colors.borderStrong
+              : theme.colors.border,
           width: theme.borders.thin,
         ),
         boxShadow: shadows,
@@ -598,8 +597,6 @@ class _PiDocsLocalizationPageState extends State<PiDocsLocalizationPage> {
       currency: 'VND',
       notation: PiCurrencyNotation.compact,
     ).format(1250000);
-    final String usdFormatted = const PiCurrencyFormatter(currency: 'USD')
-        .format(499.95);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -607,15 +604,13 @@ class _PiDocsLocalizationPageState extends State<PiDocsLocalizationPage> {
         const PiDocsPageHeader(page: PiDocsPage.i18n),
         const PiAlert(
           type: PiAlertType.info,
-          title: 'Zero Localization Lock-In',
-          description:
-              'All fl-pi widgets accept plain localized strings for labels, placeholders, and button text, while fl_pi_data_entry and fl_pi_geo ship built-in locale presets for currency formatting and Vietnamese administrative units.',
+          title: 'Built-In PiLocalizations Delegate (EN / VI)',
+          description: 'Register PiLocalizations.delegate in WidgetsApp.localizationsDelegates for automatic English and Vietnamese translations across PiTable, PiEmpty, PiTransfer, PiSchedule, PiTour, PiCommandPalette, and PiGeo widgets. Calling PiLocalizations.of(context) gracefully falls back to English even without registering the delegate.',
         ),
         const SizedBox(height: PiSpacing.xl),
         PiDemoBox(
           title: 'Live Language & Currency Locale Preview',
-          description:
-              'Switch between Vietnamese (vi-VN) and English (en-US) to inspect locale-aware formatting and geo labels.',
+          description: 'Switch between Vietnamese (vi-VN) and English (en-US) to inspect PiLocalizations.delegate, currency formatting, and geo labels live.',
           extra: PiRadioGroup<PiGeoLocale>(
             style: PiRadioGroupStyle.button,
             value: _locale,
@@ -625,70 +620,94 @@ class _PiDocsLocalizationPageState extends State<PiDocsLocalizationPage> {
               PiRadioOption<PiGeoLocale>(value: PiGeoLocale.en, label: 'EN'),
             ],
           ),
-          code: '''final String vnd = const PiCurrencyFormatter(
-  currency: 'VND',
-  notation: PiCurrencyNotation.compact,
-).format(1250000);
-
-PiAddressPicker(
-  locale: PiGeoLocale.${_locale.name},
-  value: address,
-  onChanged: (PiAddressValue next) => setState(() => address = next),
+          code:
+              '''WidgetsApp(
+  supportedLocales: PiLocalizations.supportedLocales,
+  localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
+    PiLocalizations.delegate,
+    DefaultWidgetsLocalizations.delegate,
+  ],
+  locale: const Locale('${_locale.name}'),
+  // ...
 )''',
-          child: PiGrid(
-            columns: 1,
-            smColumns: 3,
-            gap: 3,
-            children: <Widget>[
-              PiCard(
-                size: PiCardSize.sm,
-                title: 'Active Locale',
-                body: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    PiText(localeTag, variant: PiTextVariant.h3),
-                    const SizedBox(height: PiSpacing.xs),
-                    PiText(
-                      isVi ? 'Tiếng Việt (Việt Nam)' : 'English (United States)',
-                      variant: PiTextVariant.caption,
-                      tone: PiTextTone.muted,
-                    ),
-                  ],
-                ),
-              ),
-              PiCard(
-                size: PiCardSize.sm,
-                title: 'VND Format',
-                body: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    PiText(vndFormatted, variant: PiTextVariant.h3),
-                    const SizedBox(height: PiSpacing.xs),
-                    PiText(
-                      'Compact: $vndCompact',
-                      variant: PiTextVariant.caption,
-                      tone: PiTextTone.muted,
-                    ),
-                  ],
-                ),
-              ),
-              PiCard(
-                size: PiCardSize.sm,
-                title: 'USD Format',
-                body: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    PiText(usdFormatted, variant: PiTextVariant.h3),
-                    const SizedBox(height: PiSpacing.xs),
-                    const PiText(
-                      'Separators: "," group / "." decimal',
-                      variant: PiTextVariant.caption,
-                      tone: PiTextTone.muted,
-                    ),
-                  ],
-                ),
-              ),
+          child: Localizations(
+            locale: Locale(_locale.name),
+            delegates: const <LocalizationsDelegate<dynamic>>[
+              PiLocalizations.delegate,
+              DefaultWidgetsLocalizations.delegate,
             ],
+            child: Builder(
+              builder: (BuildContext l10nContext) {
+                final PiLocalizations l10n = PiLocalizations.of(l10nContext);
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    PiGrid(
+                      columns: 1,
+                      smColumns: 3,
+                      gap: 3,
+                      children: <Widget>[
+                        PiCard(
+                          size: PiCardSize.sm,
+                          title: 'Active Locale',
+                          body: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              PiText(localeTag, variant: PiTextVariant.h3),
+                              const SizedBox(height: PiSpacing.xs),
+                              PiText(
+                                isVi
+                                    ? 'Tiếng Việt (Việt Nam)'
+                                    : 'English (United States)',
+                                variant: PiTextVariant.caption,
+                                tone: PiTextTone.muted,
+                              ),
+                            ],
+                          ),
+                        ),
+                        PiCard(
+                          size: PiCardSize.sm,
+                          title: 'VND Format',
+                          body: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              PiText(vndFormatted, variant: PiTextVariant.h3),
+                              const SizedBox(height: PiSpacing.xs),
+                              PiText(
+                                'Compact: $vndCompact',
+                                variant: PiTextVariant.caption,
+                                tone: PiTextTone.muted,
+                              ),
+                            ],
+                          ),
+                        ),
+                        PiCard(
+                          size: PiCardSize.sm,
+                          title: 'PiLocalizations Strings',
+                          body: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              PiText(
+                                l10n.paginationSummary(1, 5, 24),
+                                variant: PiTextVariant.s2,
+                              ),
+                              const SizedBox(height: PiSpacing.xs),
+                              PiText(
+                                '${l10n.transferSourceTitle} → ${l10n.transferTargetTitle} · ${l10n.scheduleToday}',
+                                variant: PiTextVariant.caption,
+                                tone: PiTextTone.muted,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: PiSpacing.md),
+                    const PiEmpty(compact: true),
+                  ],
+                );
+              },
+            ),
           ),
         ),
         const SizedBox(height: PiSpacing.xl),

@@ -4,14 +4,20 @@ import 'package:flutter/widgets.dart';
 
 /// Size options for [PiSegmented], scaled by active [PiDensity].
 enum PiSegmentedSize {
+  /// The sm option for [PiSegmentedSize].
   sm,
+
+  /// The md option for [PiSegmentedSize].
   md,
+
+  /// The lg option for [PiSegmentedSize].
   lg,
 }
 
 /// Option descriptor for [PiSegmented].
 @immutable
 class PiSegmentedOption<T> {
+  /// Creates a [PiSegmentedOption].
   const PiSegmentedOption({
     required this.value,
     required this.label,
@@ -19,15 +25,23 @@ class PiSegmentedOption<T> {
     this.disabled = false,
   });
 
+  /// Current value represented by this control or item.
   final T value;
+
+  /// Display text label.
   final String label;
+
+  /// Vector icon data rendered by this widget or entry.
   final PiIconData? icon;
+
+  /// Whether disabled is enabled.
   final bool disabled;
 }
 
 /// Segmented control with a smooth, preset-aware sliding active thumb,
 /// hover/focus/press feedback, and keyboard arrow navigation.
 class PiSegmented<T> extends StatefulWidget {
+  /// Creates a [PiSegmented].
   const PiSegmented({
     super.key,
     required this.options,
@@ -39,12 +53,25 @@ class PiSegmented<T> extends StatefulWidget {
     this.disabled = false,
   });
 
+  /// Selectable option descriptors.
   final List<PiSegmentedOption<T>> options;
+
+  /// Current value represented by this control or item.
   final T? value;
+
+  /// Callback invoked whenever the value changes.
   final ValueChanged<T> onChanged;
+
+  /// Visual control size variant.
   final PiSegmentedSize size;
+
+  /// Whether expanded is enabled.
   final bool expanded;
+
+  /// Whether block is enabled.
   final bool block;
+
+  /// Whether disabled is enabled.
   final bool disabled;
 
   bool get _isExpanded => expanded || block;
@@ -89,7 +116,8 @@ class _PiSegmentedState<T> extends State<PiSegmented<T>> {
     }
     if (!widget._isExpanded) {
       final bool valueChanged = oldWidget.value != widget.value;
-      final bool layoutChanged = oldWidget.size != widget.size ||
+      final bool layoutChanged =
+          oldWidget.size != widget.size ||
           oldWidget.options.length != widget.options.length ||
           oldWidget._isExpanded != widget._isExpanded;
       if (valueChanged || layoutChanged) {
@@ -131,8 +159,9 @@ class _PiSegmentedState<T> extends State<PiSegmented<T>> {
   }
 
   void _measureActive({required bool animate}) {
-    final int activeIndex = widget.options
-        .indexWhere((PiSegmentedOption<T> opt) => opt.value == widget.value);
+    final int activeIndex = widget.options.indexWhere(
+      (PiSegmentedOption<T> opt) => opt.value == widget.value,
+    );
     if (activeIndex < 0 || activeIndex >= _itemKeys.length) {
       if (_thumbLeft != null || _thumbWidth != null) {
         setState(() {
@@ -144,8 +173,8 @@ class _PiSegmentedState<T> extends State<PiSegmented<T>> {
     }
 
     final RenderObject? rowRo = _rowKey.currentContext?.findRenderObject();
-    final RenderObject? itemRo =
-        _itemKeys[activeIndex].currentContext?.findRenderObject();
+    final RenderObject? itemRo = _itemKeys[activeIndex].currentContext
+        ?.findRenderObject();
     if (rowRo is! RenderBox ||
         itemRo is! RenderBox ||
         !rowRo.hasSize ||
@@ -244,8 +273,8 @@ class _PiSegmentedState<T> extends State<PiSegmented<T>> {
     };
 
     const double inset = 3;
-    final double innerHeight =
-        (height - inset * 2 - theme.borders.thin * 2).clamp(24.0, double.infinity);
+    final double innerHeight = (height - inset * 2 - theme.borders.thin * 2)
+        .clamp(24.0, double.infinity);
 
     final double hPad = switch (widget.size) {
       PiSegmentedSize.sm => 10,
@@ -265,8 +294,9 @@ class _PiSegmentedState<T> extends State<PiSegmented<T>> {
       PiSegmentedSize.lg => 16,
     };
 
-    final int activeIndex = widget.options
-        .indexWhere((PiSegmentedOption<T> opt) => opt.value == widget.value);
+    final int activeIndex = widget.options.indexWhere(
+      (PiSegmentedOption<T> opt) => opt.value == widget.value,
+    );
     final bool hasMeasuredThumb =
         !widget._isExpanded && _thumbLeft != null && _thumbWidth != null;
 
@@ -301,8 +331,8 @@ class _PiSegmentedState<T> extends State<PiSegmented<T>> {
       final Color bg = useFallbackBg
           ? c.surface
           : (isHovered && !isSelected
-              ? c.surfaceHover.withValues(alpha: 0.7)
-              : c.surface.withValues(alpha: 0));
+                ? c.surfaceHover.withValues(alpha: 0.7)
+                : c.surface.withValues(alpha: 0));
 
       Widget itemWidget = KeyedSubtree(
         key: _itemKeys[index],
@@ -365,19 +395,21 @@ class _PiSegmentedState<T> extends State<PiSegmented<T>> {
                               width: theme.borders.focusRingWidth,
                             )
                           : (useFallbackBg
-                              ? Border.all(
-                                  color: theme.isPixel
-                                      ? c.borderStrong
-                                      : c.border,
-                                  width: theme.borders.thin,
-                                )
-                              : null),
-                      boxShadow:
-                          useFallbackBg ? theme.shadows.sm : const <BoxShadow>[],
+                                ? Border.all(
+                                    color: theme.isPixel
+                                        ? c.borderStrong
+                                        : c.border,
+                                    width: theme.borders.thin,
+                                  )
+                                : null),
+                      boxShadow: useFallbackBg
+                          ? theme.shadows.sm
+                          : const <BoxShadow>[],
                     ),
                     child: Row(
-                      mainAxisSize:
-                          widget._isExpanded ? MainAxisSize.max : MainAxisSize.min,
+                      mainAxisSize: widget._isExpanded
+                          ? MainAxisSize.max
+                          : MainAxisSize.min,
                       mainAxisAlignment: MainAxisAlignment.center,
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: <Widget>[
@@ -451,11 +483,11 @@ class _PiSegmentedState<T> extends State<PiSegmented<T>> {
             child: IgnorePointer(child: thumbSurface),
           ),
         Row(
-          mainAxisSize: widget._isExpanded ? MainAxisSize.max : MainAxisSize.min,
+          mainAxisSize: widget._isExpanded
+              ? MainAxisSize.max
+              : MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.center,
-          children: <Widget>[
-            for (int i = 0; i < count; i++) buildSegment(i),
-          ],
+          children: <Widget>[for (int i = 0; i < count; i++) buildSegment(i)],
         ),
       ],
     );

@@ -11,6 +11,7 @@ enum PiPreset {
   /// typography, and hard offset shadows.
   pixel('Pixel');
 
+  /// Creates a [PiPreset].
   const PiPreset(this.label);
 
   /// Human-readable display label for UI controls.
@@ -31,6 +32,7 @@ enum PiDensity {
   /// Generous spacing (4.5px base unit, 48px standard control height).
   comfortable('Comfortable');
 
+  /// Creates a [PiDensity].
   const PiDensity(this.label);
 
   /// Human-readable display label for UI controls.
@@ -39,16 +41,37 @@ enum PiDensity {
 
 /// Canonical 4px spacing scale tokens.
 abstract final class PiSpacing {
+  /// Zero spacing token.
   static const double none = 0;
+
+  /// Extra-small scale token.
   static const double xs = 4;
+
+  /// Small scale token.
   static const double sm = 8;
+
+  /// Medium (default) scale token.
   static const double md = 12;
+
+  /// Large scale token.
   static const double lg = 16;
+
+  /// Default constant for x20.
   static const double x20 = 20;
+
+  /// Extra-large scale token.
   static const double xl = 24;
+
+  /// Double extra-large scale token.
   static const double xxl = 32;
+
+  /// Default constant for x40.
   static const double x40 = 40;
+
+  /// Default constant for x48.
   static const double x48 = 48;
+
+  /// Default constant for x64.
   static const double x64 = 64;
 }
 
@@ -62,6 +85,7 @@ const TextHeightBehavior piNormalizedTextHeightBehavior = TextHeightBehavior(
 /// Preset-aware motion durations, easing curves, and tactile transform offsets.
 @immutable
 class PiMotionTokens {
+  /// Creates a [PiMotionTokens].
   const PiMotionTokens({
     required this.fast,
     required this.normal,
@@ -73,13 +97,28 @@ class PiMotionTokens {
     required this.pixelPressOffset,
   });
 
+  /// Fast micro-interaction duration (hover, press, focus).
   final Duration fast;
+
+  /// Standard transition duration for panels and popovers.
   final Duration normal;
+
+  /// Slower transition duration for larger layout or modal animations.
   final Duration slow;
+
+  /// Deceleration curve used for entering transitions.
   final Curve easeOut;
+
+  /// Symmetric easing curve used for continuous state transitions.
   final Curve easeInOut;
+
+  /// Initial scale factor for entering overlays and modals.
   final double overlayEnterScale;
+
+  /// Target scale factor applied while pressing buttons in Modern mode.
   final double buttonPressScale;
+
+  /// Tactile pixel shift applied while pressing controls in Pixel mode.
   final Offset pixelPressOffset;
 
   /// Linearly interpolates between two [PiMotionTokens].
@@ -103,7 +142,7 @@ class PiMotionTokens {
       buttonPressScale: lerpDouble(a.buttonPressScale, b.buttonPressScale),
       pixelPressOffset:
           Offset.lerp(a.pixelPressOffset, b.pixelPressOffset, t) ??
-              b.pixelPressOffset,
+          b.pixelPressOffset,
     );
   }
 }
@@ -137,27 +176,51 @@ const PiMotionTokens piPixelMotion = PiMotionTokens(
 /// Prefer reading preset-aware tokens from `context.piTheme.motion` inside
 /// widget `build()` methods.
 abstract final class PiMotion {
+  /// Fast micro-interaction duration (hover, press, focus).
   static const Duration fast = Duration(milliseconds: 140);
+
+  /// Standard transition duration for panels and popovers.
   static const Duration normal = Duration(milliseconds: 200);
+
+  /// Slower transition duration for larger layout or modal animations.
   static const Duration slow = Duration(milliseconds: 280);
+
+  /// Default constant for standard curve.
   static const Curve standardCurve = Curves.easeOutCubic;
+
+  /// Deceleration curve used for entering transitions.
   static const Curve easeOut = Curves.easeOutCubic;
+
+  /// Symmetric easing curve used for continuous state transitions.
   static const Curve easeInOut = Curves.easeInOutCubic;
+
+  /// Initial scale factor for entering overlays and modals.
   static const double overlayEnterScale = 0.96;
+
+  /// Target scale factor applied while pressing buttons in Modern mode.
   static const double buttonPressScale = 0.98;
+
+  /// Tactile pixel shift applied while pressing controls in Pixel mode.
   static const Offset pixelPressOffset = Offset(2, 2);
 }
 
 /// Font family constants matching `@ng-pi`.
 abstract final class PiFontFamilies {
+  /// Default constant for sans.
   static const String sans = 'Inter';
+
+  /// Default constant for mono.
   static const String mono = 'JetBrains Mono';
+
+  /// Default constant for sans fallback.
   static const List<String> sansFallback = <String>[
     'SF Pro Text',
     'Segoe UI',
     'Roboto',
     'sans-serif',
   ];
+
+  /// Default constant for mono fallback.
   static const List<String> monoFallback = <String>[
     'SF Mono',
     'Menlo',
@@ -170,6 +233,7 @@ abstract final class PiFontFamilies {
 /// Density-specific control heights and padding metrics.
 @immutable
 class PiDensityMetrics {
+  /// Creates a [PiDensityMetrics].
   const PiDensityMetrics({
     required this.spacingUnit,
     required this.controlSm,
@@ -184,16 +248,37 @@ class PiDensityMetrics {
     required this.cardFooterVertical,
   });
 
+  /// Base spacing multiplier unit in logical pixels.
   final double spacingUnit;
+
+  /// Small control height in logical pixels.
   final double controlSm;
+
+  /// Standard control height in logical pixels.
   final double controlMd;
+
+  /// Large control height in logical pixels.
   final double controlLg;
+
+  /// Default height for text inputs and select triggers.
   final double inputHeight;
+
+  /// Horizontal padding for small buttons.
   final double buttonPaddingSm;
+
+  /// Horizontal padding for medium buttons.
   final double buttonPaddingMd;
+
+  /// Horizontal padding for large buttons.
   final double buttonPaddingLg;
+
+  /// Default interior padding for cards.
   final double cardPadding;
+
+  /// Vertical padding applied to card headers.
   final double cardHeaderVertical;
+
+  /// Vertical padding applied to card footers.
   final double cardFooterVertical;
 
   /// Canonical control height (`compact`: 32, `standard`: 40, `comfortable`: 48)
@@ -217,8 +302,14 @@ class PiDensityMetrics {
       buttonPaddingMd: lerpDouble(a.buttonPaddingMd, b.buttonPaddingMd),
       buttonPaddingLg: lerpDouble(a.buttonPaddingLg, b.buttonPaddingLg),
       cardPadding: lerpDouble(a.cardPadding, b.cardPadding),
-      cardHeaderVertical: lerpDouble(a.cardHeaderVertical, b.cardHeaderVertical),
-      cardFooterVertical: lerpDouble(a.cardFooterVertical, b.cardFooterVertical),
+      cardHeaderVertical: lerpDouble(
+        a.cardHeaderVertical,
+        b.cardHeaderVertical,
+      ),
+      cardFooterVertical: lerpDouble(
+        a.cardFooterVertical,
+        b.cardFooterVertical,
+      ),
     );
   }
 }
@@ -228,50 +319,51 @@ class PiDensityMetrics {
 /// `comfortable`: 48).
 const Map<PiDensity, PiDensityMetrics> piDensityMetricsMap =
     <PiDensity, PiDensityMetrics>{
-  PiDensity.compact: PiDensityMetrics(
-    spacingUnit: 3.5,
-    controlSm: 28,
-    controlMd: 32,
-    controlLg: 36,
-    inputHeight: 32,
-    buttonPaddingSm: 10,
-    buttonPaddingMd: 14,
-    buttonPaddingLg: 18,
-    cardPadding: 14,
-    cardHeaderVertical: 12,
-    cardFooterVertical: 10,
-  ),
-  PiDensity.standard: PiDensityMetrics(
-    spacingUnit: 4.0,
-    controlSm: 32,
-    controlMd: 40,
-    controlLg: 48,
-    inputHeight: 40,
-    buttonPaddingSm: 12,
-    buttonPaddingMd: 16,
-    buttonPaddingLg: 20,
-    cardPadding: 20,
-    cardHeaderVertical: 14,
-    cardFooterVertical: 14,
-  ),
-  PiDensity.comfortable: PiDensityMetrics(
-    spacingUnit: 4.5,
-    controlSm: 40,
-    controlMd: 48,
-    controlLg: 56,
-    inputHeight: 48,
-    buttonPaddingSm: 16,
-    buttonPaddingMd: 22,
-    buttonPaddingLg: 26,
-    cardPadding: 24,
-    cardHeaderVertical: 18,
-    cardFooterVertical: 16,
-  ),
-};
+      PiDensity.compact: PiDensityMetrics(
+        spacingUnit: 3.5,
+        controlSm: 28,
+        controlMd: 32,
+        controlLg: 36,
+        inputHeight: 32,
+        buttonPaddingSm: 10,
+        buttonPaddingMd: 14,
+        buttonPaddingLg: 18,
+        cardPadding: 14,
+        cardHeaderVertical: 12,
+        cardFooterVertical: 10,
+      ),
+      PiDensity.standard: PiDensityMetrics(
+        spacingUnit: 4.0,
+        controlSm: 32,
+        controlMd: 40,
+        controlLg: 48,
+        inputHeight: 40,
+        buttonPaddingSm: 12,
+        buttonPaddingMd: 16,
+        buttonPaddingLg: 20,
+        cardPadding: 20,
+        cardHeaderVertical: 14,
+        cardFooterVertical: 14,
+      ),
+      PiDensity.comfortable: PiDensityMetrics(
+        spacingUnit: 4.5,
+        controlSm: 40,
+        controlMd: 48,
+        controlLg: 56,
+        inputHeight: 48,
+        buttonPaddingSm: 16,
+        buttonPaddingMd: 22,
+        buttonPaddingLg: 26,
+        cardPadding: 24,
+        cardHeaderVertical: 18,
+        cardFooterVertical: 16,
+      ),
+    };
 
 /// Border radius tokens for a preset.
 @immutable
 class PiRadii {
+  /// Creates a set of border radius tokens.
   const PiRadii({
     required this.xs,
     required this.sm,
@@ -281,13 +373,62 @@ class PiRadii {
     required this.full,
   });
 
+  /// Derives a proportional border radius scale from a base [md] corner radius.
+  ///
+  /// Passing `0` yields sharp pixel-style corners across every token.
+  factory PiRadii.scaled(double md) {
+    final double clamped = md.clamp(0.0, 24.0);
+    if (clamped == 0) {
+      return piPixelRadii;
+    }
+    return PiRadii(
+      xs: (clamped * 0.5).clamp(2.0, 12.0),
+      sm: (clamped * 0.75).clamp(2.0, 18.0),
+      md: clamped,
+      lg: (clamped * 1.25).clamp(4.0, 28.0),
+      xl: (clamped * 1.75).clamp(6.0, 32.0),
+      full: 9999,
+    );
+  }
+
+  /// Extra-small corner radius.
   final double xs;
+
+  /// Small corner radius.
   final double sm;
+
+  /// Medium (default control) corner radius.
   final double md;
+
+  /// Large container corner radius.
   final double lg;
+
+  /// Extra-large modal/overlay corner radius.
   final double xl;
+
+  /// Full pill/circle corner radius.
   final double full;
 
+  /// Returns a copy of these radii with selected tokens overridden.
+  PiRadii copyWith({
+    double? xs,
+    double? sm,
+    double? md,
+    double? lg,
+    double? xl,
+    double? full,
+  }) {
+    return PiRadii(
+      xs: xs ?? this.xs,
+      sm: sm ?? this.sm,
+      md: md ?? this.md,
+      lg: lg ?? this.lg,
+      xl: xl ?? this.xl,
+      full: full ?? this.full,
+    );
+  }
+
+  /// Linearly interpolates between two [PiRadii] scales.
   static PiRadii lerp(PiRadii a, PiRadii b, double t) {
     double lerpDouble(double x, double y) => x + (y - x) * t;
     return PiRadii(
@@ -299,6 +440,23 @@ class PiRadii {
       full: lerpDouble(a.full, b.full),
     );
   }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) {
+      return true;
+    }
+    return other is PiRadii &&
+        other.xs == xs &&
+        other.sm == sm &&
+        other.md == md &&
+        other.lg == lg &&
+        other.xl == xl &&
+        other.full == full;
+  }
+
+  @override
+  int get hashCode => Object.hash(xs, sm, md, lg, xl, full);
 }
 
 /// Modern preset border radii matching `@ng-pi`.
@@ -324,6 +482,7 @@ const PiRadii piPixelRadii = PiRadii(
 /// Border width & focus ring tokens for a preset.
 @immutable
 class PiBorders {
+  /// Creates a [PiBorders].
   const PiBorders({
     required this.thin,
     required this.strong,
@@ -331,11 +490,19 @@ class PiBorders {
     required this.focusRingOffset,
   });
 
+  /// Standard 1px (Modern) or 2px (Pixel) hairline border width.
   final double thin;
+
+  /// Emphasized border width for framed containers and active controls.
   final double strong;
+
+  /// Stroke width of keyboard focus indicators.
   final double focusRingWidth;
+
+  /// Offset between a control edge and its focus indicator.
   final double focusRingOffset;
 
+  /// Default constant for lerp.
   static PiBorders lerp(PiBorders a, PiBorders b, double t) {
     double lerpDouble(double x, double y) => x + (y - x) * t;
     return PiBorders(
@@ -366,16 +533,19 @@ const PiBorders piPixelBorders = PiBorders(
 /// Elevation shadow tokens for a preset and brightness.
 @immutable
 class PiShadows {
-  const PiShadows({
-    required this.sm,
-    required this.md,
-    required this.lg,
-  });
+  /// Creates a [PiShadows].
+  const PiShadows({required this.sm, required this.md, required this.lg});
 
+  /// Small scale token.
   final List<BoxShadow> sm;
+
+  /// Medium (default) scale token.
   final List<BoxShadow> md;
+
+  /// Large scale token.
   final List<BoxShadow> lg;
 
+  /// Default constant for lerp.
   static PiShadows lerp(PiShadows a, PiShadows b, double t) {
     return PiShadows(
       sm: BoxShadow.lerpList(a.sm, b.sm, t) ?? const <BoxShadow>[],
@@ -385,13 +555,10 @@ class PiShadows {
   }
 }
 
+/// Default constant definition for modern light shadows.
 const PiShadows piModernLightShadows = PiShadows(
   sm: <BoxShadow>[
-    BoxShadow(
-      color: Color(0x0F131A22),
-      offset: Offset(0, 1),
-      blurRadius: 2,
-    ),
+    BoxShadow(color: Color(0x0F131A22), offset: Offset(0, 1), blurRadius: 2),
   ],
   md: <BoxShadow>[
     BoxShadow(
@@ -411,13 +578,10 @@ const PiShadows piModernLightShadows = PiShadows(
   ],
 );
 
+/// Default constant definition for modern dark shadows.
 const PiShadows piModernDarkShadows = PiShadows(
   sm: <BoxShadow>[
-    BoxShadow(
-      color: Color(0x40000000),
-      offset: Offset(0, 1),
-      blurRadius: 2,
-    ),
+    BoxShadow(color: Color(0x40000000), offset: Offset(0, 1), blurRadius: 2),
   ],
   md: <BoxShadow>[
     BoxShadow(
@@ -437,57 +601,36 @@ const PiShadows piModernDarkShadows = PiShadows(
   ],
 );
 
+/// Default constant definition for pixel light shadows.
 const PiShadows piPixelLightShadows = PiShadows(
   sm: <BoxShadow>[
-    BoxShadow(
-      color: Color(0xFF18181B),
-      offset: Offset(2, 2),
-      blurRadius: 0,
-    ),
+    BoxShadow(color: Color(0xFF18181B), offset: Offset(2, 2), blurRadius: 0),
   ],
   md: <BoxShadow>[
-    BoxShadow(
-      color: Color(0xFF18181B),
-      offset: Offset(3, 3),
-      blurRadius: 0,
-    ),
+    BoxShadow(color: Color(0xFF18181B), offset: Offset(3, 3), blurRadius: 0),
   ],
   lg: <BoxShadow>[
-    BoxShadow(
-      color: Color(0xFF18181B),
-      offset: Offset(4, 4),
-      blurRadius: 0,
-    ),
+    BoxShadow(color: Color(0xFF18181B), offset: Offset(4, 4), blurRadius: 0),
   ],
 );
 
+/// Default constant definition for pixel dark shadows.
 const PiShadows piPixelDarkShadows = PiShadows(
   sm: <BoxShadow>[
-    BoxShadow(
-      color: Color(0xFF000000),
-      offset: Offset(2, 2),
-      blurRadius: 0,
-    ),
+    BoxShadow(color: Color(0xFF000000), offset: Offset(2, 2), blurRadius: 0),
   ],
   md: <BoxShadow>[
-    BoxShadow(
-      color: Color(0xFF000000),
-      offset: Offset(3, 3),
-      blurRadius: 0,
-    ),
+    BoxShadow(color: Color(0xFF000000), offset: Offset(3, 3), blurRadius: 0),
   ],
   lg: <BoxShadow>[
-    BoxShadow(
-      color: Color(0xFF000000),
-      offset: Offset(4, 4),
-      blurRadius: 0,
-    ),
+    BoxShadow(color: Color(0xFF000000), offset: Offset(4, 4), blurRadius: 0),
   ],
 );
 
 /// Semantic typography scale tokens on the 4px grid.
 @immutable
 class PiTypography {
+  /// Creates a [PiTypography].
   const PiTypography({
     required this.h1,
     required this.h2,
@@ -497,17 +640,30 @@ class PiTypography {
     required this.code,
   });
 
+  /// Top-level display heading text style.
   final TextStyle h1;
+
+  /// Section heading text style.
   final TextStyle h2;
+
+  /// Subsection heading text style.
   final TextStyle h3;
+
+  /// Main body content widget.
   final TextStyle body;
+
+  /// Compact caption and metadata text style.
   final TextStyle caption;
+
+  /// Unique administrative or identifier code.
   final TextStyle code;
 
+  /// Default constant for for preset.
   static PiTypography forPreset(PiPreset preset) {
     return preset == PiPreset.pixel ? piPixelTypography : piModernTypography;
   }
 
+  /// Default constant for lerp.
   static PiTypography lerp(PiTypography a, PiTypography b, double t) {
     return PiTypography(
       h1: TextStyle.lerp(a.h1, b.h1, t) ?? b.h1,
@@ -623,6 +779,7 @@ const PiTypography piPixelTypography = PiTypography(
 /// Complete semantic color palette matching `@ng-pi` `theme.css`.
 @immutable
 class PiColorPalette {
+  /// Creates a [PiColorPalette].
   const PiColorPalette({
     required this.bg,
     required this.surface,
@@ -676,65 +833,351 @@ class PiColorPalette {
     this.scrim = const Color(0x73131A22),
   });
 
+  /// Primary page canvas background color.
   final Color bg;
+
+  /// Elevated card and control surface background color.
   final Color surface;
+
+  /// Subtle recessed surface tint for headers and stripes.
   final Color bgSubtle;
+
+  /// Muted background color for tracks and neutral pills.
   final Color bgMuted;
+
+  /// Surface tint applied on pointer hover.
   final Color surfaceHover;
+
+  /// Highlight background applied to selected rows and options.
   final Color bgSelected;
+
+  /// Surface tint applied during active pointer press.
   final Color bgPressed;
+
+  /// Muted background applied to disabled controls.
   final Color bgDisabled;
 
+  /// Brand accent color for primary actions and active states.
   final Color primary;
+
+  /// Primary accent color on hover.
   final Color primaryHover;
+
+  /// Primary accent color while pressed.
   final Color primaryActive;
+
+  /// Soft primary-tinted background for badges and active chips.
   final Color primarySubtle;
+
+  /// High-contrast foreground color rendered on top of `primary`.
   final Color primaryFg;
+
+  /// Soft tonal brand surface used for secondary accents.
   final Color sweet;
+
+  /// Hover tint for `sweet` tonal surfaces.
   final Color sweetHover;
+
+  /// Pressed tint for `sweet` tonal surfaces.
   final Color sweetPressed;
+
+  /// Border color paired with `sweet` tonal surfaces.
   final Color sweetBorder;
+
+  /// Foreground text and icon color rendered on `sweet` surfaces.
   final Color onSweet;
+
+  /// Accent highlight color for active navigation and focus states.
   final Color highlight;
 
+  /// Primary high-contrast foreground text color.
   final Color text;
+
+  /// Secondary body and supporting text color.
   final Color textSecondary;
+
+  /// Muted placeholder and metadata text color.
   final Color textMuted;
+
+  /// Low-contrast text color for disabled controls.
   final Color textDisabled;
 
+  /// Default hairline divider and container border color.
   final Color border;
+
+  /// High-contrast control and pixel-frame border color.
   final Color borderStrong;
+
+  /// Border color applied when an input or control is hovered.
   final Color borderHover;
+
+  /// Subtle separator border color for recessed sections.
   final Color borderSubtle;
 
+  /// Semantic success accent color.
   final Color success;
+
+  /// Foreground text color for success banners and badges.
   final Color successText;
+
+  /// Soft background tint for success banners and badges.
   final Color successBg;
+
+  /// Border color for success banners and badges.
   final Color successBorder;
 
+  /// Semantic warning accent color.
   final Color warning;
+
+  /// Foreground text color for warning banners and badges.
   final Color warningText;
+
+  /// Soft background tint for warning banners and badges.
   final Color warningBg;
+
+  /// Border color for warning banners and badges.
   final Color warningBorder;
 
+  /// Semantic error and destructive accent color.
   final Color error;
+
+  /// Error accent color on hover.
   final Color errorHover;
+
+  /// Error accent color while pressed.
   final Color errorActive;
+
+  /// Optional validation error message shown below the control.
   final Color errorText;
+
+  /// Soft background tint for error banners and badges.
   final Color errorBg;
+
+  /// Border color for error banners and badges.
   final Color errorBorder;
 
+  /// Semantic informational accent color.
   final Color info;
+
+  /// Foreground text color for info banners and badges.
   final Color infoText;
+
+  /// Soft background tint for info banners and badges.
   final Color infoBg;
+
+  /// Border color for info banners and badges.
   final Color infoBorder;
 
+  /// High-contrast background color for floating tooltips.
   final Color tooltipBg;
+
+  /// Foreground text color rendered inside floating tooltips.
   final Color tooltipFg;
+
+  /// Base fill color for animated skeleton placeholders.
   final Color skeletonBase;
+
+  /// Shimmer highlight color for animated skeleton placeholders.
   final Color skeletonHighlight;
+
+  /// Translucent backdrop overlay color behind modals and drawers.
   final Color scrim;
 
+  /// Returns a copy of this palette with selected semantic colors overridden.
+  PiColorPalette copyWith({
+    Color? bg,
+    Color? surface,
+    Color? bgSubtle,
+    Color? bgMuted,
+    Color? surfaceHover,
+    Color? bgSelected,
+    Color? bgPressed,
+    Color? bgDisabled,
+    Color? primary,
+    Color? primaryHover,
+    Color? primaryActive,
+    Color? primarySubtle,
+    Color? primaryFg,
+    Color? sweet,
+    Color? sweetHover,
+    Color? sweetPressed,
+    Color? sweetBorder,
+    Color? onSweet,
+    Color? highlight,
+    Color? text,
+    Color? textSecondary,
+    Color? textMuted,
+    Color? textDisabled,
+    Color? border,
+    Color? borderStrong,
+    Color? borderHover,
+    Color? borderSubtle,
+    Color? success,
+    Color? successText,
+    Color? successBg,
+    Color? successBorder,
+    Color? warning,
+    Color? warningText,
+    Color? warningBg,
+    Color? warningBorder,
+    Color? error,
+    Color? errorHover,
+    Color? errorActive,
+    Color? errorText,
+    Color? errorBg,
+    Color? errorBorder,
+    Color? info,
+    Color? infoText,
+    Color? infoBg,
+    Color? infoBorder,
+    Color? tooltipBg,
+    Color? tooltipFg,
+    Color? skeletonBase,
+    Color? skeletonHighlight,
+    Color? scrim,
+  }) {
+    return PiColorPalette(
+      bg: bg ?? this.bg,
+      surface: surface ?? this.surface,
+      bgSubtle: bgSubtle ?? this.bgSubtle,
+      bgMuted: bgMuted ?? this.bgMuted,
+      surfaceHover: surfaceHover ?? this.surfaceHover,
+      bgSelected: bgSelected ?? this.bgSelected,
+      bgPressed: bgPressed ?? this.bgPressed,
+      bgDisabled: bgDisabled ?? this.bgDisabled,
+      primary: primary ?? this.primary,
+      primaryHover: primaryHover ?? this.primaryHover,
+      primaryActive: primaryActive ?? this.primaryActive,
+      primarySubtle: primarySubtle ?? this.primarySubtle,
+      primaryFg: primaryFg ?? this.primaryFg,
+      sweet: sweet ?? this.sweet,
+      sweetHover: sweetHover ?? this.sweetHover,
+      sweetPressed: sweetPressed ?? this.sweetPressed,
+      sweetBorder: sweetBorder ?? this.sweetBorder,
+      onSweet: onSweet ?? this.onSweet,
+      highlight: highlight ?? this.highlight,
+      text: text ?? this.text,
+      textSecondary: textSecondary ?? this.textSecondary,
+      textMuted: textMuted ?? this.textMuted,
+      textDisabled: textDisabled ?? this.textDisabled,
+      border: border ?? this.border,
+      borderStrong: borderStrong ?? this.borderStrong,
+      borderHover: borderHover ?? this.borderHover,
+      borderSubtle: borderSubtle ?? this.borderSubtle,
+      success: success ?? this.success,
+      successText: successText ?? this.successText,
+      successBg: successBg ?? this.successBg,
+      successBorder: successBorder ?? this.successBorder,
+      warning: warning ?? this.warning,
+      warningText: warningText ?? this.warningText,
+      warningBg: warningBg ?? this.warningBg,
+      warningBorder: warningBorder ?? this.warningBorder,
+      error: error ?? this.error,
+      errorHover: errorHover ?? this.errorHover,
+      errorActive: errorActive ?? this.errorActive,
+      errorText: errorText ?? this.errorText,
+      errorBg: errorBg ?? this.errorBg,
+      errorBorder: errorBorder ?? this.errorBorder,
+      info: info ?? this.info,
+      infoText: infoText ?? this.infoText,
+      infoBg: infoBg ?? this.infoBg,
+      infoBorder: infoBorder ?? this.infoBorder,
+      tooltipBg: tooltipBg ?? this.tooltipBg,
+      tooltipFg: tooltipFg ?? this.tooltipFg,
+      skeletonBase: skeletonBase ?? this.skeletonBase,
+      skeletonHighlight: skeletonHighlight ?? this.skeletonHighlight,
+      scrim: scrim ?? this.scrim,
+    );
+  }
+
+  /// Derives a harmonious semantic palette from optional [primary] and
+  /// [surface] seed colors while preserving contrast for [brightness].
+  PiColorPalette withSeed({
+    Color? primary,
+    Color? surface,
+    Brightness brightness = Brightness.light,
+  }) {
+    final bool isDark = brightness == Brightness.dark;
+    final Color nextSurface = surface ?? this.surface;
+    final Color nextBg = surface == null
+        ? bg
+        : (Color.lerp(
+                nextSurface,
+                isDark ? const Color(0xFF000000) : const Color(0xFF0F172A),
+                isDark ? 0.24 : 0.04,
+              ) ??
+              bg);
+    final Color nextBgSubtle = surface == null
+        ? bgSubtle
+        : (Color.lerp(
+                nextSurface,
+                isDark ? const Color(0xFFFFFFFF) : const Color(0xFF0F172A),
+                isDark ? 0.06 : 0.05,
+              ) ??
+              bgSubtle);
+    final Color nextSurfaceHover = surface == null
+        ? surfaceHover
+        : (Color.lerp(
+                nextSurface,
+                isDark ? const Color(0xFFFFFFFF) : const Color(0xFF0F172A),
+                isDark ? 0.1 : 0.07,
+              ) ??
+              surfaceHover);
+
+    if (primary == null) {
+      return copyWith(
+        bg: nextBg,
+        surface: nextSurface,
+        bgSubtle: nextBgSubtle,
+        surfaceHover: nextSurfaceHover,
+      );
+    }
+
+    final Color mixTarget = isDark
+        ? const Color(0xFFFFFFFF)
+        : const Color(0xFF000000);
+    final Color nextPrimaryHover =
+        Color.lerp(primary, mixTarget, isDark ? 0.14 : 0.12) ?? primary;
+    final Color nextPrimaryActive =
+        Color.lerp(primary, mixTarget, isDark ? 0.24 : 0.22) ?? primary;
+    final Color nextPrimarySubtle =
+        Color.lerp(nextSurface, primary, isDark ? 0.2 : 0.12) ?? primarySubtle;
+    final Color nextSweet =
+        Color.lerp(nextSurface, primary, isDark ? 0.16 : 0.1) ?? sweet;
+    final Color nextSweetHover =
+        Color.lerp(nextSurface, primary, isDark ? 0.24 : 0.16) ?? sweetHover;
+    final Color nextSweetPressed =
+        Color.lerp(nextSurface, primary, isDark ? 0.32 : 0.22) ?? sweetPressed;
+    final Color nextSweetBorder =
+        Color.lerp(nextSurface, primary, isDark ? 0.42 : 0.34) ?? sweetBorder;
+    final Color nextPrimaryFg = primary.computeLuminance() > 0.55
+        ? const Color(0xFF0F172A)
+        : const Color(0xFFFFFFFF);
+    final Color nextOnSweet = isDark
+        ? (Color.lerp(primary, const Color(0xFFFFFFFF), 0.35) ?? primary)
+        : (Color.lerp(primary, const Color(0xFF000000), 0.2) ?? primary);
+
+    return copyWith(
+      bg: nextBg,
+      surface: nextSurface,
+      bgSubtle: nextBgSubtle,
+      surfaceHover: nextSurfaceHover,
+      bgSelected: nextPrimarySubtle,
+      primary: primary,
+      primaryHover: nextPrimaryHover,
+      primaryActive: nextPrimaryActive,
+      primarySubtle: nextPrimarySubtle,
+      primaryFg: nextPrimaryFg,
+      sweet: nextSweet,
+      sweetHover: nextSweetHover,
+      sweetPressed: nextSweetPressed,
+      sweetBorder: nextSweetBorder,
+      onSweet: nextOnSweet,
+      highlight: primary,
+    );
+  }
+
+  /// Linearly interpolates between two [PiColorPalette] instances.
   static PiColorPalette lerp(PiColorPalette a, PiColorPalette b, double t) {
     Color c(Color x, Color y) => Color.lerp(x, y, t) ?? y;
     return PiColorPalette(

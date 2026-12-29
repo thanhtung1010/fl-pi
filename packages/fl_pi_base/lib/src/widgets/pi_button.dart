@@ -6,26 +6,49 @@ import 'pi_spinner.dart';
 
 /// Visual style variants for [PiButton].
 enum PiButtonVariant {
+  /// The primary option for [PiButtonVariant].
   primary,
+
+  /// The secondary option for [PiButtonVariant].
   secondary,
+
+  /// The outline option for [PiButtonVariant].
   outline,
+
+  /// The ghost option for [PiButtonVariant].
   ghost,
+
+  /// The danger option for [PiButtonVariant].
   danger,
+
+  /// The dashed option for [PiButtonVariant].
   dashed,
+
+  /// The link option for [PiButtonVariant].
   link,
 }
 
 /// Control sizes for [PiButton], scaled by active [PiDensity].
 enum PiButtonSize {
+  /// The sm option for [PiButtonSize].
   sm,
+
+  /// The md option for [PiButtonSize].
   md,
+
+  /// The lg option for [PiButtonSize].
   lg,
 }
 
 /// Border shape variants for [PiButton].
 enum PiButtonShape {
+  /// The standard option for [PiButtonShape].
   standard,
+
+  /// The round option for [PiButtonShape].
   round,
+
+  /// The circle option for [PiButtonShape].
   circle,
 }
 
@@ -35,6 +58,7 @@ enum PiButtonShape {
 /// scale in Modern, crisp 2px pixel shift in Pixel), keyboard focus ring,
 /// `Enter`/`Space` activation, animated [PiSpinner], and disabled state.
 class PiButton extends StatefulWidget {
+  /// Creates a [PiButton].
   const PiButton({
     super.key,
     this.label,
@@ -54,25 +78,56 @@ class PiButton extends StatefulWidget {
     this.autofocus = false,
     this.semanticLabel,
   }) : assert(
-          label != null || child != null || leadingIcon != null,
-          'PiButton requires a label, child, or leadingIcon.',
-        );
+         label != null || child != null || leadingIcon != null,
+         'PiButton requires a label, child, or leadingIcon.',
+       );
 
+  /// Display text label.
   final String? label;
+
+  /// Primary child widget rendered inside this widget.
   final Widget? child;
+
+  /// Callback invoked when activated via tap or keyboard.
   final VoidCallback? onPressed;
+
+  /// Visual style variant.
   final PiButtonVariant variant;
+
+  /// Visual control size variant.
   final PiButtonSize size;
+
+  /// Corner and silhouette geometry variant.
   final PiButtonShape shape;
+
+  /// Whether danger is enabled.
   final bool danger;
+
+  /// Whether ghost is enabled.
   final bool ghost;
+
+  /// Whether loading is enabled.
   final bool loading;
+
+  /// Whether disabled is enabled.
   final bool disabled;
+
+  /// Whether expanded is enabled.
   final bool expanded;
+
+  /// Optional leading icon widget.
   final Widget? leadingIcon;
+
+  /// Optional trailing icon widget.
   final Widget? trailingIcon;
+
+  /// Optional external focus node for keyboard focus management.
   final FocusNode? focusNode;
+
+  /// Whether autofocus is enabled.
   final bool autofocus;
+
+  /// Accessibility label announced by screen readers.
   final String? semanticLabel;
 
   bool get _isInteractive => !disabled && !loading && onPressed != null;
@@ -164,17 +219,19 @@ class _PiButtonState extends State<PiButton> {
     final MouseCursor cursor = widget.loading
         ? SystemMouseCursors.wait
         : (isInteractive
-            ? SystemMouseCursors.click
-            : SystemMouseCursors.forbidden);
+              ? SystemMouseCursors.click
+              : SystemMouseCursors.forbidden);
 
     final double resolvedRadius = switch (widget.shape) {
       PiButtonShape.standard => theme.radii.md,
-      PiButtonShape.round || PiButtonShape.circle =>
-        theme.isPixel ? 0 : theme.radii.full,
+      PiButtonShape.round ||
+      PiButtonShape.circle => theme.isPixel ? 0 : theme.radii.full,
     };
 
-    final bool isDanger = widget.danger || widget.variant == PiButtonVariant.danger;
-    final bool isGhost = widget.ghost || widget.variant == PiButtonVariant.ghost;
+    final bool isDanger =
+        widget.danger || widget.variant == PiButtonVariant.danger;
+    final bool isGhost =
+        widget.ghost || widget.variant == PiButtonVariant.ghost;
     final bool isLink = widget.variant == PiButtonVariant.link;
     final bool isDashed = widget.variant == PiButtonVariant.dashed;
 
@@ -209,17 +266,11 @@ class _PiButtonState extends State<PiButton> {
       crossAxisAlignment: CrossAxisAlignment.center,
       children: <Widget>[
         if (widget.loading) ...<Widget>[
-          PiSpinner(
-            pixelSize: iconSize,
-            color: visuals.foreground,
-          ),
+          PiSpinner(pixelSize: iconSize, color: visuals.foreground),
           if (hasTextContent) SizedBox(width: gap),
         ] else if (widget.leadingIcon != null) ...<Widget>[
           IconTheme(
-            data: IconThemeData(
-              size: iconSize,
-              color: visuals.foreground,
-            ),
+            data: IconThemeData(size: iconSize, color: visuals.foreground),
             child: widget.leadingIcon!,
           ),
           if (hasTextContent) SizedBox(width: gap),
@@ -240,7 +291,8 @@ class _PiButtonState extends State<PiButton> {
               textHeightBehavior: piNormalizedTextHeightBehavior,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              child: widget.child ??
+              child:
+                  widget.child ??
                   Text(
                     widget.label!,
                     textHeightBehavior: piNormalizedTextHeightBehavior,
@@ -250,10 +302,7 @@ class _PiButtonState extends State<PiButton> {
         if (widget.trailingIcon != null) ...<Widget>[
           if (hasTextContent) SizedBox(width: gap),
           IconTheme(
-            data: IconThemeData(
-              size: iconSize,
-              color: visuals.foreground,
-            ),
+            data: IconThemeData(size: iconSize, color: visuals.foreground),
             child: widget.trailingIcon!,
           ),
         ],
@@ -276,16 +325,10 @@ class _PiButtonState extends State<PiButton> {
         borderRadius: borderRadius,
         border: isDashed
             ? null
-            : Border.all(
-                color: visuals.border,
-                width: theme.borders.thin,
-              ),
+            : Border.all(color: visuals.border, width: theme.borders.thin),
         boxShadow: boxShadows,
       ),
-      child: Opacity(
-        opacity: widget.loading ? 0.85 : 1,
-        child: content,
-      ),
+      child: Opacity(opacity: widget.loading ? 0.85 : 1, child: content),
     );
 
     if (isDashed) {
@@ -412,7 +455,8 @@ class _PiButtonState extends State<PiButton> {
   }) {
     final PiColorPalette c = theme.colors;
     final Color transparent = c.surface.withValues(alpha: 0);
-    final bool isDanger = widget.danger || widget.variant == PiButtonVariant.danger;
+    final bool isDanger =
+        widget.danger || widget.variant == PiButtonVariant.danger;
     final bool isGhostModifier = widget.ghost;
 
     Color contrastOn(Color bg) =>
@@ -438,8 +482,8 @@ class _PiButtonState extends State<PiButton> {
       final Color fg = isDanger
           ? (isPressed ? c.errorActive : (isHovered ? c.errorHover : c.error))
           : (isPressed
-              ? c.primaryActive
-              : (isHovered ? c.primaryHover : c.primary));
+                ? c.primaryActive
+                : (isHovered ? c.primaryHover : c.primary));
       return _PiButtonVisuals(
         background: transparent,
         border: transparent,
@@ -464,8 +508,8 @@ class _PiButtonState extends State<PiButton> {
           background: isPressed
               ? c.errorBg
               : (isHovered
-                  ? c.errorBg.withValues(alpha: 0.65)
-                  : (isGhostModifier ? transparent : c.surface)),
+                    ? c.errorBg.withValues(alpha: 0.65)
+                    : (isGhostModifier ? transparent : c.surface)),
           border: isPressed ? c.errorActive : c.error,
           foreground: isPressed ? c.errorActive : c.error,
         );
@@ -484,7 +528,9 @@ class _PiButtonState extends State<PiButton> {
       return _PiButtonVisuals(
         background: isPressed
             ? c.primarySubtle
-            : (isHovered ? c.primarySubtle.withValues(alpha: 0.6) : transparent),
+            : (isHovered
+                  ? c.primarySubtle.withValues(alpha: 0.6)
+                  : transparent),
         border: isPressed ? c.primaryActive : c.primary,
         foreground: isPressed ? c.primaryActive : c.primary,
       );
@@ -492,49 +538,49 @@ class _PiButtonState extends State<PiButton> {
 
     return switch (widget.variant) {
       PiButtonVariant.primary => _PiButtonVisuals(
-          background: isPressed
-              ? c.primaryActive
-              : (isHovered ? c.primaryHover : c.primary),
-          border: isPressed
-              ? c.primaryActive
-              : (isHovered ? c.primaryHover : c.primary),
-          foreground: c.primaryFg,
-        ),
+        background: isPressed
+            ? c.primaryActive
+            : (isHovered ? c.primaryHover : c.primary),
+        border: isPressed
+            ? c.primaryActive
+            : (isHovered ? c.primaryHover : c.primary),
+        foreground: c.primaryFg,
+      ),
       PiButtonVariant.secondary => _PiButtonVisuals(
-          background: isPressed
-              ? c.sweetPressed
-              : (isHovered ? c.sweetHover : c.sweet),
-          border: isPressed
-              ? c.primary
-              : (isHovered ? c.borderHover : c.sweetBorder),
-          foreground: c.onSweet,
-        ),
+        background: isPressed
+            ? c.sweetPressed
+            : (isHovered ? c.sweetHover : c.sweet),
+        border: isPressed
+            ? c.primary
+            : (isHovered ? c.borderHover : c.sweetBorder),
+        foreground: c.onSweet,
+      ),
       PiButtonVariant.outline || PiButtonVariant.dashed => _PiButtonVisuals(
-          background: isPressed
-              ? c.bgPressed
-              : (isHovered
+        background: isPressed
+            ? c.bgPressed
+            : (isHovered
                   ? c.surfaceHover
                   : (isGhostModifier ? transparent : c.surface)),
-          border: isHovered || isPressed ? c.borderHover : c.borderStrong,
-          foreground: isHovered || isPressed ? c.highlight : c.text,
-        ),
+        border: isHovered || isPressed ? c.borderHover : c.borderStrong,
+        foreground: isHovered || isPressed ? c.highlight : c.text,
+      ),
       PiButtonVariant.ghost => _PiButtonVisuals(
-          background: isPressed
-              ? c.bgPressed
-              : (isHovered ? c.surfaceHover : transparent),
-          border: transparent,
-          foreground: isHovered || isPressed ? c.highlight : c.text,
-        ),
+        background: isPressed
+            ? c.bgPressed
+            : (isHovered ? c.surfaceHover : transparent),
+        border: transparent,
+        foreground: isHovered || isPressed ? c.highlight : c.text,
+      ),
       PiButtonVariant.danger => _PiButtonVisuals(
-          background: c.error,
-          border: c.error,
-          foreground: contrastOn(c.error),
-        ),
+        background: c.error,
+        border: c.error,
+        foreground: contrastOn(c.error),
+      ),
       PiButtonVariant.link => _PiButtonVisuals(
-          background: transparent,
-          border: transparent,
-          foreground: c.primary,
-        ),
+        background: transparent,
+        border: transparent,
+        foreground: c.primary,
+      ),
     };
   }
 }

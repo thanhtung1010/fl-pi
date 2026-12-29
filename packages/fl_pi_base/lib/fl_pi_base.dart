@@ -2,6 +2,8 @@
 /// for `fl-pi`.
 library fl_pi_base;
 
+export 'src/l10n/pi_localizations.dart';
+export 'src/l10n/pi_localizations_constants.dart';
 export 'src/theme/pi_theme.dart';
 export 'src/theme/pi_theme_constants.dart';
 export 'src/widgets/pi_badge.dart';

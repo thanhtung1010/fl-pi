@@ -7,13 +7,17 @@ import 'pi_empty.dart';
 
 /// Column sort direction for [PiTable].
 enum PiSortDirection {
+  /// The asc option for [PiSortDirection].
   asc,
+
+  /// The desc option for [PiSortDirection].
   desc,
 }
 
 /// Column definition for [PiTable].
 @immutable
 class PiTableColumn<T> {
+  /// Creates a [PiTableColumn].
   const PiTableColumn({
     required this.key,
     required this.title,
@@ -25,25 +29,38 @@ class PiTableColumn<T> {
     Alignment? alignment,
   }) : _alignment = alignment;
 
+  /// Unique string key identifying this entry.
   final String key;
+
+  /// Primary heading text.
   final String title;
+
+  /// The cell builder configuration value.
   final Widget Function(BuildContext context, T row) cellBuilder;
+
+  /// Whether sortable is enabled.
   final bool sortable;
+
+  /// The sort compare configuration value.
   final int Function(T a, T b)? sortCompare;
+
+  /// The flex configuration value.
   final int flex;
+
+  /// Whether this widget is numeric.
   final bool isNumeric;
   final Alignment? _alignment;
 
   /// Resolved alignment: explicit override, or `Alignment.centerRight` for
   /// numeric columns and `Alignment.centerLeft` for text columns.
   Alignment get alignment =>
-      _alignment ??
-      (isNumeric ? Alignment.centerRight : Alignment.centerLeft);
+      _alignment ?? (isNumeric ? Alignment.centerRight : Alignment.centerLeft);
 }
 
 /// Data table with sortable columns, striped/bordered row styling, loading
 /// skeleton rows, [PiEmpty] empty state, and built-in pagination bar.
 class PiTable<T> extends StatefulWidget {
+  /// Creates a data table widget.
   const PiTable({
     super.key,
     required this.columns,
@@ -53,20 +70,40 @@ class PiTable<T> extends StatefulWidget {
     this.loading = false,
     this.showPagination = true,
     this.pageSize = 5,
-    this.emptyTitle = 'No matching records',
+    this.emptyTitle,
     this.emptyDescription,
     this.onRowTap,
   });
 
+  /// Column definitions rendered in order.
   final List<PiTableColumn<T>> columns;
+
+  /// Data records rendered in the table body.
   final List<T> rows;
+
+  /// Whether alternating rows render with a subtle tint.
   final bool striped;
+
+  /// Whether vertical column dividers are drawn.
   final bool bordered;
+
+  /// Whether skeleton rows are rendered instead of data rows.
   final bool loading;
+
+  /// Whether the pagination bar is shown below the table body.
   final bool showPagination;
+
+  /// Maximum number of rows shown per page when [showPagination] is `true`.
   final int pageSize;
-  final String emptyTitle;
+
+  /// Headline shown when [rows] is empty; defaults to
+  /// [PiLocalizations.tableEmptyTitle].
+  final String? emptyTitle;
+
+  /// Optional supporting copy shown when [rows] is empty.
   final String? emptyDescription;
+
+  /// Optional callback invoked when a data row is tapped.
   final ValueChanged<T>? onRowTap;
 
   @override
@@ -121,11 +158,11 @@ class _PiTableState<T> extends State<PiTable<T>> {
   Widget build(BuildContext context) {
     final PiTheme theme = context.piTheme;
     final PiColorPalette c = theme.colors;
+    final PiLocalizations l10n = PiLocalizations.of(context);
     final List<T> sorted = _sortedRows;
 
     final int totalRows = sorted.length;
-    final int totalPages =
-        math.max(1, (totalRows / widget.pageSize).ceil());
+    final int totalPages = math.max(1, (totalRows / widget.pageSize).ceil());
     final int safePage = _page.clamp(1, totalPages);
 
     final List<T> visibleRows;
@@ -154,10 +191,13 @@ class _PiTableState<T> extends State<PiTable<T>> {
         borderRadius: BorderRadius.circular(theme.radii.lg),
         child: LayoutBuilder(
           builder: (BuildContext context, BoxConstraints constraints) {
-            final double minTableWidth =
-                math.max(constraints.maxWidth.isFinite ? constraints.maxWidth : 0, widget.columns.length * 120.0);
+            final double minTableWidth = math.max(
+              constraints.maxWidth.isFinite ? constraints.maxWidth : 0,
+              widget.columns.length * 120.0,
+            );
             final bool needsHorizontalScroll =
-                constraints.maxWidth.isFinite && minTableWidth > constraints.maxWidth;
+                constraints.maxWidth.isFinite &&
+                minTableWidth > constraints.maxWidth;
 
             final Widget tableContent = SizedBox(
               width: needsHorizontalScroll ? minTableWidth : null,
@@ -195,7 +235,7 @@ class _PiTableState<T> extends State<PiTable<T>> {
                       )
                   else if (visibleRows.isEmpty)
                     PiEmpty(
-                      title: widget.emptyTitle,
+                      title: widget.emptyTitle ?? l10n.tableEmptyTitle,
                       description: widget.emptyDescription,
                       compact: true,
                     )
@@ -225,7 +265,9 @@ class _PiTableState<T> extends State<PiTable<T>> {
                 else
                   tableContent,
                 // Pagination footer
-                if (widget.showPagination && !widget.loading && totalRows > 0) ...<Widget>[
+                if (widget.showPagination &&
+                    !widget.loading &&
+                    totalRows > 0) ...<Widget>[
                   const PiDivider(),
                   Container(
                     padding: const EdgeInsets.symmetric(
@@ -240,7 +282,11 @@ class _PiTableState<T> extends State<PiTable<T>> {
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: <Widget>[
                         Text(
-                          'Showing ${(safePage - 1) * widget.pageSize + 1}–${math.min(safePage * widget.pageSize, totalRows)} of $totalRows',
+                          l10n.paginationSummary(
+                            (safePage - 1) * widget.pageSize + 1,
+                            math.min(safePage * widget.pageSize, totalRows),
+                            totalRows,
+                          ),
                           style: theme.typography.caption.copyWith(
                             color: c.textMuted,
                           ),
@@ -252,6 +298,7 @@ class _PiTableState<T> extends State<PiTable<T>> {
                               variant: PiButtonVariant.outline,
                               size: PiButtonSize.sm,
                               leadingIcon: const PiIcon(PiIcons.chevronLeft),
+                              semanticLabel: l10n.paginationPrevious,
                               disabled: safePage <= 1,
                               onPressed: () =>
                                   setState(() => _page = safePage - 1),
@@ -273,6 +320,7 @@ class _PiTableState<T> extends State<PiTable<T>> {
                               variant: PiButtonVariant.outline,
                               size: PiButtonSize.sm,
                               leadingIcon: const PiIcon(PiIcons.chevronRight),
+                              semanticLabel: l10n.paginationNext,
                               disabled: safePage >= totalPages,
                               onPressed: () =>
                                   setState(() => _page = safePage + 1),
@@ -301,11 +349,13 @@ class _PiTableState<T> extends State<PiTable<T>> {
     final PiIconData sortIcon = !isSorted
         ? PiIcons.chevronsUpDown
         : (_sortDirection == PiSortDirection.asc
-            ? PiIcons.chevronUp
-            : PiIcons.chevronDown);
+              ? PiIcons.chevronUp
+              : PiIcons.chevronDown);
 
     return MouseRegion(
-      cursor: col.sortable ? SystemMouseCursors.click : SystemMouseCursors.basic,
+      cursor: col.sortable
+          ? SystemMouseCursors.click
+          : SystemMouseCursors.basic,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: col.sortable ? () => _cycleSort(col) : null,
@@ -371,10 +421,10 @@ class _PiTableState<T> extends State<PiTable<T>> {
     final Color bg = isPressed
         ? c.bgPressed
         : (isHovered
-            ? c.surfaceHover.withValues(alpha: 0.75)
-            : (widget.striped && index.isOdd
-                ? c.bgSubtle.withValues(alpha: 0.6)
-                : c.surface));
+              ? c.surfaceHover.withValues(alpha: 0.75)
+              : (widget.striped && index.isOdd
+                    ? c.bgSubtle.withValues(alpha: 0.6)
+                    : c.surface));
 
     return MouseRegion(
       cursor: widget.onRowTap != null

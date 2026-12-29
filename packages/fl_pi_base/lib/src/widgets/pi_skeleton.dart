@@ -8,6 +8,7 @@ import 'pi_skeleton_constants.dart';
 /// Use [PiSkeleton] for a custom box/circle block, or [PiSkeleton.paragraph]
 /// for a structured avatar + title + multi-line skeleton matching `@ng-pi`.
 class PiSkeleton extends StatefulWidget {
+  /// Creates a [PiSkeleton].
   const PiSkeleton({
     super.key,
     this.width,
@@ -17,11 +18,11 @@ class PiSkeleton extends StatefulWidget {
     this.animated = true,
     this.loading = true,
     this.child,
-  })  : _isParagraph = false,
-        rows = 1,
-        showAvatar = false,
-        showTitle = false,
-        avatarSize = PiSkeletonConstants.avatarSizeMd;
+  }) : _isParagraph = false,
+       rows = 1,
+       showAvatar = false,
+       showTitle = false,
+       avatarSize = PiSkeletonConstants.avatarSizeMd;
 
   /// Creates a circular or square avatar skeleton preset.
   const PiSkeleton.avatar({
@@ -31,14 +32,14 @@ class PiSkeleton extends StatefulWidget {
     this.animated = true,
     this.loading = true,
     this.child,
-  })  : _isParagraph = false,
-        width = size,
-        height = size,
-        borderRadius = null,
-        rows = 1,
-        showAvatar = false,
-        showTitle = false,
-        avatarSize = size;
+  }) : _isParagraph = false,
+       width = size,
+       height = size,
+       borderRadius = null,
+       rows = 1,
+       showAvatar = false,
+       showTitle = false,
+       avatarSize = size;
 
   /// Creates a button-shaped skeleton preset.
   const PiSkeleton.button({
@@ -49,12 +50,12 @@ class PiSkeleton extends StatefulWidget {
     this.animated = true,
     this.loading = true,
     this.child,
-  })  : _isParagraph = false,
-        shape = PiSkeletonShape.rectangle,
-        rows = 1,
-        showAvatar = false,
-        showTitle = false,
-        avatarSize = PiSkeletonConstants.avatarSizeMd;
+  }) : _isParagraph = false,
+       shape = PiSkeletonShape.rectangle,
+       rows = 1,
+       showAvatar = false,
+       showTitle = false,
+       avatarSize = PiSkeletonConstants.avatarSizeMd;
 
   /// Creates a form-input-shaped skeleton preset.
   const PiSkeleton.input({
@@ -65,12 +66,12 @@ class PiSkeleton extends StatefulWidget {
     this.animated = true,
     this.loading = true,
     this.child,
-  })  : _isParagraph = false,
-        shape = PiSkeletonShape.rectangle,
-        rows = 1,
-        showAvatar = false,
-        showTitle = false,
-        avatarSize = PiSkeletonConstants.avatarSizeMd;
+  }) : _isParagraph = false,
+       shape = PiSkeletonShape.rectangle,
+       rows = 1,
+       showAvatar = false,
+       showTitle = false,
+       avatarSize = PiSkeletonConstants.avatarSizeMd;
 
   /// Creates a multi-line content skeleton with optional avatar and title.
   const PiSkeleton.paragraph({
@@ -82,22 +83,43 @@ class PiSkeleton extends StatefulWidget {
     this.animated = true,
     this.loading = true,
     this.child,
-  })  : _isParagraph = true,
-        width = null,
-        height = PiSkeletonConstants.lineHeight,
-        borderRadius = null,
-        shape = PiSkeletonShape.rectangle;
+  }) : _isParagraph = true,
+       width = null,
+       height = PiSkeletonConstants.lineHeight,
+       borderRadius = null,
+       shape = PiSkeletonShape.rectangle;
 
+  /// Explicit width in logical pixels.
   final double? width;
+
+  /// Explicit height in logical pixels.
   final double height;
+
+  /// The border radius configuration value.
   final double? borderRadius;
+
+  /// Corner and silhouette geometry variant.
   final PiSkeletonShape shape;
+
+  /// Whether animated is enabled.
   final bool animated;
+
+  /// Whether loading is enabled.
   final bool loading;
+
+  /// Primary child widget rendered inside this widget.
   final Widget? child;
+
+  /// The rows configuration value.
   final int rows;
+
+  /// Whether to show avatar.
   final bool showAvatar;
+
+  /// Whether to show title.
   final bool showTitle;
+
+  /// The avatar size configuration value.
   final double avatarSize;
   final bool _isParagraph;
 
@@ -151,8 +173,8 @@ class _PiSkeletonState extends State<PiSkeleton>
     final double resolvedRadius = theme.isPixel
         ? 0
         : (shape == PiSkeletonShape.circle
-            ? theme.radii.full
-            : (radius ?? theme.radii.sm));
+              ? theme.radii.full
+              : (radius ?? theme.radii.sm));
 
     final double slide = -1.5 + progress * 3.0;
 

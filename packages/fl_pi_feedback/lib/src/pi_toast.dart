@@ -12,6 +12,8 @@ abstract final class PiToast {
   static final List<_PiToastEntry> _entries = <_PiToastEntry>[];
   static OverlayEntry? _hostOverlayEntry;
   static PiTheme _latestTheme = PiTheme.light();
+
+  /// Maximum number of concurrent toasts displayed in the active stack.
   static int maxStack = PiToastConstants.defaultMaxStack;
 
   /// Enqueues a toast or rich notification card in the root [Overlay].
@@ -65,14 +67,13 @@ abstract final class PiToast {
     String title, {
     String? description,
     PiToastPlacement placement = PiToastPlacement.topRight,
-  }) =>
-      show(
-        context,
-        title: title,
-        description: description,
-        type: PiToastType.info,
-        placement: placement,
-      );
+  }) => show(
+    context,
+    title: title,
+    description: description,
+    type: PiToastType.info,
+    placement: placement,
+  );
 
   /// Convenience helper for a success toast.
   static String success(
@@ -80,14 +81,13 @@ abstract final class PiToast {
     String title, {
     String? description,
     PiToastPlacement placement = PiToastPlacement.topRight,
-  }) =>
-      show(
-        context,
-        title: title,
-        description: description,
-        type: PiToastType.success,
-        placement: placement,
-      );
+  }) => show(
+    context,
+    title: title,
+    description: description,
+    type: PiToastType.success,
+    placement: placement,
+  );
 
   /// Convenience helper for a warning toast.
   static String warning(
@@ -95,14 +95,13 @@ abstract final class PiToast {
     String title, {
     String? description,
     PiToastPlacement placement = PiToastPlacement.topRight,
-  }) =>
-      show(
-        context,
-        title: title,
-        description: description,
-        type: PiToastType.warning,
-        placement: placement,
-      );
+  }) => show(
+    context,
+    title: title,
+    description: description,
+    type: PiToastType.warning,
+    placement: placement,
+  );
 
   /// Convenience helper for a danger/error toast.
   static String danger(
@@ -110,14 +109,13 @@ abstract final class PiToast {
     String title, {
     String? description,
     PiToastPlacement placement = PiToastPlacement.topRight,
-  }) =>
-      show(
-        context,
-        title: title,
-        description: description,
-        type: PiToastType.danger,
-        placement: placement,
-      );
+  }) => show(
+    context,
+    title: title,
+    description: description,
+    type: PiToastType.danger,
+    placement: placement,
+  );
 
   /// Convenience helper for a loading toast.
   static String loading(
@@ -126,15 +124,14 @@ abstract final class PiToast {
     String? description,
     PiToastPlacement placement = PiToastPlacement.topRight,
     Duration duration = PiToastConstants.defaultToastDuration,
-  }) =>
-      show(
-        context,
-        title: title,
-        description: description,
-        type: PiToastType.loading,
-        placement: placement,
-        duration: duration,
-      );
+  }) => show(
+    context,
+    title: title,
+    description: description,
+    type: PiToastType.loading,
+    placement: placement,
+    duration: duration,
+  );
 
   /// Dismisses a single toast by its returned id with a smooth exit animation.
   static void dismiss(String id) {
@@ -301,6 +298,7 @@ abstract final class PiToast {
 /// Rich notification helper backed by the same imperative [PiToast] overlay
 /// queue with longer default duration and description/action support.
 abstract final class PiNotification {
+  /// Default constant for show.
   static String show(
     BuildContext context, {
     required String title,
@@ -324,6 +322,7 @@ abstract final class PiNotification {
     );
   }
 
+  /// Semantic informational accent color.
   static String info(
     BuildContext context, {
     required String title,
@@ -331,17 +330,17 @@ abstract final class PiNotification {
     PiToastPlacement placement = PiToastPlacement.topRight,
     String? actionLabel,
     VoidCallback? onAction,
-  }) =>
-      show(
-        context,
-        title: title,
-        description: description,
-        type: PiToastType.info,
-        placement: placement,
-        actionLabel: actionLabel,
-        onAction: onAction,
-      );
+  }) => show(
+    context,
+    title: title,
+    description: description,
+    type: PiToastType.info,
+    placement: placement,
+    actionLabel: actionLabel,
+    onAction: onAction,
+  );
 
+  /// Semantic success accent color.
   static String success(
     BuildContext context, {
     required String title,
@@ -349,17 +348,17 @@ abstract final class PiNotification {
     PiToastPlacement placement = PiToastPlacement.topRight,
     String? actionLabel,
     VoidCallback? onAction,
-  }) =>
-      show(
-        context,
-        title: title,
-        description: description,
-        type: PiToastType.success,
-        placement: placement,
-        actionLabel: actionLabel,
-        onAction: onAction,
-      );
+  }) => show(
+    context,
+    title: title,
+    description: description,
+    type: PiToastType.success,
+    placement: placement,
+    actionLabel: actionLabel,
+    onAction: onAction,
+  );
 
+  /// Semantic warning accent color.
   static String warning(
     BuildContext context, {
     required String title,
@@ -367,17 +366,17 @@ abstract final class PiNotification {
     PiToastPlacement placement = PiToastPlacement.topRight,
     String? actionLabel,
     VoidCallback? onAction,
-  }) =>
-      show(
-        context,
-        title: title,
-        description: description,
-        type: PiToastType.warning,
-        placement: placement,
-        actionLabel: actionLabel,
-        onAction: onAction,
-      );
+  }) => show(
+    context,
+    title: title,
+    description: description,
+    type: PiToastType.warning,
+    placement: placement,
+    actionLabel: actionLabel,
+    onAction: onAction,
+  );
 
+  /// Default constant for danger.
   static String danger(
     BuildContext context, {
     required String title,
@@ -385,19 +384,20 @@ abstract final class PiNotification {
     PiToastPlacement placement = PiToastPlacement.topRight,
     String? actionLabel,
     VoidCallback? onAction,
-  }) =>
-      show(
-        context,
-        title: title,
-        description: description,
-        type: PiToastType.danger,
-        placement: placement,
-        actionLabel: actionLabel,
-        onAction: onAction,
-      );
+  }) => show(
+    context,
+    title: title,
+    description: description,
+    type: PiToastType.danger,
+    placement: placement,
+    actionLabel: actionLabel,
+    onAction: onAction,
+  );
 
+  /// Default constant for dismiss.
   static void dismiss(String id) => PiToast.dismiss(id);
 
+  /// Default constant for dismiss all.
   static void dismissAll() => PiToast.dismissAll();
 }
 
@@ -528,11 +528,9 @@ class _PiToastCardState extends State<_PiToastCard>
       PiToastPlacement.top => const Offset(0, -0.25),
       PiToastPlacement.bottom => const Offset(0, 0.25),
       PiToastPlacement.topLeft ||
-      PiToastPlacement.bottomLeft =>
-        const Offset(-0.18, 0),
+      PiToastPlacement.bottomLeft => const Offset(-0.18, 0),
       PiToastPlacement.topRight ||
-      PiToastPlacement.bottomRight =>
-        const Offset(0.18, 0),
+      PiToastPlacement.bottomRight => const Offset(0.18, 0),
     };
 
     final bool hasDescription =

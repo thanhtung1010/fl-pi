@@ -27,7 +27,8 @@ int piFuzzyScore(String text, String query) {
     if (t.codeUnitAt(ti) == q.codeUnitAt(qi)) {
       qi++;
       consecutive++;
-      score += PiCommandConstants.subsequenceBaseScore +
+      score +=
+          PiCommandConstants.subsequenceBaseScore +
           consecutive * PiCommandConstants.subsequenceStreakBonus;
     } else {
       consecutive = 0;
@@ -80,8 +81,10 @@ List<PiCommandItem> piFilterCommandItems(
     }
   }
   scored.sort(
-    (({PiCommandItem item, int score}) a, ({PiCommandItem item, int score}) b) =>
-        b.score.compareTo(a.score),
+    (
+      ({PiCommandItem item, int score}) a,
+      ({PiCommandItem item, int score}) b,
+    ) => b.score.compareTo(a.score),
   );
   return scored
       .map((({PiCommandItem item, int score}) e) => e.item)

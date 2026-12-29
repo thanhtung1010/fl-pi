@@ -7,34 +7,62 @@ import 'pi_transfer_constants.dart';
 /// Dual-list item transfer control with independent panel search, select-all
 /// indeterminate checkboxes, move left/right controls, and item counters.
 class PiTransfer extends StatefulWidget {
+  /// Creates a dual-list transfer control.
   const PiTransfer({
     super.key,
     required this.dataSource,
     required this.targetKeys,
     required this.onChanged,
-    this.sourceTitle = PiTransferConstants.defaultSourceTitle,
-    this.targetTitle = PiTransferConstants.defaultTargetTitle,
+    this.sourceTitle,
+    this.targetTitle,
     this.searchable = true,
     this.showSelectAll = true,
     this.oneWay = false,
     this.disabled = false,
     this.listHeight = PiTransferConstants.defaultListHeight,
-    this.searchPlaceholder = PiTransferConstants.defaultSearchPlaceholder,
-    this.emptyText = PiTransferConstants.defaultEmptyText,
+    this.searchPlaceholder,
+    this.emptyText,
   });
 
+  /// All available transfer items.
   final List<PiTransferItem> dataSource;
+
+  /// Keys of items currently placed in the target (right) list.
   final List<String> targetKeys;
+
+  /// Callback invoked with the updated [targetKeys] list after a move.
   final ValueChanged<List<String>> onChanged;
-  final String sourceTitle;
-  final String targetTitle;
+
+  /// Title for the source panel; defaults to
+  /// [PiLocalizations.transferSourceTitle].
+  final String? sourceTitle;
+
+  /// Title for the target panel; defaults to
+  /// [PiLocalizations.transferTargetTitle].
+  final String? targetTitle;
+
+  /// Whether each panel renders a live search filter input.
   final bool searchable;
+
+  /// Whether each panel header includes a select-all checkbox.
   final bool showSelectAll;
+
+  /// Whether items can only be moved to target and removed individually.
   final bool oneWay;
+
+  /// Whether the entire control is disabled.
   final bool disabled;
+
+  /// Scrollable viewport height for each panel list.
   final double listHeight;
-  final String searchPlaceholder;
-  final String emptyText;
+
+  /// Placeholder for panel search inputs; defaults to
+  /// [PiLocalizations.transferSearchPlaceholder].
+  final String? searchPlaceholder;
+
+  /// Message shown when a panel has no matching items; defaults to
+  /// [PiLocalizations.transferEmptyText].
+  final String? emptyText;
 
   @override
   State<PiTransfer> createState() => _PiTransferState();
@@ -50,8 +78,9 @@ class _PiTransferState extends State<PiTransfer> {
   @override
   void didUpdateWidget(PiTransfer oldWidget) {
     super.didUpdateWidget(oldWidget);
-    final Set<String> allKeys =
-        widget.dataSource.map((PiTransferItem e) => e.key).toSet();
+    final Set<String> allKeys = widget.dataSource
+        .map((PiTransferItem e) => e.key)
+        .toSet();
     final Set<String> targetSet = widget.targetKeys.toSet();
     final Set<String> disabledKeys = widget.dataSource
         .where((PiTransferItem e) => e.disabled)
@@ -76,10 +105,12 @@ class _PiTransferState extends State<PiTransfer> {
     if (q.isEmpty) {
       return items;
     }
-    return items.where((PiTransferItem item) {
-      return item.title.toLowerCase().contains(q) ||
-          (item.description?.toLowerCase().contains(q) ?? false);
-    }).toList(growable: false);
+    return items
+        .where((PiTransferItem item) {
+          return item.title.toLowerCase().contains(q) ||
+              (item.description?.toLowerCase().contains(q) ?? false);
+        })
+        .toList(growable: false);
   }
 
   void _moveRight(List<PiTransferItem> visibleSource) {
@@ -87,16 +118,15 @@ class _PiTransferState extends State<PiTransfer> {
       return;
     }
     final List<String> movable = visibleSource
-        .where((PiTransferItem e) => !e.disabled && _sourceSelected.contains(e.key))
+        .where(
+          (PiTransferItem e) => !e.disabled && _sourceSelected.contains(e.key),
+        )
         .map((PiTransferItem e) => e.key)
         .toList(growable: false);
     if (movable.isEmpty) {
       return;
     }
-    final Set<String> nextTarget = <String>{
-      ...widget.targetKeys,
-      ...movable,
-    };
+    final Set<String> nextTarget = <String>{...widget.targetKeys, ...movable};
     setState(() => _sourceSelected.removeAll(movable));
     widget.onChanged(nextTarget.toList(growable: false));
   }
@@ -106,7 +136,9 @@ class _PiTransferState extends State<PiTransfer> {
       return;
     }
     final Set<String> movable = visibleTarget
-        .where((PiTransferItem e) => !e.disabled && _targetSelected.contains(e.key))
+        .where(
+          (PiTransferItem e) => !e.disabled && _targetSelected.contains(e.key),
+        )
         .map((PiTransferItem e) => e.key)
         .toSet();
     if (movable.isEmpty) {
@@ -131,6 +163,7 @@ class _PiTransferState extends State<PiTransfer> {
 
   @override
   Widget build(BuildContext context) {
+    final PiLocalizations l10n = PiLocalizations.of(context);
     final Set<String> targetSet = widget.targetKeys.toSet();
     final List<PiTransferItem> sourceAll = widget.dataSource
         .where((PiTransferItem e) => !targetSet.contains(e.key))
@@ -139,10 +172,14 @@ class _PiTransferState extends State<PiTransfer> {
         .where((PiTransferItem e) => targetSet.contains(e.key))
         .toList(growable: false);
 
-    final List<PiTransferItem> sourceFiltered =
-        _filterItems(sourceAll, _sourceQuery);
-    final List<PiTransferItem> targetFiltered =
-        _filterItems(targetAll, _targetQuery);
+    final List<PiTransferItem> sourceFiltered = _filterItems(
+      sourceAll,
+      _sourceQuery,
+    );
+    final List<PiTransferItem> targetFiltered = _filterItems(
+      targetAll,
+      _targetQuery,
+    );
 
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints constraints) {
@@ -151,7 +188,7 @@ class _PiTransferState extends State<PiTransfer> {
 
         final Widget sourcePanel = _buildPanel(
           context: context,
-          title: widget.sourceTitle,
+          title: widget.sourceTitle ?? l10n.transferSourceTitle,
           items: sourceFiltered,
           totalCount: sourceAll.length,
           selectedKeys: _sourceSelected,
@@ -161,7 +198,7 @@ class _PiTransferState extends State<PiTransfer> {
 
         final Widget targetPanel = _buildPanel(
           context: context,
-          title: widget.targetTitle,
+          title: widget.targetTitle ?? l10n.transferTargetTitle,
           items: targetFiltered,
           totalCount: targetAll.length,
           selectedKeys: _targetSelected,
@@ -169,13 +206,17 @@ class _PiTransferState extends State<PiTransfer> {
           onSearchChanged: (String v) => setState(() => _targetQuery = v),
         );
 
-        final bool canMoveRight = !widget.disabled &&
+        final bool canMoveRight =
+            !widget.disabled &&
             sourceFiltered.any(
-              (PiTransferItem e) => !e.disabled && _sourceSelected.contains(e.key),
+              (PiTransferItem e) =>
+                  !e.disabled && _sourceSelected.contains(e.key),
             );
-        final bool canMoveLeft = !widget.disabled &&
+        final bool canMoveLeft =
+            !widget.disabled &&
             targetFiltered.any(
-              (PiTransferItem e) => !e.disabled && _targetSelected.contains(e.key),
+              (PiTransferItem e) =>
+                  !e.disabled && _targetSelected.contains(e.key),
             );
 
         final Widget controls = stacked
@@ -186,7 +227,7 @@ class _PiTransferState extends State<PiTransfer> {
                     size: PiButtonSize.sm,
                     leadingIcon: const PiIcon(PiIcons.arrowDown),
                     disabled: !canMoveRight,
-                    semanticLabel: 'Move selected to target',
+                    semanticLabel: l10n.transferMoveToTarget,
                     onPressed: () => _moveRight(sourceFiltered),
                   ),
                   if (!widget.oneWay) ...<Widget>[
@@ -196,7 +237,7 @@ class _PiTransferState extends State<PiTransfer> {
                       variant: PiButtonVariant.outline,
                       leadingIcon: const PiIcon(PiIcons.arrowUp),
                       disabled: !canMoveLeft,
-                      semanticLabel: 'Move selected to source',
+                      semanticLabel: l10n.transferMoveToSource,
                       onPressed: () => _moveLeft(targetFiltered),
                     ),
                   ],
@@ -209,7 +250,7 @@ class _PiTransferState extends State<PiTransfer> {
                     size: PiButtonSize.sm,
                     leadingIcon: const PiIcon(PiIcons.chevronRight),
                     disabled: !canMoveRight,
-                    semanticLabel: 'Move selected to target',
+                    semanticLabel: l10n.transferMoveToTarget,
                     onPressed: () => _moveRight(sourceFiltered),
                   ),
                   if (!widget.oneWay) ...<Widget>[
@@ -219,7 +260,7 @@ class _PiTransferState extends State<PiTransfer> {
                       variant: PiButtonVariant.outline,
                       leadingIcon: const PiIcon(PiIcons.chevronLeft),
                       disabled: !canMoveLeft,
-                      semanticLabel: 'Move selected to source',
+                      semanticLabel: l10n.transferMoveToSource,
                       onPressed: () => _moveLeft(targetFiltered),
                     ),
                   ],
@@ -264,6 +305,7 @@ class _PiTransferState extends State<PiTransfer> {
   }) {
     final PiTheme theme = context.piTheme;
     final PiColorPalette c = theme.colors;
+    final PiLocalizations l10n = PiLocalizations.of(context);
     final bool selectable = !(isTarget && widget.oneWay);
 
     final List<PiTransferItem> enabledItems = items
@@ -272,8 +314,8 @@ class _PiTransferState extends State<PiTransfer> {
     final int enabledSelectedCount = enabledItems
         .where((PiTransferItem e) => selectedKeys.contains(e.key))
         .length;
-    final bool allChecked = enabledItems.isNotEmpty &&
-        enabledSelectedCount == enabledItems.length;
+    final bool allChecked =
+        enabledItems.isNotEmpty && enabledSelectedCount == enabledItems.length;
     final bool indeterminate =
         enabledSelectedCount > 0 && enabledSelectedCount < enabledItems.length;
 
@@ -350,7 +392,9 @@ class _PiTransferState extends State<PiTransfer> {
                 child: PiInput(
                   size: PiInputSize.sm,
                   prefixIcon: PiIcons.search,
-                  placeholder: widget.searchPlaceholder,
+                  placeholder:
+                      widget.searchPlaceholder ??
+                      l10n.transferSearchPlaceholder,
                   allowClear: true,
                   disabled: widget.disabled,
                   onChanged: onSearchChanged,
@@ -361,7 +405,7 @@ class _PiTransferState extends State<PiTransfer> {
               child: items.isEmpty
                   ? Center(
                       child: Text(
-                        widget.emptyText,
+                        widget.emptyText ?? l10n.transferEmptyText,
                         style: theme.typography.caption.copyWith(
                           color: c.textMuted,
                         ),
@@ -375,7 +419,8 @@ class _PiTransferState extends State<PiTransfer> {
                       itemCount: items.length,
                       itemBuilder: (BuildContext ctx, int idx) {
                         final PiTransferItem item = items[idx];
-                        final bool isDisabled = widget.disabled || item.disabled;
+                        final bool isDisabled =
+                            widget.disabled || item.disabled;
                         final bool isSelected =
                             selectable && selectedKeys.contains(item.key);
                         final String hoverToken =
@@ -387,8 +432,8 @@ class _PiTransferState extends State<PiTransfer> {
                           cursor: isDisabled
                               ? SystemMouseCursors.forbidden
                               : (selectable
-                                  ? SystemMouseCursors.click
-                                  : SystemMouseCursors.basic),
+                                    ? SystemMouseCursors.click
+                                    : SystemMouseCursors.basic),
                           onEnter: (_) =>
                               setState(() => _hoveredItemKey = hoverToken),
                           onExit: (_) => setState(() {
@@ -401,12 +446,12 @@ class _PiTransferState extends State<PiTransfer> {
                             onTap: (!selectable || isDisabled)
                                 ? null
                                 : () => setState(() {
-                                      if (selectedKeys.contains(item.key)) {
-                                        selectedKeys.remove(item.key);
-                                      } else {
-                                        selectedKeys.add(item.key);
-                                      }
-                                    }),
+                                    if (selectedKeys.contains(item.key)) {
+                                      selectedKeys.remove(item.key);
+                                    } else {
+                                      selectedKeys.add(item.key);
+                                    }
+                                  }),
                             child: AnimatedContainer(
                               duration: theme.motion.fast,
                               curve: theme.motion.easeOut,
@@ -419,10 +464,11 @@ class _PiTransferState extends State<PiTransfer> {
                                 color: isSelected
                                     ? c.bgSelected
                                     : (isHovered
-                                        ? c.surfaceHover
-                                        : c.surface.withValues(alpha: 0)),
-                                borderRadius:
-                                    BorderRadius.circular(theme.radii.sm),
+                                          ? c.surfaceHover
+                                          : c.surface.withValues(alpha: 0)),
+                                borderRadius: BorderRadius.circular(
+                                  theme.radii.sm,
+                                ),
                               ),
                               child: Row(
                                 crossAxisAlignment: CrossAxisAlignment.center,
@@ -471,9 +517,9 @@ class _PiTransferState extends State<PiTransfer> {
                                                 piNormalizedTextHeightBehavior,
                                             style: theme.typography.caption
                                                 .copyWith(
-                                              fontSize: 11.5,
-                                              color: c.textMuted,
-                                            ),
+                                                  fontSize: 11.5,
+                                                  color: c.textMuted,
+                                                ),
                                           ),
                                       ],
                                     ),

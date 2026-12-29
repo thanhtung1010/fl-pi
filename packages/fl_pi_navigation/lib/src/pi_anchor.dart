@@ -3,28 +3,40 @@ import 'package:flutter/widgets.dart';
 
 /// Visual indicator style for [PiAnchor].
 enum PiAnchorVariant {
+  /// The line option for [PiAnchorVariant].
   line,
+
+  /// The pill option for [PiAnchorVariant].
   pill,
+
+  /// The dot option for [PiAnchorVariant].
   dot,
 }
 
 /// Anchor navigation link descriptor (supports nested items in vertical mode).
 @immutable
 class PiAnchorItem {
+  /// Creates a [PiAnchorItem].
   const PiAnchorItem({
     required this.id,
     required this.title,
     this.children = const <PiAnchorItem>[],
   });
 
+  /// Unique identifier for this item.
   final String id;
+
+  /// Primary heading text.
   final String title;
+
+  /// Child widgets arranged inside this container.
   final List<PiAnchorItem> children;
 }
 
 /// Table-of-contents anchor navigation rail with `line`, `pill`, and `dot`
 /// active indicator styles.
 class PiAnchor extends StatefulWidget {
+  /// Creates a [PiAnchor].
   const PiAnchor({
     super.key,
     required this.items,
@@ -34,10 +46,19 @@ class PiAnchor extends StatefulWidget {
     this.variant = PiAnchorVariant.line,
   });
 
+  /// Ordered list of item descriptors.
   final List<PiAnchorItem> items;
+
+  /// Identifier of the currently active item.
   final String activeId;
+
+  /// Callback invoked when an item is selected.
   final ValueChanged<String> onSelect;
+
+  /// Primary layout axis direction.
   final Axis direction;
+
+  /// Visual style variant.
   final PiAnchorVariant variant;
 
   @override
@@ -84,12 +105,7 @@ class _PiAnchorState extends State<PiAnchor> {
       decoration: widget.variant == PiAnchorVariant.pill
           ? const BoxDecoration()
           : BoxDecoration(
-              border: Border(
-                left: BorderSide(
-                  color: c.border,
-                  width: 2,
-                ),
-              ),
+              border: Border(left: BorderSide(color: c.border, width: 2)),
             ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -139,16 +155,13 @@ class _PiAnchorState extends State<PiAnchor> {
               curve: theme.motion.easeOut,
               height: 32,
               alignment: Alignment.centerLeft,
-              padding: EdgeInsets.only(
-                left: isChild ? 24 : 14,
-                right: 12,
-              ),
+              padding: EdgeInsets.only(left: isChild ? 24 : 14, right: 12),
               decoration: BoxDecoration(
                 color: widget.variant == PiAnchorVariant.pill && isActive
                     ? c.primary.withValues(alpha: 0.14)
                     : (isHovered
-                        ? c.surfaceHover.withValues(alpha: 0.5)
-                        : c.surface.withValues(alpha: 0)),
+                          ? c.surfaceHover.withValues(alpha: 0.5)
+                          : c.surface.withValues(alpha: 0)),
                 borderRadius: BorderRadius.circular(theme.radii.md),
               ),
               child: Text(
@@ -168,10 +181,7 @@ class _PiAnchorState extends State<PiAnchor> {
                 left: -2,
                 top: 4,
                 bottom: 4,
-                child: Container(
-                  width: 2,
-                  color: c.primary,
-                ),
+                child: Container(width: 2, color: c.primary),
               ),
             if (widget.variant == PiAnchorVariant.dot && isActive)
               Positioned(
@@ -226,9 +236,7 @@ class _PiAnchorState extends State<PiAnchor> {
             border: widget.variant == PiAnchorVariant.line
                 ? Border(
                     bottom: BorderSide(
-                      color: isActive
-                          ? c.primary
-                          : c.border,
+                      color: isActive ? c.primary : c.border,
                       width: 2,
                     ),
                   )
@@ -238,7 +246,8 @@ class _PiAnchorState extends State<PiAnchor> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.center,
             children: <Widget>[
-              if (widget.variant == PiAnchorVariant.dot && isActive) ...<Widget>[
+              if (widget.variant == PiAnchorVariant.dot &&
+                  isActive) ...<Widget>[
                 Container(
                   width: 6,
                   height: 6,

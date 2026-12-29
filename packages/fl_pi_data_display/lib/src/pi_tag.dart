@@ -3,23 +3,38 @@ import 'package:flutter/widgets.dart';
 
 /// Semantic color tones for [PiTag].
 enum PiTagVariant {
+  /// The standard option for [PiTagVariant].
   standard,
+
+  /// The primary option for [PiTagVariant].
   primary,
+
+  /// The success option for [PiTagVariant].
   success,
+
+  /// The warning option for [PiTagVariant].
   warning,
+
+  /// The danger option for [PiTagVariant].
   danger,
+
+  /// The info option for [PiTagVariant].
   info,
 }
 
 /// Sizes for [PiTag].
 enum PiTagSize {
+  /// The sm option for [PiTagSize].
   sm,
+
+  /// The md option for [PiTagSize].
   md,
 }
 
 /// Compact semantic tag with optional icon, bordered styling, close action,
 /// and checkable toggle mode.
 class PiTag extends StatefulWidget {
+  /// Creates a [PiTag].
   const PiTag({
     super.key,
     required this.label,
@@ -34,15 +49,34 @@ class PiTag extends StatefulWidget {
     this.onCheckedChanged,
   });
 
+  /// Display text label.
   final String label;
+
+  /// Visual style variant.
   final PiTagVariant variant;
+
+  /// Visual control size variant.
   final PiTagSize size;
+
+  /// Whether bordered is enabled.
   final bool bordered;
+
+  /// Vector icon data rendered by this widget or entry.
   final PiIconData? icon;
+
+  /// Whether closable is enabled.
   final bool closable;
+
+  /// Callback invoked when dismissed or closed.
   final VoidCallback? onClose;
+
+  /// Whether checkable is enabled.
   final bool checkable;
+
+  /// Whether checked is enabled.
   final bool checked;
+
+  /// Callback invoked when checked changed occurs.
   final ValueChanged<bool>? onCheckedChanged;
 
   @override
@@ -62,7 +96,11 @@ class _PiTagState extends State<PiTag> {
     final PiTheme theme = context.piTheme;
     final PiColorPalette c = theme.colors;
 
-    final (Color bg, Color fg, Color border) = widget.checkable && widget.checked
+    final (
+      Color bg,
+      Color fg,
+      Color border,
+    ) = widget.checkable && widget.checked
         ? (
             _hovered ? c.primaryHover : c.primary,
             c.primaryFg,
@@ -70,13 +108,21 @@ class _PiTagState extends State<PiTag> {
           )
         : switch (widget.variant) {
             PiTagVariant.standard => (
-                _hovered && widget.checkable ? c.surfaceHover : c.bgSubtle,
-                c.text,
-                _hovered && widget.checkable ? c.borderHover : c.borderStrong,
-              ),
+              _hovered && widget.checkable ? c.surfaceHover : c.bgSubtle,
+              c.text,
+              _hovered && widget.checkable ? c.borderHover : c.borderStrong,
+            ),
             PiTagVariant.primary => (c.primarySubtle, c.primary, c.sweetBorder),
-            PiTagVariant.success => (c.successBg, c.successText, c.successBorder),
-            PiTagVariant.warning => (c.warningBg, c.warningText, c.warningBorder),
+            PiTagVariant.success => (
+              c.successBg,
+              c.successText,
+              c.successBorder,
+            ),
+            PiTagVariant.warning => (
+              c.warningBg,
+              c.warningText,
+              c.warningBorder,
+            ),
             PiTagVariant.danger => (c.errorBg, c.errorText, c.errorBorder),
             PiTagVariant.info => (c.infoBg, c.infoText, c.infoBorder),
           };

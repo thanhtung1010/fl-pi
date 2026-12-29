@@ -3,13 +3,17 @@ import 'package:flutter/widgets.dart';
 
 /// Separator style for [PiBreadcrumb].
 enum PiBreadcrumbSeparator {
+  /// The chevron option for [PiBreadcrumbSeparator].
   chevron,
+
+  /// The slash option for [PiBreadcrumbSeparator].
   slash,
 }
 
 /// Item descriptor for [PiBreadcrumb].
 @immutable
 class PiBreadcrumbItem {
+  /// Creates a [PiBreadcrumbItem].
   const PiBreadcrumbItem({
     required this.label,
     this.icon,
@@ -17,15 +21,23 @@ class PiBreadcrumbItem {
     this.onTap,
   });
 
+  /// Display text label.
   final String label;
+
+  /// Vector icon data rendered by this widget or entry.
   final PiIconData? icon;
+
+  /// Whether disabled is enabled.
   final bool disabled;
+
+  /// Callback invoked when tapped.
   final VoidCallback? onTap;
 }
 
 /// Hierarchical breadcrumb trail with optional `maxItems` collapse and
 /// interactive ellipsis expansion.
 class PiBreadcrumb extends StatefulWidget {
+  /// Creates a [PiBreadcrumb].
   const PiBreadcrumb({
     super.key,
     required this.items,
@@ -34,9 +46,16 @@ class PiBreadcrumb extends StatefulWidget {
     this.maxItems,
   });
 
+  /// Ordered list of item descriptors.
   final List<PiBreadcrumbItem> items;
+
+  /// The separator configuration value.
   final PiBreadcrumbSeparator separator;
+
+  /// The custom separator configuration value.
   final Widget? customSeparator;
+
+  /// The max items configuration value.
   final int? maxItems;
 
   @override
@@ -52,7 +71,8 @@ class _PiBreadcrumbState extends State<PiBreadcrumb> {
     final PiTheme theme = context.piTheme;
     final PiColorPalette c = theme.colors;
 
-    final bool shouldCollapse = !_expanded &&
+    final bool shouldCollapse =
+        !_expanded &&
         widget.maxItems != null &&
         widget.maxItems! >= 2 &&
         widget.items.length > widget.maxItems!;
@@ -87,11 +107,7 @@ class _PiBreadcrumbState extends State<PiBreadcrumb> {
           ),
         );
       }
-      return PiIcon(
-        PiIcons.chevronRight,
-        size: 14,
-        color: c.textMuted,
-      );
+      return PiIcon(PiIcons.chevronRight, size: 14, color: c.textMuted);
     }
 
     return Wrap(
@@ -156,8 +172,8 @@ class _PiBreadcrumbState extends State<PiBreadcrumb> {
       cursor: item.disabled
           ? SystemMouseCursors.forbidden
           : (isInteractive
-              ? SystemMouseCursors.click
-              : SystemMouseCursors.basic),
+                ? SystemMouseCursors.click
+                : SystemMouseCursors.basic),
       onEnter: (_) => setState(() => _hoveredIndex = index),
       onExit: (_) => setState(() {
         if (_hoveredIndex == index) {

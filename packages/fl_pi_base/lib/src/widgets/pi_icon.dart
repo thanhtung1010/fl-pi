@@ -10,6 +10,7 @@ import 'pi_icon_utils.dart';
 /// round`, `strokeWidth: 2`). Inherits color and size from [IconTheme] when
 /// not explicitly provided.
 class PiIcon extends StatelessWidget {
+  /// Creates a [PiIcon].
   const PiIcon(
     this.icon, {
     super.key,
@@ -20,11 +21,22 @@ class PiIcon extends StatelessWidget {
     this.semanticLabel,
   });
 
+  /// Vector icon data rendered by this widget or entry.
   final PiIconData icon;
+
+  /// Visual control size variant.
   final double? size;
+
+  /// Optional foreground or accent color override.
   final Color? color;
+
+  /// The stroke width configuration value.
   final double? strokeWidth;
+
+  /// The rotate configuration value.
   final double rotate;
+
+  /// Accessibility label announced by screen readers.
   final String? semanticLabel;
 
   @override
@@ -57,11 +69,7 @@ class PiIcon extends StatelessWidget {
     }
 
     if (semanticLabel != null && semanticLabel!.isNotEmpty) {
-      return Semantics(
-        image: true,
-        label: semanticLabel,
-        child: painted,
-      );
+      return Semantics(image: true, label: semanticLabel, child: painted);
     }
 
     return ExcludeSemantics(child: painted);

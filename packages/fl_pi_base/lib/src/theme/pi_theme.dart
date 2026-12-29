@@ -11,6 +11,7 @@ import 'pi_theme_constants.dart';
 /// `WidgetsApp` trees via [PiThemeScope].
 @immutable
 class PiTheme extends ThemeExtension<PiTheme> {
+  /// Creates a [PiTheme].
   const PiTheme({
     required this.brightness,
     required this.preset,
@@ -64,15 +65,60 @@ class PiTheme extends ThemeExtension<PiTheme> {
     );
   }
 
+  /// Creates a customized [PiTheme] seeded from optional [primaryColor],
+  /// [surfaceColor], and [borderRadius] overrides on top of [brightness],
+  /// [preset], and [density].
+  factory PiTheme.fromSeed({
+    Brightness brightness = Brightness.light,
+    PiPreset preset = PiPreset.modern,
+    PiDensity density = PiDensity.standard,
+    Color? primaryColor,
+    Color? surfaceColor,
+    double? borderRadius,
+  }) {
+    final PiTheme base = brightness == Brightness.dark
+        ? PiTheme.dark(preset: preset, density: density)
+        : PiTheme.light(preset: preset, density: density);
+    return base.copyWith(
+      colors: (primaryColor != null || surfaceColor != null)
+          ? base.colors.withSeed(
+              primary: primaryColor,
+              surface: surfaceColor,
+              brightness: brightness,
+            )
+          : base.colors,
+      radii: borderRadius != null ? PiRadii.scaled(borderRadius) : base.radii,
+    );
+  }
+
+  /// Color brightness mode (`Brightness.light` or `Brightness.dark`).
   final Brightness brightness;
+
+  /// Visual aesthetic preset (`PiPreset.modern` or `PiPreset.pixel`).
   final PiPreset preset;
+
+  /// Interactive density scale controlling heights and spacing.
   final PiDensity density;
+
+  /// Semantic color palette for surfaces, text, borders, and statuses.
   final PiColorPalette colors;
+
+  /// Border radius scale tokens for controls and surfaces.
   final PiRadii radii;
+
+  /// Stroke width and focus ring tokens.
   final PiBorders borders;
+
+  /// Elevation shadow tokens for surfaces and overlays.
   final PiShadows shadows;
+
+  /// Resolved control heights and padding metrics for the active density.
   final PiDensityMetrics densityMetrics;
+
+  /// Semantic typography scale on the 4px grid.
   final PiTypography typography;
+
+  /// Preset-aware animation durations, curves, and press transforms.
   final PiMotionTokens motion;
 
   /// Whether the active theme uses dark brightness.
@@ -154,27 +200,28 @@ class PiTheme extends ThemeExtension<PiTheme> {
 
   @override
   int get hashCode => Object.hash(
-        brightness,
-        preset,
-        density,
-        colors,
-        radii,
-        borders,
-        shadows,
-        densityMetrics,
-        typography,
-        motion,
-      );
+    brightness,
+    preset,
+    density,
+    colors,
+    radii,
+    borders,
+    shadows,
+    densityMetrics,
+    typography,
+    motion,
+  );
 }
+
+/// Convenience alias for [PiTheme] matching Flutter's `*ThemeData` naming.
+typedef PiThemeData = PiTheme;
 
 /// Provides a [PiTheme] down the widget tree without requiring Material.
 class PiThemeScope extends InheritedWidget {
-  const PiThemeScope({
-    required this.theme,
-    required super.child,
-    super.key,
-  });
+  /// Creates a [PiThemeScope].
+  const PiThemeScope({required this.theme, required super.child, super.key});
 
+  /// The theme configuration value.
   final PiTheme theme;
 
   /// Returns the nearest [PiTheme] from [PiThemeScope], or `null` if absent.

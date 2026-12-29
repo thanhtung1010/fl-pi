@@ -5,18 +5,20 @@ import 'package:flutter/widgets.dart';
 /// Tick mark descriptor for [PiSlider].
 @immutable
 class PiSliderMark {
-  const PiSliderMark({
-    required this.value,
-    required this.label,
-  });
+  /// Creates a [PiSliderMark].
+  const PiSliderMark({required this.value, required this.label});
 
+  /// Current value represented by this control or item.
   final double value;
+
+  /// Display text label.
   final String label;
 }
 
 /// Interactive single or dual-thumb range slider with floating value tooltip,
 /// step snapping, marks, and keyboard arrow support.
 class PiSlider extends StatefulWidget {
+  /// Creates a [PiSlider].
   const PiSlider({
     super.key,
     this.value = 0,
@@ -33,17 +35,40 @@ class PiSlider extends StatefulWidget {
     this.label,
   }) : assert(max > min, 'PiSlider max must be greater than min.');
 
+  /// Current value represented by this control or item.
   final double value;
+
+  /// Callback invoked whenever the value changes.
   final ValueChanged<double>? onChanged;
+
+  /// Whether range is enabled.
   final bool range;
+
+  /// The range values configuration value.
   final (double, double) rangeValues;
+
+  /// Callback invoked when range changed occurs.
   final ValueChanged<(double, double)>? onRangeChanged;
+
+  /// Minimum allowed numeric value.
   final double min;
+
+  /// Maximum allowed numeric value or visible item count.
   final double max;
+
+  /// Increment step size.
   final double step;
+
+  /// Whether disabled is enabled.
   final bool disabled;
+
+  /// Whether to show tooltip.
   final bool showTooltip;
+
+  /// The marks configuration value.
   final List<PiSliderMark> marks;
+
+  /// Display text label.
   final String? label;
 
   @override
@@ -170,7 +195,8 @@ class _PiSliderState extends State<PiSlider> {
         ? _fractionOf(widget.rangeValues.$2)
         : _fractionOf(widget.value);
 
-    final bool showTip = widget.showTooltip &&
+    final bool showTip =
+        widget.showTooltip &&
         !widget.disabled &&
         (_hovered || _focused || _activeThumb != null);
 
@@ -216,8 +242,10 @@ class _PiSliderState extends State<PiSlider> {
                 final double totalWidth = constraints.maxWidth.isFinite
                     ? constraints.maxWidth
                     : 240;
-                final double usableWidth =
-                    (totalWidth - thumbSize).clamp(1.0, double.infinity);
+                final double usableWidth = (totalWidth - thumbSize).clamp(
+                  1.0,
+                  double.infinity,
+                );
 
                 final double startX = startFraction * usableWidth;
                 final double endX = endFraction * usableWidth;
@@ -296,8 +324,9 @@ class _PiSliderState extends State<PiSlider> {
                         ),
                         // Active fill
                         AnimatedPositioned(
-                          duration:
-                              _isDragging ? Duration.zero : theme.motion.fast,
+                          duration: _isDragging
+                              ? Duration.zero
+                              : theme.motion.fast,
                           curve: theme.motion.easeOut,
                           left: thumbSize / 2 + startX,
                           width: (endX - startX).clamp(0.0, usableWidth),
@@ -350,8 +379,10 @@ class _PiSliderState extends State<PiSlider> {
                 final double width = constraints.maxWidth.isFinite
                     ? constraints.maxWidth
                     : 240;
-                final double usable =
-                    (width - thumbSize).clamp(1.0, double.infinity);
+                final double usable = (width - thumbSize).clamp(
+                  1.0,
+                  double.infinity,
+                );
                 return SizedBox(
                   height: 20,
                   width: width,
@@ -360,16 +391,16 @@ class _PiSliderState extends State<PiSlider> {
                     children: <Widget>[
                       for (final PiSliderMark mark in widget.marks)
                         Positioned(
-                          left: (thumbSize / 2 +
-                                  _fractionOf(mark.value) * usable)
-                              .clamp(0.0, width),
+                          left:
+                              (thumbSize / 2 + _fractionOf(mark.value) * usable)
+                                  .clamp(0.0, width),
                           child: FractionalTranslation(
                             translation: Offset(
                               _fractionOf(mark.value) <= 0.05
                                   ? 0
                                   : (_fractionOf(mark.value) >= 0.95
-                                      ? -1.0
-                                      : -0.5),
+                                        ? -1.0
+                                        : -0.5),
                               0,
                             ),
                             child: MouseRegion(
@@ -380,7 +411,9 @@ class _PiSliderState extends State<PiSlider> {
                                 onTap: widget.disabled
                                     ? null
                                     : () {
-                                        final double snapped = _snap(mark.value);
+                                        final double snapped = _snap(
+                                          mark.value,
+                                        );
                                         if (!widget.range) {
                                           widget.onChanged?.call(snapped);
                                         } else {
@@ -388,13 +421,15 @@ class _PiSliderState extends State<PiSlider> {
                                               widget.rangeValues;
                                           if ((snapped - s).abs() <=
                                               (snapped - e).abs()) {
-                                            widget.onRangeChanged?.call(
-                                              (snapped <= e ? snapped : e, e),
-                                            );
+                                            widget.onRangeChanged?.call((
+                                              snapped <= e ? snapped : e,
+                                              e,
+                                            ));
                                           } else {
-                                            widget.onRangeChanged?.call(
-                                              (s, snapped >= s ? snapped : s),
-                                            );
+                                            widget.onRangeChanged?.call((
+                                              s,
+                                              snapped >= s ? snapped : s,
+                                            ));
                                           }
                                         }
                                       },

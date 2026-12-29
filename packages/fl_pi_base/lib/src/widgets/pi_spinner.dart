@@ -7,12 +7,19 @@ import '../theme/pi_theme_constants.dart';
 
 /// Standard size presets for [PiSpinner], matching `@ng-pi` `SPIN_PIXEL_SIZES`.
 enum PiSpinnerSize {
+  /// The sm option for [PiSpinnerSize].
   sm(16),
+
+  /// The md option for [PiSpinnerSize].
   md(24),
+
+  /// The lg option for [PiSpinnerSize].
   lg(36);
 
+  /// Creates a [PiSpinnerSize].
   const PiSpinnerSize(this.pixels);
 
+  /// The pixels configuration value.
   final double pixels;
 }
 
@@ -21,6 +28,7 @@ enum PiSpinnerSize {
 /// Can be rendered standalone or as a translucent loading overlay wrapping
 /// [child] when [child] is provided.
 class PiSpinner extends StatefulWidget {
+  /// Creates a [PiSpinner].
   const PiSpinner({
     super.key,
     this.size = PiSpinnerSize.md,
@@ -33,13 +41,28 @@ class PiSpinner extends StatefulWidget {
     this.semanticLabel = 'Loading',
   });
 
+  /// Visual control size variant.
   final PiSpinnerSize size;
+
+  /// The pixel size configuration value.
   final double? pixelSize;
+
+  /// Optional foreground or accent color override.
   final Color? color;
+
+  /// The stroke width configuration value.
   final double? strokeWidth;
+
+  /// The tip configuration value.
   final String? tip;
+
+  /// Whether loading is enabled.
   final bool loading;
+
+  /// Primary child widget rendered inside this widget.
   final Widget? child;
+
+  /// Accessibility label announced by screen readers.
   final String semanticLabel;
 
   @override

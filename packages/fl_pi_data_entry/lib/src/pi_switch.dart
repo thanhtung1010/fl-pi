@@ -3,9 +3,13 @@ import 'package:flutter/widgets.dart';
 
 /// Size options for [PiSwitch], matching `@ng-pi`.
 enum PiSwitchSize {
+  /// The sm option for [PiSwitchSize].
   sm(36, 20, 16, 10),
+
+  /// The md option for [PiSwitchSize].
   md(44, 24, 20, 12);
 
+  /// Creates a [PiSwitchSize].
   const PiSwitchSize(
     this.trackWidth,
     this.trackHeight,
@@ -13,15 +17,23 @@ enum PiSwitchSize {
     this.spinnerSize,
   );
 
+  /// The track width configuration value.
   final double trackWidth;
+
+  /// The track height configuration value.
   final double trackHeight;
+
+  /// The thumb size configuration value.
   final double thumbSize;
+
+  /// The spinner size configuration value.
   final double spinnerSize;
 }
 
 /// Toggle switch primitive with smooth thumb motion, optional inner labels,
 /// loading spinner state, and keyboard Space/Enter toggle.
 class PiSwitch extends StatefulWidget {
+  /// Creates a [PiSwitch].
   const PiSwitch({
     super.key,
     required this.checked,
@@ -35,14 +47,31 @@ class PiSwitch extends StatefulWidget {
     this.loading = false,
   });
 
+  /// Whether checked is enabled.
   final bool checked;
+
+  /// Callback invoked whenever the value changes.
   final ValueChanged<bool>? onChanged;
+
+  /// Visual control size variant.
   final PiSwitchSize size;
+
+  /// Display text label.
   final String? label;
+
+  /// Supporting descriptive copy.
   final String? description;
+
+  /// The checked label configuration value.
   final String? checkedLabel;
+
+  /// The unchecked label configuration value.
   final String? uncheckedLabel;
+
+  /// Whether disabled is enabled.
   final bool disabled;
+
+  /// Whether loading is enabled.
   final bool loading;
 
   @override
@@ -69,29 +98,30 @@ class _PiSwitchState extends State<PiSwitch> {
     final PiColorPalette c = theme.colors;
     final bool hasInnerLabels =
         (widget.checkedLabel != null && widget.checkedLabel!.isNotEmpty) ||
-            (widget.uncheckedLabel != null &&
-                widget.uncheckedLabel!.isNotEmpty);
+        (widget.uncheckedLabel != null && widget.uncheckedLabel!.isNotEmpty);
 
-    final double width =
-        hasInnerLabels ? widget.size.trackWidth + 12 : widget.size.trackWidth;
+    final double width = hasInnerLabels
+        ? widget.size.trackWidth + 12
+        : widget.size.trackWidth;
     final double height = widget.size.trackHeight;
     final double radius = theme.isPixel ? 0 : theme.radii.full;
 
     final Color trackColor = widget.disabled
         ? (widget.checked ? c.primary.withValues(alpha: 0.4) : c.bgDisabled)
         : (widget.checked
-            ? (_hovered ? c.primaryHover : c.primary)
-            : (_hovered ? c.borderStrong : c.bgMuted));
+              ? (_hovered ? c.primaryHover : c.primary)
+              : (_hovered ? c.borderStrong : c.bgMuted));
     final Color borderColor = widget.checked
         ? trackColor
         : (widget.disabled
-            ? c.border
-            : (_hovered ? c.borderHover : c.borderStrong));
+              ? c.border
+              : (_hovered ? c.borderHover : c.borderStrong));
 
     final PiMotionTokens motion = theme.motion;
     final double baseThumb = widget.size.thumbSize - 2;
-    final double thumbWidth =
-        _pressed && _interactive && !theme.isPixel ? baseThumb + 3 : baseThumb;
+    final double thumbWidth = _pressed && _interactive && !theme.isPixel
+        ? baseThumb + 3
+        : baseThumb;
 
     final Widget track = AnimatedOpacity(
       duration: motion.fast,
@@ -106,10 +136,7 @@ class _PiSwitchState extends State<PiSwitch> {
         decoration: BoxDecoration(
           color: trackColor,
           borderRadius: BorderRadius.circular(radius),
-          border: Border.all(
-            color: borderColor,
-            width: theme.borders.thin,
-          ),
+          border: Border.all(color: borderColor, width: theme.borders.thin),
           boxShadow: _focused && _interactive
               ? <BoxShadow>[
                   BoxShadow(
@@ -150,8 +177,9 @@ class _PiSwitchState extends State<PiSwitch> {
             AnimatedAlign(
               duration: motion.normal,
               curve: motion.easeInOut,
-              alignment:
-                  widget.checked ? Alignment.centerRight : Alignment.centerLeft,
+              alignment: widget.checked
+                  ? Alignment.centerRight
+                  : Alignment.centerLeft,
               child: AnimatedContainer(
                 duration: motion.fast,
                 curve: motion.easeOut,
@@ -185,8 +213,8 @@ class _PiSwitchState extends State<PiSwitch> {
         mouseCursor: widget.loading
             ? SystemMouseCursors.wait
             : (_interactive
-                ? SystemMouseCursors.click
-                : SystemMouseCursors.forbidden),
+                  ? SystemMouseCursors.click
+                  : SystemMouseCursors.forbidden),
         onShowHoverHighlight: (bool v) => setState(() => _hovered = v),
         onShowFocusHighlight: (bool v) => setState(() => _focused = v),
         actions: <Type, Action<Intent>>{
@@ -200,9 +228,15 @@ class _PiSwitchState extends State<PiSwitch> {
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: _interactive ? _toggle : null,
-          onTapDown: _interactive ? (_) => setState(() => _pressed = true) : null,
-          onTapUp: _interactive ? (_) => setState(() => _pressed = false) : null,
-          onTapCancel: _interactive ? () => setState(() => _pressed = false) : null,
+          onTapDown: _interactive
+              ? (_) => setState(() => _pressed = true)
+              : null,
+          onTapUp: _interactive
+              ? (_) => setState(() => _pressed = false)
+              : null,
+          onTapCancel: _interactive
+              ? () => setState(() => _pressed = false)
+              : null,
           child: Row(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: widget.description != null
@@ -210,7 +244,8 @@ class _PiSwitchState extends State<PiSwitch> {
                 : CrossAxisAlignment.center,
             children: <Widget>[
               track,
-              if (widget.label != null || widget.description != null) ...<Widget>[
+              if (widget.label != null ||
+                  widget.description != null) ...<Widget>[
                 const SizedBox(width: PiSpacing.sm),
                 Flexible(
                   child: Column(
@@ -232,7 +267,9 @@ class _PiSwitchState extends State<PiSwitch> {
                           widget.description!,
                           textHeightBehavior: piNormalizedTextHeightBehavior,
                           style: theme.typography.caption.copyWith(
-                            color: widget.disabled ? c.textDisabled : c.textMuted,
+                            color: widget.disabled
+                                ? c.textDisabled
+                                : c.textMuted,
                           ),
                         ),
                     ],

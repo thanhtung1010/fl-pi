@@ -6,15 +6,20 @@ import 'package:flutter/widgets.dart';
 import 'pi_data_display_pages.dart' deferred as data_display_pages;
 import 'pi_data_entry_pages.dart' deferred as data_entry_pages;
 import 'pi_docs_constants.dart';
+import 'pi_docs_footer.dart';
 import 'pi_docs_guides_pages.dart' deferred as docs_guides_pages;
 import 'pi_docs_overview_page.dart';
 import 'pi_feedback_geo_pages.dart' deferred as feedback_geo_pages;
 import 'pi_general_layout_pages.dart' deferred as general_layout_pages;
 import 'pi_navigation_pages.dart' deferred as navigation_pages;
 import 'pi_standalone_pages.dart' deferred as standalone_pages;
+import 'pi_templates_page.dart' deferred as templates_pages;
+import 'pi_theme_builder_page.dart' deferred as theme_builder_pages;
 
 enum _PiDeferredGroup {
   guides,
+  themeBuilder,
+  templates,
   generalLayout,
   navigation,
   dataEntry,
@@ -69,6 +74,24 @@ class _PiDocsRouteState {
   PiDocsTab get activeTab => activePage.tab;
 }
 
+/// Preloads all deferred showcase libraries in the root zone for widget tests
+/// so Dart VM's `FakeAsync` zones across consecutive tests never stall on
+/// deferred `loadLibrary()` callbacks.
+Future<void> preloadPiDocsDeferredPagesForTesting() async {
+  await Future.wait<void>(<Future<void>>[
+    docs_guides_pages.loadLibrary(),
+    theme_builder_pages.loadLibrary(),
+    templates_pages.loadLibrary(),
+    general_layout_pages.loadLibrary(),
+    navigation_pages.loadLibrary(),
+    data_entry_pages.loadLibrary(),
+    data_display_pages.loadLibrary(),
+    feedback_geo_pages.loadLibrary(),
+    standalone_pages.loadLibrary(),
+  ]);
+  _PiDocsShellState._loadedDeferredGroups.addAll(_PiDeferredGroup.values);
+}
+
 /// Responsive `@ng-pi`-parity docs shell with left `☰` sidebar collapse toggle,
 /// right-aligned `Search (⌘K)` + `Docs | Widgets` tabs + `⚙` Settings popover,
 /// `PiMenu` categorized sidebar, and global `Cmd+K` command palette across all
@@ -84,36 +107,38 @@ class _PiDocsShellState extends State<PiDocsShell> {
   final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
   final ValueNotifier<_PiDocsThemeState> _themeNotifier =
       ValueNotifier<_PiDocsThemeState>(
-    _PiDocsThemeState.create(
-      brightness: Brightness.light,
-      preset: PiPreset.modern,
-      density: PiDensity.standard,
-    ),
-  );
+        _PiDocsThemeState.create(
+          brightness: Brightness.light,
+          preset: PiPreset.modern,
+          density: PiDensity.standard,
+        ),
+      );
   final ValueNotifier<_PiDocsRouteState> _routeNotifier =
       ValueNotifier<_PiDocsRouteState>(
-    const _PiDocsRouteState(
-      activePage: PiDocsPage.overview,
-      lastDocsPage: PiDocsPage.overview,
-      lastWidgetPage: PiDocsPage.button,
-    ),
-  );
+        const _PiDocsRouteState(
+          activePage: PiDocsPage.overview,
+          lastDocsPage: PiDocsPage.overview,
+          lastWidgetPage: PiDocsPage.button,
+        ),
+      );
   final ValueNotifier<bool> _mobileDrawerNotifier = ValueNotifier<bool>(false);
-  final ValueNotifier<bool> _desktopCollapsedNotifier =
-      ValueNotifier<bool>(false);
+  final ValueNotifier<bool> _desktopCollapsedNotifier = ValueNotifier<bool>(
+    false,
+  );
   final ValueNotifier<bool> _settingsOpenNotifier = ValueNotifier<bool>(false);
   final ValueNotifier<Set<String>> _expandedCategoriesNotifier =
       ValueNotifier<Set<String>>(
-    PiDocsCategory.values
-        .where((PiDocsCategory c) => c.tab == PiDocsTab.widgets)
-        .map((PiDocsCategory c) => c.name)
-        .toSet(),
-  );
+        PiDocsCategory.values
+            .where((PiDocsCategory c) => c.tab == PiDocsTab.widgets)
+            .map((PiDocsCategory c) => c.name)
+            .toSet(),
+      );
   final ScrollController _contentScrollController = ScrollController();
   bool _commandPaletteOpen = false;
   final Map<_PiDeferredGroup, Future<void>> _deferredLoadFutures =
       <_PiDeferredGroup, Future<void>>{};
-  final Set<_PiDeferredGroup> _loadedDeferredGroups = <_PiDeferredGroup>{};
+  static final Set<_PiDeferredGroup> _loadedDeferredGroups =
+      <_PiDeferredGroup>{};
 
   late final Map<String, PiDocsPage> _pagesById = <String, PiDocsPage>{
     for (final PiDocsPage page in PiDocsPage.values) page.id: page,
@@ -175,13 +200,23 @@ class _PiDocsShellState extends State<PiDocsShell> {
     );
   }
 
+  void _applyCustomTheme(PiThemeData customTheme) {
+    _themeNotifier.value = _PiDocsThemeState(
+      brightness: customTheme.brightness,
+      preset: customTheme.preset,
+      density: customTheme.density,
+      theme: customTheme,
+    );
+  }
+
   void _selectPage(PiDocsPage page) {
     final _PiDocsRouteState current = _routeNotifier.value;
     _routeNotifier.value = _PiDocsRouteState(
       activePage: page,
       lastDocsPage: page.tab == PiDocsTab.docs ? page : current.lastDocsPage,
-      lastWidgetPage:
-          page.tab == PiDocsTab.widgets ? page : current.lastWidgetPage,
+      lastWidgetPage: page.tab == PiDocsTab.widgets
+          ? page
+          : current.lastWidgetPage,
     );
     if (page.tab == PiDocsTab.widgets &&
         !_expandedCategoriesNotifier.value.contains(page.category.name)) {
@@ -207,8 +242,9 @@ class _PiDocsShellState extends State<PiDocsShell> {
     if (current.activeTab == tab) {
       return;
     }
-    final PiDocsPage target =
-        tab == PiDocsTab.docs ? current.lastDocsPage : current.lastWidgetPage;
+    final PiDocsPage target = tab == PiDocsTab.docs
+        ? current.lastDocsPage
+        : current.lastWidgetPage;
     _selectPage(target);
   }
 
@@ -296,64 +332,70 @@ class _PiDocsShellState extends State<PiDocsShell> {
   Widget build(BuildContext context) {
     return ValueListenableBuilder<_PiDocsThemeState>(
       valueListenable: _themeNotifier,
-      builder: (
-        BuildContext context,
-        _PiDocsThemeState themeState,
-        Widget? child,
-      ) {
-        final PiTheme theme = themeState.theme;
-        return WidgetsApp(
-          navigatorKey: _navigatorKey,
-          title: PiDocsLayoutConstants.appTitle,
-          color: theme.colors.primary,
-          debugShowCheckedModeBanner: false,
-          pageRouteBuilder: <T>(RouteSettings settings, WidgetBuilder builder) {
-            return PageRouteBuilder<T>(
-              settings: settings,
-              pageBuilder: (
-                BuildContext context,
-                Animation<double> animation,
-                Animation<double> secondaryAnimation,
-              ) {
-                return builder(context);
+      builder:
+          (BuildContext context, _PiDocsThemeState themeState, Widget? child) {
+            final PiTheme theme = themeState.theme;
+            return WidgetsApp(
+              navigatorKey: _navigatorKey,
+              title: PiDocsLayoutConstants.appTitle,
+              color: theme.colors.primary,
+              debugShowCheckedModeBanner: false,
+              supportedLocales: PiLocalizations.supportedLocales,
+              localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
+                PiLocalizations.delegate,
+                DefaultWidgetsLocalizations.delegate,
+              ],
+              pageRouteBuilder:
+                  <T>(RouteSettings settings, WidgetBuilder builder) {
+                    return PageRouteBuilder<T>(
+                      settings: settings,
+                      pageBuilder:
+                          (
+                            BuildContext context,
+                            Animation<double> animation,
+                            Animation<double> secondaryAnimation,
+                          ) {
+                            return builder(context);
+                          },
+                    );
+                  },
+              builder: (BuildContext context, Widget? appChild) {
+                return PiThemeScope(
+                  theme: theme,
+                  child: PiCommandShortcut(
+                    onTrigger: _openCommandPalette,
+                    child: DefaultTextStyle(
+                      style: theme.typography.body.copyWith(
+                        color: theme.colors.text,
+                      ),
+                      child: ColoredBox(
+                        color: theme.colors.bg,
+                        child: appChild ?? const SizedBox.shrink(),
+                      ),
+                    ),
+                  ),
+                );
               },
-            );
-          },
-          builder: (BuildContext context, Widget? appChild) {
-            return PiThemeScope(
-              theme: theme,
-              child: PiCommandShortcut(
-                onTrigger: _openCommandPalette,
-                child: DefaultTextStyle(
-                  style: theme.typography.body.copyWith(
-                    color: theme.colors.text,
-                  ),
-                  child: ColoredBox(
-                    color: theme.colors.bg,
-                    child: appChild ?? const SizedBox.shrink(),
-                  ),
-                ),
+              home: LayoutBuilder(
+                builder: (BuildContext context, BoxConstraints constraints) {
+                  final bool isDesktop =
+                      constraints.maxWidth >=
+                      PiDocsLayoutConstants.desktopBreakpoint;
+                  final bool isWideHeader =
+                      constraints.maxWidth >=
+                      PiDocsLayoutConstants.wideHeaderBreakpoint;
+                  final bool showVersionTag = constraints.maxWidth >= 560;
+                  return _buildBody(
+                    context: context,
+                    isDesktop: isDesktop,
+                    isWideHeader: isWideHeader,
+                    showVersionTag: showVersionTag,
+                    themeState: themeState,
+                  );
+                },
               ),
             );
           },
-          home: LayoutBuilder(
-            builder: (BuildContext context, BoxConstraints constraints) {
-              final bool isDesktop = constraints.maxWidth >=
-                  PiDocsLayoutConstants.desktopBreakpoint;
-              final bool isWideHeader = constraints.maxWidth >=
-                  PiDocsLayoutConstants.wideHeaderBreakpoint;
-              final bool showVersionTag = constraints.maxWidth >= 560;
-              return _buildBody(
-                context: context,
-                isDesktop: isDesktop,
-                isWideHeader: isWideHeader,
-                showVersionTag: showVersionTag,
-                themeState: themeState,
-              );
-            },
-          ),
-        );
-      },
     );
   }
 
@@ -414,34 +456,42 @@ class _PiDocsShellState extends State<PiDocsShell> {
               Expanded(
                 child: ValueListenableBuilder<_PiDocsRouteState>(
                   valueListenable: _routeNotifier,
-                  builder: (
-                    BuildContext context,
-                    _PiDocsRouteState routeState,
-                    Widget? _,
-                  ) {
-                    return ListView(
-                      controller: _contentScrollController,
-                      padding: EdgeInsets.symmetric(
-                        horizontal: isDesktop ? PiSpacing.x48 : PiSpacing.x20,
-                        vertical: isDesktop ? 36 : PiSpacing.xl,
-                      ),
-                      children: <Widget>[
-                        Center(
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(
-                              maxWidth: PiDocsLayoutConstants.maxContentWidth,
+                  builder:
+                      (
+                        BuildContext context,
+                        _PiDocsRouteState routeState,
+                        Widget? _,
+                      ) {
+                        return ListView(
+                          controller: _contentScrollController,
+                          padding: EdgeInsets.zero,
+                          children: <Widget>[
+                            Padding(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: isDesktop
+                                    ? PiSpacing.x48
+                                    : PiSpacing.x20,
+                                vertical: isDesktop ? 36 : PiSpacing.xl,
+                              ),
+                              child: Center(
+                                child: ConstrainedBox(
+                                  constraints: const BoxConstraints(
+                                    maxWidth:
+                                        PiDocsLayoutConstants.maxContentWidth,
+                                  ),
+                                  child: _buildPage(
+                                    context: context,
+                                    page: routeState.activePage,
+                                    themeState: themeState,
+                                  ),
+                                ),
+                              ),
                             ),
-                            child: _buildPage(
-                              context: context,
-                              page: routeState.activePage,
-                              themeState: themeState,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: PiSpacing.x64),
-                      ],
-                    );
-                  },
+                            const SizedBox(height: PiSpacing.xxl),
+                            const PiDocsFooter(),
+                          ],
+                        );
+                      },
                 ),
               ),
             ],
@@ -517,6 +567,10 @@ class _PiDocsShellState extends State<PiDocsShell> {
         switch (group) {
           case _PiDeferredGroup.guides:
             await docs_guides_pages.loadLibrary();
+          case _PiDeferredGroup.themeBuilder:
+            await theme_builder_pages.loadLibrary();
+          case _PiDeferredGroup.templates:
+            await templates_pages.loadLibrary();
           case _PiDeferredGroup.generalLayout:
             await general_layout_pages.loadLibrary();
           case _PiDeferredGroup.navigation:
@@ -544,8 +598,9 @@ class _PiDocsShellState extends State<PiDocsShell> {
       PiDocsPage.gettingStarted ||
       PiDocsPage.themeDensity ||
       PiDocsPage.i18n ||
-      PiDocsPage.changelog =>
-        _PiDeferredGroup.guides,
+      PiDocsPage.changelog => _PiDeferredGroup.guides,
+      PiDocsPage.themeBuilder => _PiDeferredGroup.themeBuilder,
+      PiDocsPage.templates => _PiDeferredGroup.templates,
       PiDocsPage.button ||
       PiDocsPage.iconWidget ||
       PiDocsPage.typography ||
@@ -554,15 +609,13 @@ class _PiDocsShellState extends State<PiDocsShell> {
       PiDocsPage.flex ||
       PiDocsPage.grid ||
       PiDocsPage.space ||
-      PiDocsPage.card =>
-        _PiDeferredGroup.generalLayout,
+      PiDocsPage.card => _PiDeferredGroup.generalLayout,
       PiDocsPage.tabs ||
       PiDocsPage.breadcrumb ||
       PiDocsPage.dropdown ||
       PiDocsPage.menu ||
       PiDocsPage.pageHeader ||
-      PiDocsPage.anchor =>
-        _PiDeferredGroup.navigation,
+      PiDocsPage.anchor => _PiDeferredGroup.navigation,
       PiDocsPage.input ||
       PiDocsPage.textarea ||
       PiDocsPage.inputNumber ||
@@ -574,8 +627,7 @@ class _PiDocsShellState extends State<PiDocsShell> {
       PiDocsPage.slider ||
       PiDocsPage.editor ||
       PiDocsPage.otpInput ||
-      PiDocsPage.rate =>
-        _PiDeferredGroup.dataEntry,
+      PiDocsPage.rate => _PiDeferredGroup.dataEntry,
       PiDocsPage.avatar ||
       PiDocsPage.badgeWidget ||
       PiDocsPage.tag ||
@@ -587,8 +639,7 @@ class _PiDocsShellState extends State<PiDocsShell> {
       PiDocsPage.empty ||
       PiDocsPage.qrCode ||
       PiDocsPage.schedule ||
-      PiDocsPage.watermark =>
-        _PiDeferredGroup.dataDisplay,
+      PiDocsPage.watermark => _PiDeferredGroup.dataDisplay,
       PiDocsPage.alert ||
       PiDocsPage.toast ||
       PiDocsPage.dialog ||
@@ -597,12 +648,10 @@ class _PiDocsShellState extends State<PiDocsShell> {
       PiDocsPage.popconfirm ||
       PiDocsPage.skeleton ||
       PiDocsPage.addressPicker ||
-      PiDocsPage.geoPicker =>
-        _PiDeferredGroup.feedbackGeo,
+      PiDocsPage.geoPicker => _PiDeferredGroup.feedbackGeo,
       PiDocsPage.command ||
       PiDocsPage.transfer ||
-      PiDocsPage.tour =>
-        _PiDeferredGroup.standalone,
+      PiDocsPage.tour => _PiDeferredGroup.standalone,
     };
   }
 
@@ -614,17 +663,23 @@ class _PiDocsShellState extends State<PiDocsShell> {
     return switch (page) {
       // Docs (5)
       PiDocsPage.overview => PiDocsOverviewPage(onNavigate: _selectPage),
-      PiDocsPage.gettingStarted =>
-        docs_guides_pages.PiDocsGettingStartedPage(),
+      PiDocsPage.gettingStarted => docs_guides_pages.PiDocsGettingStartedPage(),
       PiDocsPage.themeDensity => docs_guides_pages.PiDocsThemeDensityPage(
-          brightness: themeState.brightness,
-          preset: themeState.preset,
-          density: themeState.density,
-          onBrightnessChanged: _setBrightness,
-          onPresetChanged: _setPreset,
-          onDensityChanged: _setDensity,
-        ),
+        brightness: themeState.brightness,
+        preset: themeState.preset,
+        density: themeState.density,
+        onBrightnessChanged: _setBrightness,
+        onPresetChanged: _setPreset,
+        onDensityChanged: _setDensity,
+      ),
+      PiDocsPage.themeBuilder => theme_builder_pages.PiDocsThemeBuilderPage(
+        initialBrightness: themeState.brightness,
+        initialPreset: themeState.preset,
+        initialDensity: themeState.density,
+        onApplyToShell: _applyCustomTheme,
+      ),
       PiDocsPage.i18n => docs_guides_pages.PiDocsLocalizationPage(),
+      PiDocsPage.templates => templates_pages.PiDocsTemplatesPage(),
       PiDocsPage.changelog => docs_guides_pages.PiDocsChangelogPage(),
       // General (4)
       PiDocsPage.button => general_layout_pages.PiButtonPage(),
@@ -683,8 +738,8 @@ class _PiDocsShellState extends State<PiDocsShell> {
       PiDocsPage.geoPicker => feedback_geo_pages.PiGeoPickerPage(),
       // Standalone (3)
       PiDocsPage.command => standalone_pages.PiCommandPage(
-          onOpenGlobalCommand: () => _openCommandPalette(context),
-        ),
+        onOpenGlobalCommand: () => _openCommandPalette(context),
+      ),
       PiDocsPage.transfer => standalone_pages.PiTransferPage(),
       PiDocsPage.tour => standalone_pages.PiTourPage(),
     };
@@ -716,11 +771,8 @@ class _PiDocsShellState extends State<PiDocsShell> {
           unawaited(_deferredLoadFutures.remove(group));
         });
       },
-      builder: (BuildContext ctx) => _buildLoadedPage(
-        context: ctx,
-        page: page,
-        themeState: themeState,
-      ),
+      builder: (BuildContext ctx) =>
+          _buildLoadedPage(context: ctx, page: page, themeState: themeState),
     );
   }
 }
@@ -754,8 +806,7 @@ class _PiDeferredPageHost extends StatelessWidget {
                 PiAlert(
                   type: PiAlertType.danger,
                   title: 'Failed to load ${page.title}',
-                  description:
-                      'Could not download this deferred showcase module. Check your connection and try again.',
+                  description: 'Could not download this deferred showcase module. Check your connection and try again.',
                 ),
                 const SizedBox(height: PiSpacing.md),
                 PiButton(
@@ -773,10 +824,7 @@ class _PiDeferredPageHost extends StatelessWidget {
           children: <Widget>[
             PiText(page.title, variant: PiTextVariant.h1),
             const SizedBox(height: PiSpacing.sm),
-            PiText(
-              page.subtitle,
-              tone: PiTextTone.secondary,
-            ),
+            PiText(page.subtitle, tone: PiTextTone.secondary),
             const SizedBox(height: PiSpacing.xl),
             const PiSkeleton(height: 160),
             const SizedBox(height: PiSpacing.lg),
@@ -833,10 +881,7 @@ class _PiDocsHeaderBar extends StatelessWidget {
         decoration: BoxDecoration(
           color: c.surface,
           border: Border(
-            bottom: BorderSide(
-              color: c.border,
-              width: theme.borders.thin,
-            ),
+            bottom: BorderSide(color: c.border, width: theme.borders.thin),
           ),
         ),
         child: SizedBox(
@@ -872,8 +917,7 @@ class _PiDocsHeaderBar extends StatelessWidget {
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
                             color: c.primary,
-                            borderRadius:
-                                BorderRadius.circular(theme.radii.md),
+                            borderRadius: BorderRadius.circular(theme.radii.md),
                             boxShadow: theme.isPixel
                                 ? theme.shadows.sm
                                 : const <BoxShadow>[],
@@ -933,8 +977,9 @@ class _PiDocsHeaderBar extends StatelessWidget {
                           DecoratedBox(
                             decoration: BoxDecoration(
                               color: c.bgSubtle,
-                              borderRadius:
-                                  BorderRadius.circular(theme.radii.xs),
+                              borderRadius: BorderRadius.circular(
+                                theme.radii.xs,
+                              ),
                               border: Border.all(
                                 color: c.borderStrong,
                                 width: theme.borders.thin,
@@ -970,32 +1015,34 @@ class _PiDocsHeaderBar extends StatelessWidget {
                       const SizedBox(width: PiSpacing.xs),
                       ValueListenableBuilder<_PiDocsRouteState>(
                         valueListenable: routeNotifier,
-                        builder: (
-                          BuildContext context,
-                          _PiDocsRouteState routeState,
-                          Widget? _,
-                        ) {
-                          return PiTabs(
-                            variant: PiTabsVariant.underline,
-                            size: PiTabsSize.md,
-                            showTrackBorder: false,
-                            activeId: routeState.activeTab.name,
-                            onChanged: (String id) {
-                              final PiDocsTab tab = id == PiDocsTab.docs.name
-                                  ? PiDocsTab.docs
-                                  : PiDocsTab.widgets;
-                              onSelectTab(tab);
+                        builder:
+                            (
+                              BuildContext context,
+                              _PiDocsRouteState routeState,
+                              Widget? _,
+                            ) {
+                              return PiTabs(
+                                variant: PiTabsVariant.underline,
+                                size: PiTabsSize.md,
+                                showTrackBorder: false,
+                                activeId: routeState.activeTab.name,
+                                onChanged: (String id) {
+                                  final PiDocsTab tab =
+                                      id == PiDocsTab.docs.name
+                                      ? PiDocsTab.docs
+                                      : PiDocsTab.widgets;
+                                  onSelectTab(tab);
+                                },
+                                items: <PiTabItem>[
+                                  for (final PiDocsTab tab in PiDocsTab.values)
+                                    PiTabItem(
+                                      id: tab.name,
+                                      label: tab.label,
+                                      icon: tab.icon,
+                                    ),
+                                ],
+                              );
                             },
-                            items: <PiTabItem>[
-                              for (final PiDocsTab tab in PiDocsTab.values)
-                                PiTabItem(
-                                  id: tab.name,
-                                  label: tab.label,
-                                  icon: tab.icon,
-                                ),
-                            ],
-                          );
-                        },
                       ),
                     ],
                     const SizedBox(width: PiSpacing.sm),
@@ -1006,11 +1053,7 @@ class _PiDocsHeaderBar extends StatelessWidget {
                     const SizedBox(width: PiSpacing.sm),
                     ValueListenableBuilder<bool>(
                       valueListenable: settingsOpenNotifier,
-                      builder: (
-                        BuildContext context,
-                        bool settingsOpen,
-                        Widget? _,
-                      ) {
+                      builder: (BuildContext context, bool settingsOpen, Widget? _) {
                         return PiPopover(
                           placement: PiOverlayPlacement.bottomEnd,
                           title: 'Settings',
@@ -1089,15 +1132,15 @@ class _PiSettingsPopoverContent extends StatelessWidget {
     final PiColorPalette c = theme.colors;
 
     Widget sectionLabel(String text) => Text(
-          text,
-          textHeightBehavior: piNormalizedTextHeightBehavior,
-          style: theme.typography.caption.copyWith(
-            fontSize: 11,
-            fontWeight: FontWeight.w600,
-            letterSpacing: 0.6,
-            color: c.textMuted,
-          ),
-        );
+      text,
+      textHeightBehavior: piNormalizedTextHeightBehavior,
+      style: theme.typography.caption.copyWith(
+        fontSize: 11,
+        fontWeight: FontWeight.w600,
+        letterSpacing: 0.6,
+        color: c.textMuted,
+      ),
+    );
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -1159,10 +1202,7 @@ class _PiSettingsPopoverContent extends StatelessWidget {
               value: PiPreset.modern,
               label: 'Modern',
             ),
-            PiSegmentedOption<PiPreset>(
-              value: PiPreset.pixel,
-              label: 'Pixel',
-            ),
+            PiSegmentedOption<PiPreset>(value: PiPreset.pixel, label: 'Pixel'),
           ],
         ),
       ],
@@ -1216,8 +1256,9 @@ class _PiDocsSidebarState extends State<_PiDocsSidebar> {
           label: group.label,
           type: PiMenuItemType.group,
           children: <PiMenuItem>[
-            for (final PiDocsPage page in PiDocsPage.values
-                .where((PiDocsPage p) => p.category == group))
+            for (final PiDocsPage page in PiDocsPage.values.where(
+              (PiDocsPage p) => p.category == group,
+            ))
               PiMenuItem(
                 id: page.id,
                 label: page.title,
@@ -1270,91 +1311,90 @@ class _PiDocsSidebarState extends State<_PiDocsSidebar> {
         decoration: BoxDecoration(
           color: c.surface,
           border: Border(
-            right: BorderSide(
-              color: c.border,
-              width: theme.borders.thin,
-            ),
+            right: BorderSide(color: c.border, width: theme.borders.thin),
           ),
         ),
         child: ValueListenableBuilder<_PiDocsRouteState>(
           valueListenable: widget.routeNotifier,
-          builder: (
-            BuildContext context,
-            _PiDocsRouteState routeState,
-            Widget? _,
-          ) {
-            final PiDocsTab activeTab = routeState.activeTab;
+          builder:
+              (BuildContext context, _PiDocsRouteState routeState, Widget? _) {
+                final PiDocsTab activeTab = routeState.activeTab;
 
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                if (widget.isMobileDrawer) ...<Widget>[
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      PiSpacing.md,
-                      PiSpacing.md,
-                      PiSpacing.md,
-                      PiSpacing.sm,
-                    ),
-                    child: PiSegmented<PiDocsTab>(
-                      block: true,
-                      size: PiSegmentedSize.sm,
-                      value: activeTab,
-                      onChanged: widget.onSelectTab,
-                      options: <PiSegmentedOption<PiDocsTab>>[
-                        for (final PiDocsTab tab in PiDocsTab.values)
-                          PiSegmentedOption<PiDocsTab>(
-                            value: tab,
-                            label: tab.label,
-                            icon: tab.icon,
-                          ),
-                      ],
-                    ),
-                  ),
-                  const PiDivider(),
-                ],
-                Expanded(
-                  child: ValueListenableBuilder<Set<String>>(
-                    valueListenable: widget.expandedCategoriesNotifier,
-                    builder: (
-                      BuildContext context,
-                      Set<String> expandedIds,
-                      Widget? _,
-                    ) {
-                      return SingleChildScrollView(
-                        controller: _scrollController,
-                        padding: EdgeInsets.symmetric(
-                          horizontal: widget.collapsed
-                              ? PiSpacing.sm
-                              : PiSpacing.md,
-                          vertical: PiSpacing.md,
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    if (widget.isMobileDrawer) ...<Widget>[
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                          PiSpacing.md,
+                          PiSpacing.md,
+                          PiSpacing.md,
+                          PiSpacing.sm,
                         ),
-                        child: PiMenu(
-                          inline: true,
-                          collapsed: widget.collapsed,
-                          items: activeTab == PiDocsTab.docs
-                              ? _docsMenuItems
-                              : _widgetsMenuItems,
-                          selectedId: routeState.activePage.id,
-                          expandedIds: activeTab == PiDocsTab.widgets
-                              ? expandedIds
-                              : null,
-                          onExpandedIdsChanged: activeTab == PiDocsTab.widgets
-                              ? (Set<String> next) {
-                                  widget.expandedCategoriesNotifier.value =
-                                      next;
-                                }
-                              : null,
-                          onCollapsedParentTap: widget.onCollapsedParentTap,
-                          onSelect: widget.onSelectPageId,
+                        child: PiSegmented<PiDocsTab>(
+                          block: true,
+                          size: PiSegmentedSize.sm,
+                          value: activeTab,
+                          onChanged: widget.onSelectTab,
+                          options: <PiSegmentedOption<PiDocsTab>>[
+                            for (final PiDocsTab tab in PiDocsTab.values)
+                              PiSegmentedOption<PiDocsTab>(
+                                value: tab,
+                                label: tab.label,
+                                icon: tab.icon,
+                              ),
+                          ],
                         ),
-                      );
-                    },
-                  ),
-                ),
-              ],
-            );
-          },
+                      ),
+                      const PiDivider(),
+                    ],
+                    Expanded(
+                      child: ValueListenableBuilder<Set<String>>(
+                        valueListenable: widget.expandedCategoriesNotifier,
+                        builder:
+                            (
+                              BuildContext context,
+                              Set<String> expandedIds,
+                              Widget? _,
+                            ) {
+                              return SingleChildScrollView(
+                                controller: _scrollController,
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: widget.collapsed
+                                      ? PiSpacing.sm
+                                      : PiSpacing.md,
+                                  vertical: PiSpacing.md,
+                                ),
+                                child: PiMenu(
+                                  inline: true,
+                                  collapsed: widget.collapsed,
+                                  items: activeTab == PiDocsTab.docs
+                                      ? _docsMenuItems
+                                      : _widgetsMenuItems,
+                                  selectedId: routeState.activePage.id,
+                                  expandedIds: activeTab == PiDocsTab.widgets
+                                      ? expandedIds
+                                      : null,
+                                  onExpandedIdsChanged:
+                                      activeTab == PiDocsTab.widgets
+                                      ? (Set<String> next) {
+                                          widget
+                                                  .expandedCategoriesNotifier
+                                                  .value =
+                                              next;
+                                        }
+                                      : null,
+                                  onCollapsedParentTap:
+                                      widget.onCollapsedParentTap,
+                                  onSelect: widget.onSelectPageId,
+                                ),
+                              );
+                            },
+                      ),
+                    ),
+                  ],
+                );
+              },
         ),
       ),
     );

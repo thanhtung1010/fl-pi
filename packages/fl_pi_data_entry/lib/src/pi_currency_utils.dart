@@ -57,12 +57,13 @@ int resolvePiCurrencyPrecision({
   final PiCurrencyPreset preset = resolvePiCurrencyPreset(currency);
   return switch (display) {
     PiCurrencyDisplay.symbol || PiCurrencyDisplay.narrowSymbol => (
-        prefix: preset.prefix,
-        suffix: preset.suffix,
-      ),
-    PiCurrencyDisplay.code => preset.suffix.isNotEmpty
-        ? (prefix: '', suffix: '\u00a0${preset.code}')
-        : (prefix: '${preset.code}\u00a0', suffix: ''),
+      prefix: preset.prefix,
+      suffix: preset.suffix,
+    ),
+    PiCurrencyDisplay.code =>
+      preset.suffix.isNotEmpty
+          ? (prefix: '', suffix: '\u00a0${preset.code}')
+          : (prefix: '${preset.code}\u00a0', suffix: ''),
     PiCurrencyDisplay.name => (prefix: '', suffix: '\u00a0${preset.name}'),
     PiCurrencyDisplay.none => (prefix: '', suffix: ''),
   };
@@ -141,8 +142,9 @@ String formatPiCurrency(
 
   String unsignedFormatted;
   if (notation == PiCurrencyNotation.compact) {
-    final int compactDigits =
-        precision != null ? resolvedPrecision : math.max(resolvedPrecision, 1);
+    final int compactDigits = precision != null
+        ? resolvedPrecision
+        : math.max(resolvedPrecision, 1);
     String? compactText;
     for (final ({double threshold, String suffix}) scale
         in piCurrencyCompactScales) {
@@ -159,7 +161,8 @@ String formatPiCurrency(
         break;
       }
     }
-    unsignedFormatted = compactText ??
+    unsignedFormatted =
+        compactText ??
         _formatUnsignedStandard(
           absVal,
           precision: resolvedPrecision,
@@ -215,8 +218,10 @@ String formatPiEditableCurrencyNumber(
   if (resolvedPrecision == 0) {
     return fixed;
   }
-  final String trimmed =
-      fixed.replaceFirst(piCurrencyTrailingZeroDecimalPattern, '');
+  final String trimmed = fixed.replaceFirst(
+    piCurrencyTrailingZeroDecimalPattern,
+    '',
+  );
   return trimmed.replaceAll('.', sep.decimal);
 }
 
@@ -313,7 +318,10 @@ double? parsePiCurrencyValue(
     precision: precision,
     allowNegative: allowNegative,
   );
-  if (sanitized.isEmpty || sanitized == '-' || sanitized == '.' || sanitized == '-.') {
+  if (sanitized.isEmpty ||
+      sanitized == '-' ||
+      sanitized == '.' ||
+      sanitized == '-.') {
     return null;
   }
   final double? parsed = double.tryParse(sanitized);
@@ -399,10 +407,9 @@ int computePiCurrencyCaretIndex(
   String decimalSeparator = '.',
   String suffix = '',
 }) {
-  final int maxEditable =
-      suffix.isNotEmpty && formatted.endsWith(suffix)
-          ? formatted.length - suffix.length
-          : formatted.length;
+  final int maxEditable = suffix.isNotEmpty && formatted.endsWith(suffix)
+      ? formatted.length - suffix.length
+      : formatted.length;
   if (numericCount <= 0) {
     return 0;
   }

@@ -4,33 +4,36 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('piLayoutDayEvents packs overlapping events into side-by-side columns', () {
-    final DateTime day = DateTime(2026, 12, 27);
-    final List<PiScheduleEventLayout> layouts = piLayoutDayEvents(
-      day: day,
-      startHour: 8,
-      endHour: 18,
-      events: <PiScheduleEvent>[
-        PiScheduleEvent(
-          id: '1',
-          title: 'Design Sync',
-          start: DateTime(2026, 12, 27, 9, 0),
-          end: DateTime(2026, 12, 27, 11, 0),
-        ),
-        PiScheduleEvent(
-          id: '2',
-          title: 'Token Review',
-          start: DateTime(2026, 12, 27, 10, 0),
-          end: DateTime(2026, 12, 27, 11, 30),
-        ),
-      ],
-    );
+  test(
+    'piLayoutDayEvents packs overlapping events into side-by-side columns',
+    () {
+      final DateTime day = DateTime(2026, 12, 27);
+      final List<PiScheduleEventLayout> layouts = piLayoutDayEvents(
+        day: day,
+        startHour: 8,
+        endHour: 18,
+        events: <PiScheduleEvent>[
+          PiScheduleEvent(
+            id: '1',
+            title: 'Design Sync',
+            start: DateTime(2026, 12, 27, 9, 0),
+            end: DateTime(2026, 12, 27, 11, 0),
+          ),
+          PiScheduleEvent(
+            id: '2',
+            title: 'Token Review',
+            start: DateTime(2026, 12, 27, 10, 0),
+            end: DateTime(2026, 12, 27, 11, 30),
+          ),
+        ],
+      );
 
-    expect(layouts.length, 2);
-    expect(layouts[0].totalColumns, 2);
-    expect(layouts[0].column, 0);
-    expect(layouts[1].column, 1);
-  });
+      expect(layouts.length, 2);
+      expect(layouts[0].totalColumns, 2);
+      expect(layouts[0].column, 0);
+      expect(layouts[1].column, 1);
+    },
+  );
 
   testWidgets('PiSchedule renders events and invokes onEventTap', (
     WidgetTester tester,

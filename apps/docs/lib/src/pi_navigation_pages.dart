@@ -24,8 +24,7 @@ class _PiTabsPageState extends State<PiTabsPage> {
         const PiDocsPageHeader(page: PiDocsPage.tabs),
         PiDemoBox(
           title: 'Underline & Pill Tabs',
-          description:
-              'Supports horizontal/vertical orientations, icons, badges, disabled tabs, and keyboard arrows.',
+          description: 'Supports horizontal/vertical orientations, icons, badges, disabled tabs, and keyboard arrows.',
           extra: PiSpace(
             wrap: true,
             gap: 2,
@@ -54,15 +53,13 @@ class _PiTabsPageState extends State<PiTabsPage> {
                     value: Axis.horizontal,
                     label: 'Horizontal',
                   ),
-                  PiRadioOption<Axis>(
-                    value: Axis.vertical,
-                    label: 'Vertical',
-                  ),
+                  PiRadioOption<Axis>(value: Axis.vertical, label: 'Vertical'),
                 ],
               ),
             ],
           ),
-          code: '''PiTabs(
+          code:
+              '''PiTabs(
   variant: PiTabsVariant.${_variant.name},
   orientation: Axis.${_orientation.name},
   activeId: _activeTab,
@@ -127,8 +124,7 @@ class PiBreadcrumbPage extends StatelessWidget {
         const PiDocsPageHeader(page: PiDocsPage.breadcrumb),
         PiDemoBox(
           title: 'Collapsible Breadcrumb Trail',
-          description:
-              'Automatically collapses intermediate ancestors when maxItems is exceeded.',
+          description: 'Automatically collapses intermediate ancestors when maxItems is exceeded.',
           code: '''PiBreadcrumb(
   maxItems: 3,
   items: <PiBreadcrumbItem>[
@@ -150,8 +146,7 @@ class PiBreadcrumbPage extends StatelessWidget {
                   ),
                   PiBreadcrumbItem(
                     label: 'Widgets',
-                    onTap: () =>
-                        PiToast.info(context, 'Navigated to Widgets'),
+                    onTap: () => PiToast.info(context, 'Navigated to Widgets'),
                   ),
                   const PiBreadcrumbItem(
                     label: 'Breadcrumb',
@@ -285,8 +280,7 @@ class _PiMenuPageState extends State<PiMenuPage> {
         const PiDocsPageHeader(page: PiDocsPage.menu),
         PiDemoBox(
           title: 'Collapsible Sidebar Tree Menu',
-          description:
-              'Includes 9px clean spacing between the active vertical bar and item icon, expandable groups, and icon-rail collapse mode.',
+          description: 'Includes 9px clean spacing between the active vertical bar and item icon, expandable groups, and icon-rail collapse mode.',
           extra: PiSwitch(
             checked: _collapsed,
             size: PiSwitchSize.sm,
@@ -334,11 +328,7 @@ class _PiMenuPageState extends State<PiMenuPage> {
                     PiMenuItem(id: 'overlays', label: 'Overlays'),
                   ],
                 ),
-                PiMenuItem(
-                  id: 'team',
-                  label: 'Team',
-                  icon: PiIcons.users,
-                ),
+                PiMenuItem(id: 'team', label: 'Team', icon: PiIcons.users),
               ],
             ),
           ),
@@ -451,7 +441,8 @@ class _PiAnchorPageState extends State<PiAnchorPage> {
               ),
             ],
           ),
-          code: '''PiAnchor(
+          code:
+              '''PiAnchor(
   variant: PiAnchorVariant.${_variant.name},
   activeId: _activeId,
   onSelect: (String id) => setState(() => _activeId = id),

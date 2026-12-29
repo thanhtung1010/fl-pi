@@ -2,37 +2,51 @@ import 'package:flutter/widgets.dart';
 
 /// Supported display locales for Vietnamese geographic names.
 enum PiGeoLocale {
+  /// The vi option for [PiGeoLocale].
   vi,
+
+  /// The en option for [PiGeoLocale].
   en,
 }
 
 /// Macro geographic regions of Vietnam.
 enum PiVnRegion {
+  /// The north option for [PiVnRegion].
   north('North Vietnam', 'Miền Bắc'),
+
+  /// The central option for [PiVnRegion].
   central('Central Vietnam', 'Miền Trung'),
+
+  /// The south option for [PiVnRegion].
   south('South Vietnam', 'Miền Nam');
 
+  /// Creates a [PiVnRegion].
   const PiVnRegion(this.nameEn, this.nameVi);
 
+  /// English display name.
   final String nameEn;
+
+  /// Vietnamese display name.
   final String nameVi;
 }
 
 /// Geographic coordinate pair (WGS-84 latitude / longitude).
 @immutable
 class PiGeoCoordinate {
-  const PiGeoCoordinate({
-    required this.latitude,
-    required this.longitude,
-  });
+  /// Creates a [PiGeoCoordinate].
+  const PiGeoCoordinate({required this.latitude, required this.longitude});
 
+  /// Geographic latitude in decimal degrees.
   final double latitude;
+
+  /// Geographic longitude in decimal degrees.
   final double longitude;
 }
 
 /// Vietnam post-2025 2-tier ward / commune unit mirroring `@ng-pi/geo` `PiVnWard`.
 @immutable
 class PiVnWard {
+  /// Creates a [PiVnWard].
   const PiVnWard({
     required this.code,
     required this.name,
@@ -40,9 +54,16 @@ class PiVnWard {
     required this.provinceCode,
   });
 
+  /// Unique administrative or identifier code.
   final String code;
+
+  /// Display name.
   final String name;
+
+  /// English display name.
   final String nameEn;
+
+  /// The province code configuration value.
   final String provinceCode;
 }
 
@@ -50,6 +71,7 @@ class PiVnWard {
 /// `PiVnProvince`, enriched with region and representative coordinates.
 @immutable
 class PiVnProvince {
+  /// Creates a [PiVnProvince].
   const PiVnProvince({
     required this.code,
     required this.name,
@@ -59,57 +81,82 @@ class PiVnProvince {
     required this.wards,
   });
 
+  /// Unique administrative or identifier code.
   final String code;
+
+  /// Display name.
   final String name;
+
+  /// English display name.
   final String nameEn;
+
+  /// Geographic region classification.
   final PiVnRegion region;
+
+  /// Geographic latitude and longitude pair.
   final PiGeoCoordinate coordinate;
+
+  /// Child wards or communes belonging to this province or district.
   final List<PiVnWard> wards;
 }
 
 /// Vietnam legacy 3-tier ward descriptor mirroring `@ng-pi/geo` `PiVnOldWard`.
 @immutable
 class PiVnOldWard {
-  const PiVnOldWard({
-    required this.code,
-    required this.name,
-  });
+  /// Creates a [PiVnOldWard].
+  const PiVnOldWard({required this.code, required this.name});
 
+  /// Unique administrative or identifier code.
   final String code;
+
+  /// Display name.
   final String name;
 }
 
 /// Vietnam legacy 3-tier district descriptor mirroring `@ng-pi/geo`.
 @immutable
 class PiVnOldDistrict {
+  /// Creates a [PiVnOldDistrict].
   const PiVnOldDistrict({
     required this.code,
     required this.name,
     required this.wards,
   });
 
+  /// Unique administrative or identifier code.
   final String code;
+
+  /// Display name.
   final String name;
+
+  /// Child wards or communes belonging to this province or district.
   final List<PiVnOldWard> wards;
 }
 
 /// Vietnam legacy 3-tier province descriptor mirroring `@ng-pi/geo`.
 @immutable
 class PiVnOldProvince {
+  /// Creates a [PiVnOldProvince].
   const PiVnOldProvince({
     required this.code,
     required this.name,
     required this.districts,
   });
 
+  /// Unique administrative or identifier code.
   final String code;
+
+  /// Display name.
   final String name;
+
+  /// Child legacy districts belonging to this province.
   final List<PiVnOldDistrict> districts;
 }
 
 /// Mapping from legacy 3-tier administrative unit to 2-tier unit.
 @immutable
 class PiVnAddressMapping {
+  /// Creates a [PiVnAddressMapping].
   const PiVnAddressMapping({
     required this.oldProvinceCode,
     required this.oldDistrictCode,
@@ -119,17 +166,29 @@ class PiVnAddressMapping {
     this.note,
   });
 
+  /// The old province code configuration value.
   final String oldProvinceCode;
+
+  /// The old district code configuration value.
   final String oldDistrictCode;
+
+  /// The old ward code configuration value.
   final String oldWardCode;
+
+  /// The new province code configuration value.
   final String newProvinceCode;
+
+  /// The new ward code configuration value.
   final String newWardCode;
+
+  /// The note configuration value.
   final String? note;
 }
 
 /// Selected structured address value mirroring `@ng-pi/geo` `PiAddressValue`.
 @immutable
 class PiAddressValue {
+  /// Creates a [PiAddressValue].
   const PiAddressValue({
     this.countryCode = 'VN',
     this.provinceCode,
@@ -139,13 +198,25 @@ class PiAddressValue {
     this.street = '',
   });
 
+  /// The country code configuration value.
   final String countryCode;
+
+  /// The province code configuration value.
   final String? provinceCode;
+
+  /// The province name configuration value.
   final String? provinceName;
+
+  /// The ward code configuration value.
   final String? wardCode;
+
+  /// The ward name configuration value.
   final String? wardName;
+
+  /// The street configuration value.
   final String street;
 
+  /// Returns a copy of this address with selected fields overridden.
   PiAddressValue copyWith({
     String? countryCode,
     String? provinceCode,
@@ -169,6 +240,7 @@ class PiAddressValue {
 /// Generic hierarchical option node for [PiCascader].
 @immutable
 class PiCascaderOption {
+  /// Creates a [PiCascaderOption].
   const PiCascaderOption({
     required this.value,
     required this.label,
@@ -176,17 +248,31 @@ class PiCascaderOption {
     this.disabled = false,
   });
 
+  /// Current value represented by this control or item.
   final String value;
+
+  /// Display text label.
   final String label;
+
+  /// Child widgets arranged inside this container.
   final List<PiCascaderOption> children;
+
+  /// Whether disabled is enabled.
   final bool disabled;
 }
 
 /// Bounding box constants for Vietnam interactive coordinate projection.
 abstract final class PiGeoBounds {
+  /// Default constant for min lat.
   static const double minLat = 8.4;
+
+  /// Default constant for max lat.
   static const double maxLat = 23.4;
+
+  /// Default constant for min lng.
   static const double minLng = 102.1;
+
+  /// Default constant for max lng.
   static const double maxLng = 109.6;
 }
 

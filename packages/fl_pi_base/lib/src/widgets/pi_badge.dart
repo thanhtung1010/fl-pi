@@ -7,17 +7,29 @@ import '../theme/pi_theme_constants.dart';
 ///
 /// Named [standard] instead of `default` because `default` is a Dart keyword.
 enum PiBadgeVariant {
+  /// The standard option for [PiBadgeVariant].
   standard,
+
+  /// The primary option for [PiBadgeVariant].
   primary,
+
+  /// The success option for [PiBadgeVariant].
   success,
+
+  /// The warning option for [PiBadgeVariant].
   warning,
+
+  /// The danger option for [PiBadgeVariant].
   danger,
+
+  /// The outline option for [PiBadgeVariant].
   outline,
 }
 
 /// Compact semantic status pill, numeric counter, or attached corner badge
 /// built on `package:flutter/widgets.dart`.
 class PiBadge extends StatelessWidget {
+  /// Creates a [PiBadge].
   const PiBadge({
     super.key,
     this.label,
@@ -29,17 +41,32 @@ class PiBadge extends StatelessWidget {
     this.variant = PiBadgeVariant.standard,
     this.showDot = false,
   }) : assert(
-          label != null || count != null || dotOnly,
-          'PiBadge requires label, count, or dotOnly: true.',
-        );
+         label != null || count != null || dotOnly,
+         'PiBadge requires label, count, or dotOnly: true.',
+       );
 
+  /// Display text label.
   final String? label;
+
+  /// Numeric counter value.
   final int? count;
+
+  /// The overflow count configuration value.
   final int overflowCount;
+
+  /// Whether to show zero.
   final bool showZero;
+
+  /// Whether dot only is enabled.
   final bool dotOnly;
+
+  /// Primary child widget rendered inside this widget.
   final Widget? child;
+
+  /// Visual style variant.
   final PiBadgeVariant variant;
+
+  /// Whether to show dot.
   final bool showDot;
 
   String? get _resolvedLabel {
@@ -79,10 +106,7 @@ class PiBadge extends StatelessWidget {
           borderRadius: BorderRadius.circular(
             theme.isPixel ? 0 : theme.radii.full,
           ),
-          border: Border.all(
-            color: theme.colors.surface,
-            width: 1.5,
-          ),
+          border: Border.all(color: theme.colors.surface, width: 1.5),
         ),
       );
     } else {
@@ -95,10 +119,7 @@ class PiBadge extends StatelessWidget {
         decoration: BoxDecoration(
           color: visuals.background,
           borderRadius: radius,
-          border: Border.all(
-            color: visuals.border,
-            width: theme.borders.thin,
-          ),
+          border: Border.all(color: visuals.border, width: theme.borders.thin),
           boxShadow: theme.isPixel ? theme.shadows.sm : const <BoxShadow>[],
         ),
         padding: const EdgeInsets.symmetric(
@@ -156,41 +177,41 @@ class PiBadge extends StatelessWidget {
   _PiBadgeVisuals _resolveVisuals(PiColorPalette c) {
     return switch (variant) {
       PiBadgeVariant.standard => _PiBadgeVisuals(
-          background: c.bgMuted,
-          border: c.border,
-          foreground: c.text,
-          dotColor: c.textMuted,
-        ),
+        background: c.bgMuted,
+        border: c.border,
+        foreground: c.text,
+        dotColor: c.textMuted,
+      ),
       PiBadgeVariant.primary => _PiBadgeVisuals(
-          background: c.primary,
-          border: c.primary,
-          foreground: c.primaryFg,
-          dotColor: c.primaryFg,
-        ),
+        background: c.primary,
+        border: c.primary,
+        foreground: c.primaryFg,
+        dotColor: c.primaryFg,
+      ),
       PiBadgeVariant.success => _PiBadgeVisuals(
-          background: c.successBg,
-          border: c.successBorder,
-          foreground: c.successText,
-          dotColor: c.success,
-        ),
+        background: c.successBg,
+        border: c.successBorder,
+        foreground: c.successText,
+        dotColor: c.success,
+      ),
       PiBadgeVariant.warning => _PiBadgeVisuals(
-          background: c.warningBg,
-          border: c.warningBorder,
-          foreground: c.warningText,
-          dotColor: c.warning,
-        ),
+        background: c.warningBg,
+        border: c.warningBorder,
+        foreground: c.warningText,
+        dotColor: c.warning,
+      ),
       PiBadgeVariant.danger => _PiBadgeVisuals(
-          background: c.errorBg,
-          border: c.errorBorder,
-          foreground: c.errorText,
-          dotColor: c.error,
-        ),
+        background: c.errorBg,
+        border: c.errorBorder,
+        foreground: c.errorText,
+        dotColor: c.error,
+      ),
       PiBadgeVariant.outline => _PiBadgeVisuals(
-          background: c.surface,
-          border: c.borderStrong,
-          foreground: c.text,
-          dotColor: c.primary,
-        ),
+        background: c.surface,
+        border: c.borderStrong,
+        foreground: c.text,
+        dotColor: c.primary,
+      ),
     };
   }
 }

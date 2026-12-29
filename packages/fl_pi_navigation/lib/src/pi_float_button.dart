@@ -3,31 +3,47 @@ import 'package:flutter/widgets.dart';
 
 /// Visual types for [PiFloatButton].
 enum PiFloatButtonType {
+  /// The standard option for [PiFloatButtonType].
   standard,
+
+  /// The primary option for [PiFloatButtonType].
   primary,
+
+  /// The sweet option for [PiFloatButtonType].
   sweet,
 }
 
 /// Shape presets for [PiFloatButton].
 enum PiFloatButtonShape {
+  /// The circle option for [PiFloatButtonShape].
   circle,
+
+  /// The square option for [PiFloatButtonShape].
   square,
 }
 
 /// Sizes for [PiFloatButton].
 enum PiFloatButtonSize {
+  /// The sm option for [PiFloatButtonSize].
   sm(36, 16),
+
+  /// The md option for [PiFloatButtonSize].
   md(40, 18);
 
+  /// Creates a [PiFloatButtonSize].
   const PiFloatButtonSize(this.dimension, this.iconSize);
 
+  /// The dimension configuration value.
   final double dimension;
+
+  /// The icon size configuration value.
   final double iconSize;
 }
 
 /// Floating action button with hover tooltip, badge/dot counter, and preset
 /// elevation parity with `@ng-pi`.
 class PiFloatButton extends StatefulWidget {
+  /// Creates a [PiFloatButton].
   const PiFloatButton({
     super.key,
     this.icon = PiIcons.sparkles,
@@ -42,15 +58,34 @@ class PiFloatButton extends StatefulWidget {
     this.semanticLabel,
   });
 
+  /// Vector icon data rendered by this widget or entry.
   final PiIconData icon;
+
+  /// Structural or semantic variant type.
   final PiFloatButtonType type;
+
+  /// Corner and silhouette geometry variant.
   final PiFloatButtonShape shape;
+
+  /// Visual control size variant.
   final PiFloatButtonSize size;
+
+  /// The tooltip configuration value.
   final String? tooltip;
+
+  /// The badge count configuration value.
   final int? badgeCount;
+
+  /// Whether to show dot.
   final bool showDot;
+
+  /// Whether disabled is enabled.
   final bool disabled;
+
+  /// Callback invoked when activated via tap or keyboard.
   final VoidCallback? onPressed;
+
+  /// Accessibility label announced by screen readers.
   final String? semanticLabel;
 
   @override
@@ -71,32 +106,33 @@ class _PiFloatButtonState extends State<PiFloatButton> {
     final double radius = theme.isPixel
         ? 0
         : (widget.shape == PiFloatButtonShape.circle
-            ? theme.radii.full
-            : theme.radii.lg);
+              ? theme.radii.full
+              : theme.radii.lg);
 
     final (Color bg, Color border, Color fg) = widget.disabled
         ? (c.bgDisabled, c.border, c.textDisabled)
         : switch (widget.type) {
             PiFloatButtonType.primary => (
-                _pressed
-                    ? c.primaryActive
-                    : (_hovered ? c.primaryHover : c.primary),
-                _hovered ? c.primaryHover : c.primary,
-                c.primaryFg,
-              ),
+              _pressed
+                  ? c.primaryActive
+                  : (_hovered ? c.primaryHover : c.primary),
+              _hovered ? c.primaryHover : c.primary,
+              c.primaryFg,
+            ),
             PiFloatButtonType.sweet => (
-                _pressed ? c.sweetPressed : (_hovered ? c.sweetHover : c.sweet),
-                _hovered ? c.borderHover : c.sweetBorder,
-                c.onSweet,
-              ),
+              _pressed ? c.sweetPressed : (_hovered ? c.sweetHover : c.sweet),
+              _hovered ? c.borderHover : c.sweetBorder,
+              c.onSweet,
+            ),
             PiFloatButtonType.standard => (
-                _pressed ? c.bgPressed : (_hovered ? c.surfaceHover : c.surface),
-                _hovered ? c.borderHover : c.borderStrong,
-                _hovered ? c.highlight : c.text,
-              ),
+              _pressed ? c.bgPressed : (_hovered ? c.surfaceHover : c.surface),
+              _hovered ? c.borderHover : c.borderStrong,
+              _hovered ? c.highlight : c.text,
+            ),
           };
 
-    final String? badgeLabel = widget.badgeCount != null && widget.badgeCount! > 0
+    final String? badgeLabel =
+        widget.badgeCount != null && widget.badgeCount! > 0
         ? (widget.badgeCount! > 99 ? '99+' : '${widget.badgeCount}')
         : null;
 
@@ -114,13 +150,15 @@ class _PiFloatButtonState extends State<PiFloatButton> {
             borderRadius: BorderRadius.circular(radius),
             border: Border.all(
               color: _focused ? c.primary : border,
-              width: _focused ? theme.borders.focusRingWidth : theme.borders.thin,
+              width: _focused
+                  ? theme.borders.focusRingWidth
+                  : theme.borders.thin,
             ),
             boxShadow: _pressed && theme.isPixel
                 ? const <BoxShadow>[]
                 : (widget.type == PiFloatButtonType.primary
-                    ? theme.shadows.md
-                    : theme.shadows.sm),
+                      ? theme.shadows.md
+                      : theme.shadows.sm),
           ),
           child: PiIcon(widget.icon, size: widget.size.iconSize, color: fg),
         ),
@@ -193,9 +231,13 @@ class _PiFloatButtonState extends State<PiFloatButton> {
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: interactive ? widget.onPressed : null,
-          onTapDown: interactive ? (_) => setState(() => _pressed = true) : null,
+          onTapDown: interactive
+              ? (_) => setState(() => _pressed = true)
+              : null,
           onTapUp: interactive ? (_) => setState(() => _pressed = false) : null,
-          onTapCancel: interactive ? () => setState(() => _pressed = false) : null,
+          onTapCancel: interactive
+              ? () => setState(() => _pressed = false)
+              : null,
           child: Transform.translate(
             offset: _pressed && interactive
                 ? Offset(theme.isPixel ? 2 : 0, theme.isPixel ? 2 : 0.5)
@@ -216,26 +258,26 @@ class _PiFloatButtonState extends State<PiFloatButton> {
       dismissOnOutsideTap: false,
       dismissOnEscape: false,
       overlayPointerPassThrough: true,
-      overlayBuilder: (
-        BuildContext overlayContext,
-        PiOverlayPlacement resolved,
-      ) {
-        final PiTheme t = overlayContext.piTheme;
-        return DecoratedBox(
-          decoration: BoxDecoration(
-            color: t.colors.tooltipBg,
-            borderRadius: BorderRadius.circular(t.radii.sm),
-            boxShadow: t.shadows.sm,
-          ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            child: Text(
-              widget.tooltip!,
-              style: t.typography.caption.copyWith(color: t.colors.tooltipFg),
-            ),
-          ),
-        );
-      },
+      overlayBuilder:
+          (BuildContext overlayContext, PiOverlayPlacement resolved) {
+            final PiTheme t = overlayContext.piTheme;
+            return DecoratedBox(
+              decoration: BoxDecoration(
+                color: t.colors.tooltipBg,
+                borderRadius: BorderRadius.circular(t.radii.sm),
+                boxShadow: t.shadows.sm,
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                child: Text(
+                  widget.tooltip!,
+                  style: t.typography.caption.copyWith(
+                    color: t.colors.tooltipFg,
+                  ),
+                ),
+              ),
+            );
+          },
       child: interactiveButton,
     );
   }
@@ -243,6 +285,7 @@ class _PiFloatButtonState extends State<PiFloatButton> {
 
 /// Expandable stack of [PiFloatButton] quick actions.
 class PiFloatButtonGroup extends StatefulWidget {
+  /// Creates a [PiFloatButtonGroup].
   const PiFloatButtonGroup({
     super.key,
     required this.children,
@@ -254,12 +297,25 @@ class PiFloatButtonGroup extends StatefulWidget {
     this.tooltip,
   });
 
+  /// Child widgets arranged inside this container.
   final List<Widget> children;
+
+  /// Vector icon data rendered by this widget or entry.
   final PiIconData icon;
+
+  /// The close icon configuration value.
   final PiIconData closeIcon;
+
+  /// Structural or semantic variant type.
   final PiFloatButtonType type;
+
+  /// Corner and silhouette geometry variant.
   final PiFloatButtonShape shape;
+
+  /// Visual control size variant.
   final PiFloatButtonSize size;
+
+  /// The tooltip configuration value.
   final String? tooltip;
 
   @override

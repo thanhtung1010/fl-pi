@@ -9,12 +9,15 @@ bool isSafePiEditorUrl(String raw) {
   if (cleaned.isEmpty || cleaned.startsWith('//')) {
     return false;
   }
+
+  /// Default constant definition for uri.
   final Uri? uri = Uri.tryParse(cleaned);
   if (uri == null || !uri.hasScheme) {
     return false;
   }
-  return PiEditorConstants.allowedLinkSchemes
-          .contains(uri.scheme.toLowerCase()) &&
+  return PiEditorConstants.allowedLinkSchemes.contains(
+        uri.scheme.toLowerCase(),
+      ) &&
       uri.host.isNotEmpty;
 }
 
@@ -106,10 +109,7 @@ List<PiEditorBlock> piEditorParseBlocks(String source) {
       );
     } else {
       blocks.add(
-        PiEditorBlock(
-          type: PiEditorBlockType.paragraph,
-          content: trimmed,
-        ),
+        PiEditorBlock(type: PiEditorBlockType.paragraph, content: trimmed),
       );
     }
   }
@@ -190,19 +190,16 @@ String _renderInlineHtml(String raw) {
     return token;
   }
 
-  String working = raw.replaceAllMapped(
-    piEditorLinkPattern,
-    (Match m) {
-      final String label = escapePiEditorHtml(m.group(1)!);
-      final String url = m.group(2)!;
-      if (!isSafePiEditorUrl(url)) {
-        return nextToken(label);
-      }
-      return nextToken(
-        '<a href="${escapePiEditorHtml(url)}" rel="noopener noreferrer">$label</a>',
-      );
-    },
-  );
+  String working = raw.replaceAllMapped(piEditorLinkPattern, (Match m) {
+    final String label = escapePiEditorHtml(m.group(1)!);
+    final String url = m.group(2)!;
+    if (!isSafePiEditorUrl(url)) {
+      return nextToken(label);
+    }
+    return nextToken(
+      '<a href="${escapePiEditorHtml(url)}" rel="noopener noreferrer">$label</a>',
+    );
+  });
   working = working.replaceAllMapped(
     piEditorUnderlinePattern,
     (Match m) => nextToken('<u>${escapePiEditorHtml(m.group(1)!)}</u>'),
@@ -251,8 +248,9 @@ TextEditingValue piEditorWrapSelection(
   }
   final int start = sel.start;
   final int end = sel.end;
-  final String selected =
-      start == end ? fallbackText : text.substring(start, end);
+  final String selected = start == end
+      ? fallbackText
+      : text.substring(start, end);
   final String replacement = '$prefix$selected$suffix';
   final String next = text.replaceRange(start, end, replacement);
   return TextEditingValue(
@@ -265,15 +263,14 @@ TextEditingValue piEditorWrapSelection(
 }
 
 /// Prepends a block-level [linePrefix] to the active line in [value].
-TextEditingValue piEditorPrefixLine(
-  TextEditingValue value,
-  String linePrefix,
-) {
+TextEditingValue piEditorPrefixLine(TextEditingValue value, String linePrefix) {
   final String text = value.text;
-  final int cursor =
-      value.selection.isValid ? value.selection.start : text.length;
-  final int lineStart =
-      cursor == 0 ? 0 : text.lastIndexOf('\n', cursor - 1) + 1;
+  final int cursor = value.selection.isValid
+      ? value.selection.start
+      : text.length;
+  final int lineStart = cursor == 0
+      ? 0
+      : text.lastIndexOf('\n', cursor - 1) + 1;
   final String next = text.replaceRange(lineStart, lineStart, linePrefix);
   return TextEditingValue(
     text: next,

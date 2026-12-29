@@ -4,12 +4,15 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('sanitizePiOtpText strips invalid characters for numeric and alphanumeric', () {
-    expect(sanitizePiOtpText('12-a3 4b', PiOtpInputType.numeric), '1234');
-    expect(sanitizePiOtpText('A1-b2!#', PiOtpInputType.alphanumeric), 'A1b2');
-    expect(clampPiOtpLength(20), 12);
-    expect(clampPiOtpLength(0), 1);
-  });
+  test(
+    'sanitizePiOtpText strips invalid characters for numeric and alphanumeric',
+    () {
+      expect(sanitizePiOtpText('12-a3 4b', PiOtpInputType.numeric), '1234');
+      expect(sanitizePiOtpText('A1-b2!#', PiOtpInputType.alphanumeric), 'A1b2');
+      expect(clampPiOtpLength(20), 12);
+      expect(clampPiOtpLength(0), 1);
+    },
+  );
 
   testWidgets('PiOtpInput distributes full pasted code and fires onCompleted', (
     WidgetTester tester,

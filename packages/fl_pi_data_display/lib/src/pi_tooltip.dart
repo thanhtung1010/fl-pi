@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 /// Hover and keyboard-focus anchored tooltip with directional arrow pointer
 /// and WCAG-friendly hide debounce.
 class PiTooltip extends StatefulWidget {
+  /// Creates a [PiTooltip].
   const PiTooltip({
     super.key,
     required this.message,
@@ -13,8 +14,13 @@ class PiTooltip extends StatefulWidget {
     this.placement = PiOverlayPlacement.top,
   });
 
+  /// The message configuration value.
   final String message;
+
+  /// Primary child widget rendered inside this widget.
   final Widget child;
+
+  /// Preferred anchor placement for the overlay.
   final PiOverlayPlacement placement;
 
   @override
@@ -64,80 +70,76 @@ class _PiTooltipState extends State<PiTooltip> {
       dismissOnOutsideTap: false,
       dismissOnEscape: true,
       overlayPointerPassThrough: true,
-      overlayBuilder: (
-        BuildContext overlayContext,
-        PiOverlayPlacement resolved,
-      ) {
-        final PiTheme theme = overlayContext.piTheme;
-        final PiColorPalette c = theme.colors;
+      overlayBuilder:
+          (BuildContext overlayContext, PiOverlayPlacement resolved) {
+            final PiTheme theme = overlayContext.piTheme;
+            final PiColorPalette c = theme.colors;
 
-        final Widget bubble = DecoratedBox(
-          decoration: BoxDecoration(
-            color: c.tooltipBg,
-            borderRadius: BorderRadius.circular(theme.radii.sm),
-            boxShadow: theme.shadows.md,
-          ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            child: Text(
-              widget.message,
-              textHeightBehavior: piNormalizedTextHeightBehavior,
-              style: theme.typography.caption.copyWith(
-                color: c.tooltipFg,
+            final Widget bubble = DecoratedBox(
+              decoration: BoxDecoration(
+                color: c.tooltipBg,
+                borderRadius: BorderRadius.circular(theme.radii.sm),
+                boxShadow: theme.shadows.md,
               ),
-            ),
-          ),
-        );
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
+                child: Text(
+                  widget.message,
+                  textHeightBehavior: piNormalizedTextHeightBehavior,
+                  style: theme.typography.caption.copyWith(color: c.tooltipFg),
+                ),
+              ),
+            );
 
-        final _PiTooltipArrowSide arrowSide = switch (resolved) {
-          PiOverlayPlacement.top ||
-          PiOverlayPlacement.topStart ||
-          PiOverlayPlacement.topEnd =>
-            _PiTooltipArrowSide.bottom,
-          PiOverlayPlacement.bottom ||
-          PiOverlayPlacement.bottomStart ||
-          PiOverlayPlacement.bottomEnd =>
-            _PiTooltipArrowSide.top,
-          PiOverlayPlacement.left ||
-          PiOverlayPlacement.leftStart ||
-          PiOverlayPlacement.leftEnd =>
-            _PiTooltipArrowSide.right,
-          PiOverlayPlacement.right ||
-          PiOverlayPlacement.rightStart ||
-          PiOverlayPlacement.rightEnd =>
-            _PiTooltipArrowSide.left,
-        };
+            final _PiTooltipArrowSide arrowSide = switch (resolved) {
+              PiOverlayPlacement.top ||
+              PiOverlayPlacement.topStart ||
+              PiOverlayPlacement.topEnd => _PiTooltipArrowSide.bottom,
+              PiOverlayPlacement.bottom ||
+              PiOverlayPlacement.bottomStart ||
+              PiOverlayPlacement.bottomEnd => _PiTooltipArrowSide.top,
+              PiOverlayPlacement.left ||
+              PiOverlayPlacement.leftStart ||
+              PiOverlayPlacement.leftEnd => _PiTooltipArrowSide.right,
+              PiOverlayPlacement.right ||
+              PiOverlayPlacement.rightStart ||
+              PiOverlayPlacement.rightEnd => _PiTooltipArrowSide.left,
+            };
 
-        final Widget arrow = CustomPaint(
-          size: arrowSide == _PiTooltipArrowSide.top ||
-                  arrowSide == _PiTooltipArrowSide.bottom
-              ? const Size(10, 5)
-              : const Size(5, 10),
-          painter: _PiTooltipArrowPainter(
-            color: c.tooltipBg,
-            side: arrowSide,
-          ),
-        );
+            final Widget arrow = CustomPaint(
+              size:
+                  arrowSide == _PiTooltipArrowSide.top ||
+                      arrowSide == _PiTooltipArrowSide.bottom
+                  ? const Size(10, 5)
+                  : const Size(5, 10),
+              painter: _PiTooltipArrowPainter(
+                color: c.tooltipBg,
+                side: arrowSide,
+              ),
+            );
 
-        return switch (arrowSide) {
-          _PiTooltipArrowSide.bottom => Column(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[bubble, arrow],
-            ),
-          _PiTooltipArrowSide.top => Column(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[arrow, bubble],
-            ),
-          _PiTooltipArrowSide.right => Row(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[bubble, arrow],
-            ),
-          _PiTooltipArrowSide.left => Row(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[arrow, bubble],
-            ),
-        };
-      },
+            return switch (arrowSide) {
+              _PiTooltipArrowSide.bottom => Column(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[bubble, arrow],
+              ),
+              _PiTooltipArrowSide.top => Column(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[arrow, bubble],
+              ),
+              _PiTooltipArrowSide.right => Row(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[bubble, arrow],
+              ),
+              _PiTooltipArrowSide.left => Row(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[arrow, bubble],
+              ),
+            };
+          },
       child: Focus(
         onFocusChange: (bool focused) {
           if (focused) {
@@ -159,10 +161,7 @@ class _PiTooltipState extends State<PiTooltip> {
 enum _PiTooltipArrowSide { top, bottom, left, right }
 
 class _PiTooltipArrowPainter extends CustomPainter {
-  const _PiTooltipArrowPainter({
-    required this.color,
-    required this.side,
-  });
+  const _PiTooltipArrowPainter({required this.color, required this.side});
 
   final Color color;
   final _PiTooltipArrowSide side;

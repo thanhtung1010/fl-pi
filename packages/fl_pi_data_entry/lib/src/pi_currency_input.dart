@@ -9,6 +9,7 @@ import 'pi_input.dart';
 /// Stateless currency formatter helper & [TextInputFormatter] matching
 /// `@ng-pi/data-entry/currency` (`PiCurrencyService` / `PiCurrencyPipe`).
 class PiCurrencyFormatter extends TextInputFormatter {
+  /// Creates a [PiCurrencyFormatter].
   const PiCurrencyFormatter({
     this.currency = piDefaultCurrencyCode,
     this.locale,
@@ -20,13 +21,28 @@ class PiCurrencyFormatter extends TextInputFormatter {
     this.emptyFallback = '',
   });
 
+  /// The currency configuration value.
   final String currency;
+
+  /// The locale configuration value.
   final String? locale;
+
+  /// The precision configuration value.
   final int? precision;
+
+  /// The display configuration value.
   final PiCurrencyDisplay display;
+
+  /// The notation configuration value.
   final PiCurrencyNotation notation;
+
+  /// Whether to show symbol.
   final bool showSymbol;
+
+  /// Whether to allow negative.
   final bool allowNegative;
+
+  /// The empty fallback configuration value.
   final String emptyFallback;
 
   /// Formats a numeric [value] using this formatter's currency configuration.
@@ -114,6 +130,7 @@ class PiCurrencyFormatter extends TextInputFormatter {
 /// formatting, `input` vs `blur` formatting modes, caret preservation,
 /// negative/range guards, and preset support (`VND`, `USD`, `EUR`, `JPY`, `KRW`).
 class PiCurrencyInput extends StatefulWidget {
+  /// Creates a [PiCurrencyInput].
   const PiCurrencyInput({
     super.key,
     this.value,
@@ -142,29 +159,76 @@ class PiCurrencyInput extends StatefulWidget {
     this.autofocus = false,
   });
 
+  /// Current value represented by this control or item.
   final double? value;
+
+  /// Callback invoked whenever the value changes.
   final ValueChanged<double?>? onChanged;
+
+  /// Callback invoked when the user submits the input.
   final ValueChanged<double?>? onSubmitted;
+
+  /// The currency configuration value.
   final String currency;
+
+  /// The locale configuration value.
   final String? locale;
+
+  /// The precision configuration value.
   final int? precision;
+
+  /// The display configuration value.
   final PiCurrencyDisplay display;
+
+  /// Whether to show symbol.
   final bool showSymbol;
+
+  /// The format on configuration value.
   final PiCurrencyFormatOn formatOn;
+
+  /// Whether to allow negative.
   final bool allowNegative;
+
+  /// Minimum allowed numeric value.
   final double? min;
+
+  /// Maximum allowed numeric value or visible item count.
   final double? max;
+
+  /// Display text label.
   final String? label;
+
+  /// Hint text displayed when the field is empty.
   final String? placeholder;
+
+  /// Optional helper text shown below the control.
   final String? hintText;
+
+  /// Optional validation error message shown below the control.
   final String? errorText;
+
+  /// Visual control size variant.
   final PiInputSize size;
+
+  /// Visual style variant.
   final PiInputVariant variant;
+
+  /// Current semantic status state.
   final PiInputStatus status;
+
+  /// Optional leading vector icon.
   final PiIconData? prefixIcon;
+
+  /// Whether to allow clear.
   final bool allowClear;
+
+  /// Whether disabled is enabled.
   final bool disabled;
+
+  /// Whether read only is enabled.
   final bool readOnly;
+
+  /// Whether autofocus is enabled.
   final bool autofocus;
 
   @override
@@ -188,7 +252,8 @@ class _PiCurrencyInputState extends State<PiCurrencyInput> {
   @override
   void didUpdateWidget(PiCurrencyInput oldWidget) {
     super.didUpdateWidget(oldWidget);
-    final bool configChanged = oldWidget.currency != widget.currency ||
+    final bool configChanged =
+        oldWidget.currency != widget.currency ||
         oldWidget.locale != widget.locale ||
         oldWidget.precision != widget.precision ||
         oldWidget.display != widget.display ||
@@ -197,8 +262,8 @@ class _PiCurrencyInputState extends State<PiCurrencyInput> {
 
     if (widget.value != _lastEmittedValue || (configChanged && !_focused)) {
       _lastEmittedValue = widget.value;
-      final String formatted = _focused &&
-              widget.formatOn == PiCurrencyFormatOn.blur
+      final String formatted =
+          _focused && widget.formatOn == PiCurrencyFormatOn.blur
           ? formatPiEditableCurrencyNumber(
               widget.value,
               currency: widget.currency,
@@ -312,17 +377,17 @@ class _PiCurrencyInputState extends State<PiCurrencyInput> {
   Widget build(BuildContext context) {
     final List<TextInputFormatter> formatters =
         widget.formatOn == PiCurrencyFormatOn.input
-            ? <TextInputFormatter>[
-                PiCurrencyFormatter(
-                  currency: widget.currency,
-                  locale: widget.locale,
-                  precision: widget.precision,
-                  display: widget.display,
-                  showSymbol: widget.showSymbol,
-                  allowNegative: widget.allowNegative,
-                ),
-              ]
-            : const <TextInputFormatter>[];
+        ? <TextInputFormatter>[
+            PiCurrencyFormatter(
+              currency: widget.currency,
+              locale: widget.locale,
+              precision: widget.precision,
+              display: widget.display,
+              showSymbol: widget.showSymbol,
+              allowNegative: widget.allowNegative,
+            ),
+          ]
+        : const <TextInputFormatter>[];
 
     return PiInput(
       controller: _controller,

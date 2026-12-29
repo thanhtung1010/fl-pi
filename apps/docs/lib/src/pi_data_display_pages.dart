@@ -330,8 +330,7 @@ class _PiPopoverPageState extends State<PiPopoverPage> {
             children: <Widget>[
               PiPopover(
                 title: 'Workspace Summary',
-                content:
-                    '10 modular packages registered in a single Dart Pub Workspace with strict analyzer checks.',
+                content: '10 modular packages registered in a single Dart Pub Workspace with strict analyzer checks.',
                 footer: const PiText(
                   'Click outside or press Escape to close',
                   variant: PiTextVariant.caption,
@@ -347,41 +346,39 @@ class _PiPopoverPageState extends State<PiPopoverPage> {
                 open: _portalOpen,
                 onDismiss: () => setState(() => _portalOpen = false),
                 placement: PiOverlayPlacement.bottomStart,
-                overlayBuilder: (
-                  BuildContext overlayContext,
-                  PiOverlayPlacement resolved,
-                ) {
-                  final PiTheme t = overlayContext.piTheme;
-                  return Container(
-                    width: 260,
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: t.colors.surface,
-                      borderRadius: BorderRadius.circular(t.radii.lg),
-                      border: Border.all(
-                        color: t.colors.borderStrong,
-                        width: t.borders.thin,
-                      ),
-                      boxShadow: t.shadows.lg,
-                    ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        const PiText(
-                          'Custom PiPortal',
-                          fontWeight: FontWeight.w600,
+                overlayBuilder:
+                    (BuildContext overlayContext, PiOverlayPlacement resolved) {
+                      final PiTheme t = overlayContext.piTheme;
+                      return Container(
+                        width: 260,
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: t.colors.surface,
+                          borderRadius: BorderRadius.circular(t.radii.lg),
+                          border: Border.all(
+                            color: t.colors.borderStrong,
+                            width: t.borders.thin,
+                          ),
+                          boxShadow: t.shadows.lg,
                         ),
-                        const SizedBox(height: 4),
-                        PiText(
-                          'Auto-flips within viewport bounds. Resolved: ${resolved.name}.',
-                          variant: PiTextVariant.caption,
-                          tone: PiTextTone.secondary,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            const PiText(
+                              'Custom PiPortal',
+                              fontWeight: FontWeight.w600,
+                            ),
+                            const SizedBox(height: 4),
+                            PiText(
+                              'Auto-flips within viewport bounds. Resolved: ${resolved.name}.',
+                              variant: PiTextVariant.caption,
+                              tone: PiTextTone.secondary,
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
-                  );
-                },
+                      );
+                    },
                 child: PiButton(
                   label: _portalOpen ? 'Close PiPortal' : 'Open PiPortal',
                   variant: PiButtonVariant.outline,
@@ -516,8 +513,7 @@ class PiTimelinePage extends StatelessWidget {
               PiTimelineItem(
                 title: 'Design tokens synced from @ng-pi',
                 timestamp: '09:15',
-                description:
-                    'Color palettes, radii, shadows, and density metrics verified.',
+                description: 'Color palettes, radii, shadows, and density metrics verified.',
                 tone: PiTimelineTone.success,
                 status: PiTimelineStatus.finish,
                 icon: PiIcons.check,
@@ -525,8 +521,7 @@ class PiTimelinePage extends StatelessWidget {
               PiTimelineItem(
                 title: '51 individual widget pages shipped',
                 timestamp: '14:00',
-                description:
-                    'Expandable PiDemoBox Dart snippets with RepaintBoundary optimization.',
+                description: 'Expandable PiDemoBox Dart snippets with RepaintBoundary optimization.',
                 tone: PiTimelineTone.primary,
                 status: PiTimelineStatus.process,
               ),
@@ -557,11 +552,16 @@ class _PiTablePageState extends State<PiTablePage> {
   bool _empty = false;
 
   static const List<({String pkg, String version, int widgets, String status})>
-      _rows = <({String pkg, String version, int widgets, String status})>[
+  _rows = <({String pkg, String version, int widgets, String status})>[
     (pkg: 'fl_pi_base', version: '0.1.0', widgets: 11, status: 'Stable'),
     (pkg: 'fl_pi_navigation', version: '0.1.0', widgets: 7, status: 'Stable'),
     (pkg: 'fl_pi_data_entry', version: '0.1.0', widgets: 12, status: 'Stable'),
-    (pkg: 'fl_pi_data_display', version: '0.1.0', widgets: 12, status: 'Stable'),
+    (
+      pkg: 'fl_pi_data_display',
+      version: '0.1.0',
+      widgets: 12,
+      status: 'Stable',
+    ),
     (pkg: 'fl_pi_feedback', version: '0.1.0', widgets: 6, status: 'Stable'),
     (pkg: 'fl_pi_geo', version: '0.1.0', widgets: 3, status: 'Stable'),
   ];
@@ -630,61 +630,102 @@ class _PiTablePageState extends State<PiTablePage> {
     ),
   ],
 )''',
-          child: PiTable<({String pkg, String version, int widgets, String status})>(
-            striped: _striped,
-            bordered: _bordered,
-            loading: _loading,
-            pageSize: 4,
-            emptyTitle: 'No packages matched',
-            emptyDescription:
-                'Toggle Empty off to restore the workspace catalog.',
-            rows: _empty
-                ? const <({String pkg, String version, int widgets, String status})>[]
-                : _rows,
-            columns: <PiTableColumn<
-                ({String pkg, String version, int widgets, String status})>>[
-              PiTableColumn<
-                  ({String pkg, String version, int widgets, String status})>(
-                key: 'pkg',
-                title: 'Package',
-                flex: 3,
-                sortable: true,
-                sortCompare: (a, b) => a.pkg.compareTo(b.pkg),
-                cellBuilder: (_, row) => PiText(
-                  row.pkg,
-                  variant: PiTextVariant.code,
-                ),
+          child:
+              PiTable<
+                ({String pkg, String version, int widgets, String status})
+              >(
+                striped: _striped,
+                bordered: _bordered,
+                loading: _loading,
+                pageSize: 4,
+                emptyTitle: 'No packages matched',
+                emptyDescription:
+                    'Toggle Empty off to restore the workspace catalog.',
+                rows: _empty
+                    ? const <
+                        ({
+                          String pkg,
+                          String version,
+                          int widgets,
+                          String status,
+                        })
+                      >[]
+                    : _rows,
+                columns:
+                    <
+                      PiTableColumn<
+                        ({
+                          String pkg,
+                          String version,
+                          int widgets,
+                          String status,
+                        })
+                      >
+                    >[
+                      PiTableColumn<
+                        ({
+                          String pkg,
+                          String version,
+                          int widgets,
+                          String status,
+                        })
+                      >(
+                        key: 'pkg',
+                        title: 'Package',
+                        flex: 3,
+                        sortable: true,
+                        sortCompare: (a, b) => a.pkg.compareTo(b.pkg),
+                        cellBuilder: (_, row) =>
+                            PiText(row.pkg, variant: PiTextVariant.code),
+                      ),
+                      PiTableColumn<
+                        ({
+                          String pkg,
+                          String version,
+                          int widgets,
+                          String status,
+                        })
+                      >(
+                        key: 'version',
+                        title: 'Version',
+                        flex: 1,
+                        cellBuilder: (_, row) => Text(row.version),
+                      ),
+                      PiTableColumn<
+                        ({
+                          String pkg,
+                          String version,
+                          int widgets,
+                          String status,
+                        })
+                      >(
+                        key: 'widgets',
+                        title: 'Widgets',
+                        flex: 1,
+                        isNumeric: true,
+                        sortable: true,
+                        sortCompare: (a, b) => a.widgets.compareTo(b.widgets),
+                        cellBuilder: (_, row) => Text('${row.widgets}'),
+                      ),
+                      PiTableColumn<
+                        ({
+                          String pkg,
+                          String version,
+                          int widgets,
+                          String status,
+                        })
+                      >(
+                        key: 'status',
+                        title: 'Status',
+                        flex: 2,
+                        cellBuilder: (_, row) => PiBadge(
+                          label: row.status,
+                          variant: PiBadgeVariant.success,
+                          showDot: true,
+                        ),
+                      ),
+                    ],
               ),
-              PiTableColumn<
-                  ({String pkg, String version, int widgets, String status})>(
-                key: 'version',
-                title: 'Version',
-                flex: 1,
-                cellBuilder: (_, row) => Text(row.version),
-              ),
-              PiTableColumn<
-                  ({String pkg, String version, int widgets, String status})>(
-                key: 'widgets',
-                title: 'Widgets',
-                flex: 1,
-                isNumeric: true,
-                sortable: true,
-                sortCompare: (a, b) => a.widgets.compareTo(b.widgets),
-                cellBuilder: (_, row) => Text('${row.widgets}'),
-              ),
-              PiTableColumn<
-                  ({String pkg, String version, int widgets, String status})>(
-                key: 'status',
-                title: 'Status',
-                flex: 2,
-                cellBuilder: (_, row) => PiBadge(
-                  label: row.status,
-                  variant: PiBadgeVariant.success,
-                  showDot: true,
-                ),
-              ),
-            ],
-          ),
         ),
       ],
     );
@@ -714,8 +755,7 @@ class PiEmptyPage extends StatelessWidget {
 )''',
           child: PiEmpty(
             title: 'No audit logs yet',
-            description:
-                'Events from your design system workspace will appear here once recorded.',
+            description: 'Events from your design system workspace will appear here once recorded.',
             action: PiButton(
               label: 'Refresh Feed',
               size: PiButtonSize.sm,
@@ -756,7 +796,8 @@ class _PiQrCodePageState extends State<PiQrCodePage> {
             label: theme.isPixel ? 'Square Modules' : 'Rounded Modules',
             variant: PiBadgeVariant.primary,
           ),
-          code: '''PiQr(
+          code:
+              '''PiQr(
   value: '$_value',
   size: 196,
   errorCorrection: PiQrErrorCorrection.${_ecc.name},
@@ -833,8 +874,7 @@ class _PiQrCodePageState extends State<PiQrCodePage> {
                           checked: _showBadge,
                           size: PiSwitchSize.sm,
                           label: 'Center Badge',
-                          onChanged: (bool v) =>
-                              setState(() => _showBadge = v),
+                          onChanged: (bool v) => setState(() => _showBadge = v),
                         ),
                         for (final PiQrStatus st in PiQrStatus.values)
                           PiButton(
@@ -971,7 +1011,8 @@ class _PiWatermarkPageState extends State<PiWatermarkPage> {
         const PiDocsPageHeader(page: PiDocsPage.watermark),
         PiDemoBox(
           title: 'Click-Through Diagonal Watermark',
-          code: '''PiWatermark(
+          code:
+              '''PiWatermark(
   lines: const <String>['fl-pi Design System', 'CONFIDENTIAL'],
   angleDegrees: ${_angle.round()},
   opacity: ${_opacity.toStringAsFixed(2)},

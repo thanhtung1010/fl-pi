@@ -3,29 +3,41 @@ import 'package:flutter/widgets.dart';
 /// Immutable geometric definition of a circle primitive inside a 24x24 icon.
 @immutable
 class PiIconCircle {
+  /// Creates a [PiIconCircle].
   const PiIconCircle(this.cx, this.cy, this.r, {this.filled = false});
 
+  /// The cx configuration value.
   final double cx;
+
+  /// The cy configuration value.
   final double cy;
+
+  /// The r configuration value.
   final double r;
+
+  /// Whether filled is enabled.
   final bool filled;
 }
 
 /// Immutable geometric definition of a rounded rectangle inside a 24x24 icon.
 @immutable
 class PiIconRect {
-  const PiIconRect(
-    this.x,
-    this.y,
-    this.width,
-    this.height, {
-    this.rx = 0,
-  });
+  /// Creates a [PiIconRect].
+  const PiIconRect(this.x, this.y, this.width, this.height, {this.rx = 0});
 
+  /// The x configuration value.
   final double x;
+
+  /// The y configuration value.
   final double y;
+
+  /// Explicit width in logical pixels.
   final double width;
+
+  /// Explicit height in logical pixels.
   final double height;
+
+  /// The rx configuration value.
   final double rx;
 }
 
@@ -33,6 +45,7 @@ class PiIconRect {
 /// `@ng-pi`'s Lucide icon sprite geometry.
 @immutable
 class PiIconData {
+  /// Creates a [PiIconData].
   const PiIconData({
     required this.name,
     this.paths = const <String>[],
@@ -42,93 +55,120 @@ class PiIconData {
     this.defaultStrokeWidth = 2.0,
   });
 
+  /// Display name.
   final String name;
+
+  /// The paths configuration value.
   final List<String> paths;
+
+  /// The circles configuration value.
   final List<PiIconCircle> circles;
+
+  /// The rects configuration value.
   final List<PiIconRect> rects;
+
+  /// The view box configuration value.
   final double viewBox;
+
+  /// The default stroke width configuration value.
   final double defaultStrokeWidth;
 }
 
 /// Built-in vector icon registry mirroring `@ng-pi`'s Lucide icon set.
 abstract final class PiIcons {
+  /// Vector icon data for `chevron-up`.
   static const PiIconData chevronUp = PiIconData(
     name: 'chevron-up',
     paths: <String>['M18 15L12 9L6 15'],
   );
 
+  /// Vector icon data for `chevron-down`.
   static const PiIconData chevronDown = PiIconData(
     name: 'chevron-down',
     paths: <String>['M6 9L12 15L18 9'],
   );
 
+  /// Vector icon data for `chevron-left`.
   static const PiIconData chevronLeft = PiIconData(
     name: 'chevron-left',
     paths: <String>['M15 18L9 12L15 6'],
   );
 
+  /// Vector icon data for `chevron-right`.
   static const PiIconData chevronRight = PiIconData(
     name: 'chevron-right',
     paths: <String>['M9 18L15 12L9 6'],
   );
 
+  /// Vector icon data for `chevrons-up-down`.
   static const PiIconData chevronsUpDown = PiIconData(
     name: 'chevrons-up-down',
     paths: <String>['M7 15L12 20L17 15', 'M7 9L12 4L17 9'],
   );
 
+  /// Vector icon data for `arrow-up`.
   static const PiIconData arrowUp = PiIconData(
     name: 'arrow-up',
     paths: <String>['M5 12L12 5L19 12', 'M12 19V5'],
   );
 
+  /// Vector icon data for `arrow-down`.
   static const PiIconData arrowDown = PiIconData(
     name: 'arrow-down',
     paths: <String>['M12 5V19', 'M19 12L12 19L5 12'],
   );
 
+  /// Vector icon data for `arrow-left`.
   static const PiIconData arrowLeft = PiIconData(
     name: 'arrow-left',
     paths: <String>['M12 19L5 12L12 5', 'M19 12H5'],
   );
 
+  /// Vector icon data for `arrow-right`.
   static const PiIconData arrowRight = PiIconData(
     name: 'arrow-right',
     paths: <String>['M5 12H19', 'M12 5L19 12L12 19'],
   );
 
+  /// Vector icon data for `close`.
   static const PiIconData close = PiIconData(
     name: 'close',
     paths: <String>['M18 6L6 18', 'M6 6L18 18'],
   );
 
+  /// Vector icon data for `check`.
   static const PiIconData check = PiIconData(
     name: 'check',
     paths: <String>['M20 6L9 17L4 12'],
   );
 
+  /// Vector icon data for `search`.
   static const PiIconData search = PiIconData(
     name: 'search',
     paths: <String>['M21 21L16.66 16.66'],
     circles: <PiIconCircle>[PiIconCircle(11, 11, 8)],
   );
 
+  /// Vector icon data for `plus`.
   static const PiIconData plus = PiIconData(
     name: 'plus',
     paths: <String>['M5 12H19', 'M12 5V19'],
   );
 
+  /// Vector icon data for `minus`.
   static const PiIconData minus = PiIconData(
     name: 'minus',
     paths: <String>['M5 12H19'],
   );
 
+  /// Vector icon data for `info`.
   static const PiIconData info = PiIconData(
     name: 'info',
     paths: <String>['M12 16V12', 'M12 8H12.01'],
     circles: <PiIconCircle>[PiIconCircle(12, 12, 10)],
   );
 
+  /// Vector icon data for `warning`.
   static const PiIconData warning = PiIconData(
     name: 'warning',
     paths: <String>[
@@ -138,36 +178,42 @@ abstract final class PiIcons {
     ],
   );
 
+  /// Vector icon data for `circle-alert`.
   static const PiIconData circleAlert = PiIconData(
     name: 'circle-alert',
     paths: <String>['M12 8V12', 'M12 16H12.01'],
     circles: <PiIconCircle>[PiIconCircle(12, 12, 10)],
   );
 
+  /// Vector icon data for `error`.
   static const PiIconData error = PiIconData(
     name: 'error',
     paths: <String>['M15 9L9 15', 'M9 9L15 15'],
     circles: <PiIconCircle>[PiIconCircle(12, 12, 10)],
   );
 
+  /// Vector icon data for `success`.
   static const PiIconData success = PiIconData(
     name: 'success',
     paths: <String>['M9 12L11 14L15 10'],
     circles: <PiIconCircle>[PiIconCircle(12, 12, 10)],
   );
 
+  /// Vector icon data for `calendar`.
   static const PiIconData calendar = PiIconData(
     name: 'calendar',
     paths: <String>['M8 2V6', 'M16 2V6', 'M3 10H21'],
     rects: <PiIconRect>[PiIconRect(3, 4, 18, 18, rx: 2)],
   );
 
+  /// Vector icon data for `clock`.
   static const PiIconData clock = PiIconData(
     name: 'clock',
     paths: <String>['M12 6V12L16 14'],
     circles: <PiIconCircle>[PiIconCircle(12, 12, 10)],
   );
 
+  /// Vector icon data for `eye`.
   static const PiIconData eye = PiIconData(
     name: 'eye',
     paths: <String>[
@@ -176,6 +222,7 @@ abstract final class PiIcons {
     circles: <PiIconCircle>[PiIconCircle(12, 12, 3)],
   );
 
+  /// Vector icon data for `eye-off`.
   static const PiIconData eyeOff = PiIconData(
     name: 'eye-off',
     paths: <String>[
@@ -186,6 +233,7 @@ abstract final class PiIcons {
     ],
   );
 
+  /// Vector icon data for `copy`.
   static const PiIconData copy = PiIconData(
     name: 'copy',
     paths: <String>[
@@ -194,6 +242,7 @@ abstract final class PiIcons {
     rects: <PiIconRect>[PiIconRect(8, 8, 14, 14, rx: 2)],
   );
 
+  /// Vector icon data for `external-link`.
   static const PiIconData externalLink = PiIconData(
     name: 'external-link',
     paths: <String>[
@@ -203,11 +252,13 @@ abstract final class PiIcons {
     ],
   );
 
+  /// Vector icon data for `menu`.
   static const PiIconData menu = PiIconData(
     name: 'menu',
     paths: <String>['M4 6H20', 'M4 12H20', 'M4 18H20'],
   );
 
+  /// Vector icon data for `sun`.
   static const PiIconData sun = PiIconData(
     name: 'sun',
     paths: <String>[
@@ -223,13 +274,13 @@ abstract final class PiIcons {
     circles: <PiIconCircle>[PiIconCircle(12, 12, 4)],
   );
 
+  /// Vector icon data for `moon`.
   static const PiIconData moon = PiIconData(
     name: 'moon',
-    paths: <String>[
-      'M12 3A6 6 0 0 0 21 12A9 9 0 1 1 12 3Z',
-    ],
+    paths: <String>['M12 3A6 6 0 0 0 21 12A9 9 0 1 1 12 3Z'],
   );
 
+  /// Vector icon data for `sparkles`.
   static const PiIconData sparkles = PiIconData(
     name: 'sparkles',
     paths: <String>[
@@ -240,6 +291,7 @@ abstract final class PiIcons {
     circles: <PiIconCircle>[PiIconCircle(5, 19, 1.5)],
   );
 
+  /// Vector icon data for `star`.
   static const PiIconData star = PiIconData(
     name: 'star',
     paths: <String>[
@@ -247,6 +299,7 @@ abstract final class PiIcons {
     ],
   );
 
+  /// Vector icon data for `ellipsis`.
   static const PiIconData ellipsis = PiIconData(
     name: 'ellipsis',
     circles: <PiIconCircle>[
@@ -256,6 +309,7 @@ abstract final class PiIcons {
     ],
   );
 
+  /// Vector icon data for `user`.
   static const PiIconData user = PiIconData(
     name: 'user',
     paths: <String>[
@@ -264,6 +318,7 @@ abstract final class PiIcons {
     circles: <PiIconCircle>[PiIconCircle(12, 7, 4)],
   );
 
+  /// Vector icon data for `users`.
   static const PiIconData users = PiIconData(
     name: 'users',
     paths: <String>[
@@ -274,6 +329,7 @@ abstract final class PiIcons {
     circles: <PiIconCircle>[PiIconCircle(9, 7, 4)],
   );
 
+  /// Vector icon data for `home`.
   static const PiIconData home = PiIconData(
     name: 'home',
     paths: <String>[
@@ -282,6 +338,7 @@ abstract final class PiIcons {
     ],
   );
 
+  /// Vector icon data for `settings`.
   static const PiIconData settings = PiIconData(
     name: 'settings',
     paths: <String>[
@@ -294,12 +351,10 @@ abstract final class PiIcons {
       'M6.34 17.66L4.93 19.07',
       'M19.07 4.93L17.66 6.34',
     ],
-    circles: <PiIconCircle>[
-      PiIconCircle(12, 12, 6),
-      PiIconCircle(12, 12, 2.5),
-    ],
+    circles: <PiIconCircle>[PiIconCircle(12, 12, 6), PiIconCircle(12, 12, 2.5)],
   );
 
+  /// Vector icon data for `bell`.
   static const PiIconData bell = PiIconData(
     name: 'bell',
     paths: <String>[
@@ -308,6 +363,7 @@ abstract final class PiIcons {
     ],
   );
 
+  /// Vector icon data for `inbox`.
   static const PiIconData inbox = PiIconData(
     name: 'inbox',
     paths: <String>[
@@ -316,6 +372,7 @@ abstract final class PiIcons {
     ],
   );
 
+  /// Vector icon data for `map-pin`.
   static const PiIconData mapPin = PiIconData(
     name: 'map-pin',
     paths: <String>[
@@ -324,6 +381,7 @@ abstract final class PiIcons {
     circles: <PiIconCircle>[PiIconCircle(12, 10, 3)],
   );
 
+  /// Vector icon data for `globe`.
   static const PiIconData globe = PiIconData(
     name: 'globe',
     paths: <String>[
@@ -333,12 +391,14 @@ abstract final class PiIcons {
     circles: <PiIconCircle>[PiIconCircle(12, 12, 10)],
   );
 
+  /// Vector icon data for `compass`.
   static const PiIconData compass = PiIconData(
     name: 'compass',
     paths: <String>['M16.24 7.76L14.12 14.12L7.76 16.24L9.88 9.88Z'],
     circles: <PiIconCircle>[PiIconCircle(12, 12, 10)],
   );
 
+  /// Vector icon data for `layers`.
   static const PiIconData layers = PiIconData(
     name: 'layers',
     paths: <String>[
@@ -348,6 +408,7 @@ abstract final class PiIcons {
     ],
   );
 
+  /// Vector icon data for `box`.
   static const PiIconData box = PiIconData(
     name: 'box',
     paths: <String>[
@@ -357,6 +418,7 @@ abstract final class PiIcons {
     ],
   );
 
+  /// Vector icon data for `sliders`.
   static const PiIconData sliders = PiIconData(
     name: 'sliders',
     paths: <String>[
@@ -372,12 +434,14 @@ abstract final class PiIcons {
     ],
   );
 
+  /// Vector icon data for `table`.
   static const PiIconData table = PiIconData(
     name: 'table',
     paths: <String>['M3 9H21', 'M3 15H21', 'M9 3V21'],
     rects: <PiIconRect>[PiIconRect(3, 3, 18, 18, rx: 2)],
   );
 
+  /// Vector icon data for `palette`.
   static const PiIconData palette = PiIconData(
     name: 'palette',
     paths: <String>[
@@ -390,6 +454,7 @@ abstract final class PiIcons {
     ],
   );
 
+  /// Vector icon data for `trash`.
   static const PiIconData trash = PiIconData(
     name: 'trash',
     paths: <String>[
@@ -401,13 +466,13 @@ abstract final class PiIcons {
     ],
   );
 
+  /// Vector icon data for `edit`.
   static const PiIconData edit = PiIconData(
     name: 'edit',
-    paths: <String>[
-      'M17 3A2.85 2.85 0 1 1 21 7L7.5 20.5L2 22L3.5 16.5Z',
-    ],
+    paths: <String>['M17 3A2.85 2.85 0 1 1 21 7L7.5 20.5L2 22L3.5 16.5Z'],
   );
 
+  /// Vector icon data for `folder`.
   static const PiIconData folder = PiIconData(
     name: 'folder',
     paths: <String>[
@@ -415,6 +480,7 @@ abstract final class PiIcons {
     ],
   );
 
+  /// Vector icon data for `file-text`.
   static const PiIconData fileText = PiIconData(
     name: 'file-text',
     paths: <String>[
@@ -426,18 +492,21 @@ abstract final class PiIcons {
     ],
   );
 
+  /// Vector icon data for `mail`.
   static const PiIconData mail = PiIconData(
     name: 'mail',
     paths: <String>['M22 6L12 13L2 6'],
     rects: <PiIconRect>[PiIconRect(2, 4, 20, 16, rx: 2)],
   );
 
+  /// Vector icon data for `lock`.
   static const PiIconData lock = PiIconData(
     name: 'lock',
     paths: <String>['M7 11V7A5 5 0 0 1 17 7V11'],
     rects: <PiIconRect>[PiIconRect(3, 11, 18, 11, rx: 2)],
   );
 
+  /// Vector icon data for `tag`.
   static const PiIconData tag = PiIconData(
     name: 'tag',
     paths: <String>[
@@ -446,6 +515,7 @@ abstract final class PiIcons {
     circles: <PiIconCircle>[PiIconCircle(7, 7, 1.2, filled: true)],
   );
 
+  /// Vector icon data for `refresh`.
   static const PiIconData refresh = PiIconData(
     name: 'refresh',
     paths: <String>[
@@ -456,6 +526,7 @@ abstract final class PiIcons {
     ],
   );
 
+  /// Vector icon data for `code`.
   static const PiIconData code = PiIconData(
     name: 'code',
     paths: <String>['M16 18L22 12L16 6', 'M8 6L2 12L8 18'],

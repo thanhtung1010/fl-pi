@@ -3,6 +3,7 @@ description: Data entry controls for the fl-pi Flutter design system (PiInput, P
 version: 0.1.1
 homepage: https://fl-pi.tfe.id.vn
 repository: https://github.com/thanhtung1010/fl-pi
+issue_tracker: https://github.com/thanhtung1010/fl-pi/issues
 topics:
   - forms
   - input
@@ -21,5 +22,6 @@ dependencies:
     sdk: flutter
 
 dev_dependencies:
+  flutter_lints: ^6.0.0
   flutter_test:
     sdk: flutter

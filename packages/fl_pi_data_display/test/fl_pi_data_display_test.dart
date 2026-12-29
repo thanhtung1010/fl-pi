@@ -21,10 +21,7 @@ void main() {
   test('isSafePiAvatarSrc validates safe URLs and rejects unsafe schemes', () {
     expect(isSafePiAvatarSrc('https://example.com/a.png'), isTrue);
     expect(isSafePiAvatarSrc('/images/avatar.png'), isTrue);
-    expect(
-      isSafePiAvatarSrc('data:image/png;base64,iVBORw0KGgo='),
-      isTrue,
-    );
+    expect(isSafePiAvatarSrc('data:image/png;base64,iVBORw0KGgo='), isTrue);
     expect(isSafePiAvatarSrc('javascript:alert(1)'), isFalse);
     expect(isSafePiAvatarSrc('data:image/svg+xml;base64,PHN2Zz4='), isFalse);
     expect(isSafePiAvatarSrc('//evil.com/x.png'), isFalse);

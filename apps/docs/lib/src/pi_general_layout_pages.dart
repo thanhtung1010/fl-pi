@@ -27,8 +27,7 @@ class _PiButtonPageState extends State<PiButtonPage> {
         const PiDocsPageHeader(page: PiDocsPage.button),
         PiDemoBox(
           title: 'Semantic Variants',
-          description:
-              'Primary, secondary, outline, ghost, danger, dashed, link, and danger-outline styles adapting to Modern and Pixel presets.',
+          description: 'Primary, secondary, outline, ghost, danger, dashed, link, and danger-outline styles adapting to Modern and Pixel presets.',
           extra: PiBadge(
             label: 'Clicks: $_clicks',
             variant: PiBadgeVariant.primary,
@@ -93,8 +92,7 @@ class _PiButtonPageState extends State<PiButtonPage> {
         const SizedBox(height: PiSpacing.xl),
         PiDemoBox(
           title: 'Sizes, Shapes, Icons & Loading',
-          description:
-              'Modern buttons scale gently on press; Pixel buttons translate 2px into their hard offset shadow.',
+          description: 'Modern buttons scale gently on press; Pixel buttons translate 2px into their hard offset shadow.',
           code: '''PiSpace(
   wrap: true,
   gap: 2,
@@ -195,8 +193,7 @@ class _PiIconPageState extends State<PiIconPage> {
         const PiDocsPageHeader(page: PiDocsPage.iconWidget),
         PiDemoBox(
           title: 'Vector Icon Gallery (${icons.length} Icons)',
-          description:
-              'Rendered via cached SVG Path geometry inside RepaintBoundary-isolated CustomPaint.',
+          description: 'Rendered via cached SVG Path geometry inside RepaintBoundary-isolated CustomPaint.',
           extra: SizedBox(
             width: 240,
             child: PiInput(
@@ -270,8 +267,7 @@ class PiTypographyPage extends StatelessWidget {
         PiDocsPageHeader(page: PiDocsPage.typography),
         PiDemoBox(
           title: 'Type Scale & Semantic Tones',
-          description:
-              'Aligned to the 4px baseline grid across Modern (sans) and Pixel (monospace) presets.',
+          description: 'Aligned to the 4px baseline grid across Modern (sans) and Pixel (monospace) presets.',
           code: '''const Column(
   crossAxisAlignment: CrossAxisAlignment.start,
   children: <Widget>[
@@ -345,8 +341,7 @@ class _PiFloatButtonPageState extends State<PiFloatButtonPage> {
         const PiDocsPageHeader(page: PiDocsPage.floatButton),
         PiDemoBox(
           title: 'PiFloatButton & Speed-Dial Group',
-          description:
-              'Primary, sweet, default, badged, and collapsible PiFloatButtonGroup triggers.',
+          description: 'Primary, sweet, default, badged, and collapsible PiFloatButtonGroup triggers.',
           extra: PiBadge(label: _lastAction, variant: PiBadgeVariant.outline),
           code: '''PiSpace(
   gap: 4,
@@ -437,8 +432,7 @@ class PiDividerPage extends StatelessWidget {
         PiDocsPageHeader(page: PiDocsPage.divider),
         PiDemoBox(
           title: 'Horizontal & Vertical Dividers',
-          description:
-              'Supports solid, dashed, and dotted strokes with start, center, or end label alignments.',
+          description: 'Supports solid, dashed, and dotted strokes with start, center, or end label alignments.',
           code: '''const Column(
   crossAxisAlignment: CrossAxisAlignment.stretch,
   children: <Widget>[
@@ -547,7 +541,8 @@ class _PiFlexPageState extends State<PiFlexPage> {
               ),
             ],
           ),
-          code: '''PiFlex(
+          code:
+              '''PiFlex(
   direction: Axis.${_direction.name},
   gap: ${_gap.toInt()},
   wrap: true,
@@ -607,8 +602,7 @@ class PiGridPage extends StatelessWidget {
         const PiDocsPageHeader(page: PiDocsPage.grid),
         PiDemoBox(
           title: 'Responsive PiGrid (1 → 2 → 4 Columns)',
-          description:
-              'Adapts automatically from 1 column on mobile to 2 on tablet and 4 on wide viewports.',
+          description: 'Adapts automatically from 1 column on mobile to 2 on tablet and 4 on wide viewports.',
           code: '''PiGrid(
   columns: 1,
   smColumns: 2,

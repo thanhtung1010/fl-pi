@@ -20,13 +20,14 @@ class FlPiFeedbackExampleApp extends StatelessWidget {
       pageRouteBuilder: <T>(RouteSettings settings, WidgetBuilder builder) {
         return PageRouteBuilder<T>(
           settings: settings,
-          pageBuilder: (
-            BuildContext ctx,
-            Animation<double> anim,
-            Animation<double> secondary,
-          ) {
-            return builder(ctx);
-          },
+          pageBuilder:
+              (
+                BuildContext ctx,
+                Animation<double> anim,
+                Animation<double> secondary,
+              ) {
+                return builder(ctx);
+              },
         );
       },
       builder: (BuildContext context, Widget? child) {

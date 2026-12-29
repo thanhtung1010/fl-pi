@@ -90,8 +90,11 @@ class MyApp extends StatelessWidget {
 import 'package:fl_pi_base/fl_pi_base.dart';
 ```
 
-### Theme Engine (`PiTheme`, `PiThemeScope`, `context.piTheme`)
-- Factories: `PiTheme.light({PiPreset preset = PiPreset.modern, PiDensity density = PiDensity.standard})`, `PiTheme.dark({PiPreset preset = PiPreset.modern, PiDensity density = PiDensity.standard})`.
+### Theme Engine (`PiTheme`, `PiThemeData`, `PiThemeScope`, `context.piTheme`)
+- Alias: `typedef PiThemeData = PiTheme;`
+- Factories: `PiTheme.light({PiPreset preset = PiPreset.modern, PiDensity density = PiDensity.standard})`, `PiTheme.dark({PiPreset preset = PiPreset.modern, PiDensity density = PiDensity.standard})`, and `PiTheme.fromSeed({Brightness brightness, PiPreset preset, PiDensity density, Color? primaryColor, Color? surfaceColor, double? borderRadius})`.
+- Palette & Radii helpers: `PiColorPalette.copyWith(...)`, `PiColorPalette.withSeed({Color? primary, Color? surface, Brightness brightness})`, `PiRadii.copyWith(...)`, `PiRadii.scaled(double md)`.
+- Interactive Theme Builder: https://fl-pi.tfe.id.vn/docs/theme-builder (live Modern/Pixel preset, density, primary/surface seed color, and corner radius customization with copyable `PiThemeData(...)` snippet).
 - Properties: `brightness`, `preset`, `density`, `colors` (`PiColorPalette`), `radii` (`PiRadii`), `borders` (`PiBorders`), `shadows` (`PiShadows`), `densityMetrics` (`PiDensityMetrics`), `typography` (`PiTypography`), `motion` (`PiMotionTokens`), `isDark`, `isPixel`, `spacing(double multiplier)`.
 - `PiPreset`: `modern` (rounded radii 4–14, 1px hairline borders, soft shadows, Inter sans), `pixel` (0px sharp corners, 2px crisp borders, hard offset shadows, JetBrains Mono).
 - `PiDensity`:
@@ -100,6 +103,27 @@ import 'package:fl_pi_base/fl_pi_base.dart';
   - `comfortable`: `spacingUnit: 4.5`, `controlSm: 40`, `controlMd/inputHeight: 48`, `controlLg: 56`
 - `PiSpacing`: `none` (0), `xs` (4), `sm` (8), `md` (12), `lg` (16), `x20` (20), `xl` (24), `xxl` (32), `x40` (40), `x48` (48), `x64` (64).
 - `PiColorPalette` semantic tokens: `bg`, `surface`, `bgSubtle`, `bgMuted`, `surfaceHover`, `bgSelected`, `bgPressed`, `bgDisabled`, `primary`, `primaryHover`, `primaryActive`, `primarySubtle`, `primaryFg`, `sweet`, `sweetHover`, `sweetPressed`, `sweetBorder`, `onSweet`, `highlight`, `text`, `textSecondary`, `textMuted`, `textDisabled`, `border`, `borderStrong`, `borderHover`, `borderSubtle`, `success/Text/Bg/Border`, `warning/Text/Bg/Border`, `error/Hover/Active/Text/Bg/Border`, `info/Text/Bg/Border`, `tooltipBg`, `tooltipFg`, `skeletonBase`, `skeletonHighlight`, `scrim`.
+
+### Localization (`PiLocalizations`, `PiLocalizations.delegate`, `context.piL10n`)
+- Built-in `LocalizationsDelegate<PiLocalizations>` in `fl_pi_base` shipping English (`en`) and Vietnamese (`vi`) strings covering `PiTable` pagination, `PiEmpty` states, `PiTransfer` lists, `PiSchedule` labels, `PiCommandPalette` hints, `PiTour` step actions, and `PiGeo` placeholders.
+- `PiLocalizations.of(context)` and `context.piL10n` fall back gracefully to `PiLocalizations.en` even if an app does not register `PiLocalizations.delegate`.
+
+```dart
+WidgetsApp(
+  supportedLocales: PiLocalizations.supportedLocales,
+  localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
+    PiLocalizations.delegate,
+    DefaultWidgetsLocalizations.delegate,
+  ],
+  // ...
+)
+```
+
+### Multi-Package Screen Templates (`apps/docs`)
+- Live Templates showcase: https://fl-pi.tfe.id.vn/docs/templates
+  - **Admin Dashboard:** `PiPageHeader`, `PiGrid` KPIs, `PiProgress`, `PiInput` + `PiSelect` filters, sortable paginated `PiTable`, `PiAvatar`, `PiTag`, `PiTimeline`, and `PiToast`.
+  - **Mobile Checkout with `PiGeo`:** 2-tier Vietnam `PiAddressPicker`, `PiCurrencyFormatter` VND totals, `PiRadioGroup`, `PiQr` VietQR payment code, and `PiCheckbox`.
+  - **Onboarding Flow with `PiTour`:** 3-step `PiTour` spotlight walkthrough over `PiInput`, `PiSelect`, `PiTransfer`, and `PiProgress`.
 
 ### `PiButton`
 - Enums: `PiButtonVariant` (`primary`, `secondary`, `outline`, `ghost`, `danger`, `dashed`, `link`), `PiButtonSize` (`sm`, `md`, `lg`), `PiButtonShape` (`standard`, `round`, `circle`).

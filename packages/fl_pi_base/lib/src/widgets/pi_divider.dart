@@ -5,27 +5,41 @@ import '../theme/pi_theme_constants.dart';
 
 /// Orientation for [PiDivider].
 enum PiDividerOrientation {
+  /// The horizontal option for [PiDividerOrientation].
   horizontal,
+
+  /// The vertical option for [PiDividerOrientation].
   vertical,
 }
 
 /// Alignment for an optional horizontal [PiDivider] label.
 enum PiDividerLabelAlignment {
+  /// The start option for [PiDividerLabelAlignment].
   start,
+
+  /// The center option for [PiDividerLabelAlignment].
   center,
+
+  /// The end option for [PiDividerLabelAlignment].
   end,
 }
 
 /// Line style variants for [PiDivider].
 enum PiDividerVariant {
+  /// The solid option for [PiDividerVariant].
   solid,
+
+  /// The dashed option for [PiDividerVariant].
   dashed,
+
+  /// The dotted option for [PiDividerVariant].
   dotted,
 }
 
 /// Horizontal or vertical divider primitive with optional centered/aligned label
 /// and solid/dashed/dotted stroke styles.
 class PiDivider extends StatelessWidget {
+  /// Creates a [PiDivider].
   const PiDivider({
     super.key,
     this.orientation = PiDividerOrientation.horizontal,
@@ -38,13 +52,28 @@ class PiDivider extends StatelessWidget {
     this.color,
   });
 
+  /// Horizontal or vertical orientation.
   final PiDividerOrientation orientation;
+
+  /// Visual style variant.
   final PiDividerVariant variant;
+
+  /// Display text label.
   final String? label;
+
+  /// The label widget configuration value.
   final Widget? labelWidget;
+
+  /// The label alignment configuration value.
   final PiDividerLabelAlignment labelAlignment;
+
+  /// The thickness configuration value.
   final double? thickness;
+
+  /// The vertical length configuration value.
   final double verticalLength;
+
+  /// Optional foreground or accent color override.
   final Color? color;
 
   Widget _buildRule({
@@ -58,9 +87,7 @@ class PiDivider extends StatelessWidget {
       return SizedBox(
         width: width,
         height: height,
-        child: DecoratedBox(
-          decoration: BoxDecoration(color: lineColor),
-        ),
+        child: DecoratedBox(decoration: BoxDecoration(color: lineColor)),
       );
     }
     return SizedBox(
@@ -93,8 +120,8 @@ class PiDivider extends StatelessWidget {
       );
     }
 
-    final bool hasLabel = labelWidget != null ||
-        (label != null && label!.trim().isNotEmpty);
+    final bool hasLabel =
+        labelWidget != null || (label != null && label!.trim().isNotEmpty);
 
     if (!hasLabel) {
       return _buildRule(
@@ -106,7 +133,8 @@ class PiDivider extends StatelessWidget {
       );
     }
 
-    final Widget resolvedLabel = labelWidget ??
+    final Widget resolvedLabel =
+        labelWidget ??
         Text(
           label!,
           textHeightBehavior: piNormalizedTextHeightBehavior,

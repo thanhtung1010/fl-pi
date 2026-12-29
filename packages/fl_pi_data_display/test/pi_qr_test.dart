@@ -18,28 +18,29 @@ void main() {
     }
   });
 
-  testWidgets('PiQr renders in Modern and Pixel presets and handles expired status', (
-    WidgetTester tester,
-  ) async {
-    int refreshed = 0;
+  testWidgets(
+    'PiQr renders in Modern and Pixel presets and handles expired status',
+    (WidgetTester tester) async {
+      int refreshed = 0;
 
-    await tester.pumpWidget(
-      Directionality(
-        textDirection: TextDirection.ltr,
-        child: PiThemeScope(
-          theme: PiTheme.dark(preset: PiPreset.pixel),
-          child: PiQr(
-            value: 'fl-pi-pixel-qr',
-            status: PiQrStatus.expired,
-            onRefresh: () => refreshed++,
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: PiThemeScope(
+            theme: PiTheme.dark(preset: PiPreset.pixel),
+            child: PiQr(
+              value: 'fl-pi-pixel-qr',
+              status: PiQrStatus.expired,
+              onRefresh: () => refreshed++,
+            ),
           ),
         ),
-      ),
-    );
+      );
 
-    expect(find.text('QR code expired'), findsOneWidget);
-    await tester.tap(find.text('Refresh'));
-    await tester.pump();
-    expect(refreshed, 1);
-  });
+      expect(find.text('QR code expired'), findsOneWidget);
+      await tester.tap(find.text('Refresh'));
+      await tester.pump();
+      expect(refreshed, 1);
+    },
+  );
 }

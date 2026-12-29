@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 
 /// Modal / Dialog surface with header, body, and footer slots.
 class PiModal extends StatelessWidget {
+  /// Creates a [PiModal].
   const PiModal({
     super.key,
     required this.body,
@@ -21,25 +22,51 @@ class PiModal extends StatelessWidget {
     this.onCancel,
   });
 
+  /// Main body content widget.
   final Widget body;
+
+  /// Primary heading text.
   final String? title;
+
+  /// Optional custom header widget.
   final Widget? header;
+
+  /// Optional custom footer widget.
   final Widget? footer;
+
+  /// Explicit width in logical pixels.
   final double width;
+
+  /// Whether closable is enabled.
   final bool closable;
+
+  /// Whether danger is enabled.
   final bool danger;
+
+  /// Whether confirm loading is enabled.
   final bool confirmLoading;
+
+  /// Whether to show default footer.
   final bool showDefaultFooter;
+
+  /// The confirm text configuration value.
   final String confirmText;
+
+  /// The cancel text configuration value.
   final String cancelText;
+
+  /// Callback invoked when the action is confirmed.
   final VoidCallback? onConfirm;
+
+  /// Callback invoked when the action is cancelled.
   final VoidCallback? onCancel;
 
   @override
   Widget build(BuildContext context) {
     final PiTheme theme = context.piTheme;
     final PiColorPalette c = theme.colors;
-    final bool hasHeader = header != null || (title != null && title!.isNotEmpty);
+    final bool hasHeader =
+        header != null || (title != null && title!.isNotEmpty);
 
     return ConstrainedBox(
       constraints: BoxConstraints(maxWidth: width),
@@ -73,7 +100,8 @@ class PiModal extends StatelessWidget {
                       ),
                     ),
                   ),
-                  child: header ??
+                  child:
+                      header ??
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.center,
                         children: <Widget>[
@@ -125,7 +153,8 @@ class PiModal extends StatelessWidget {
                       ),
                     ),
                   ),
-                  child: footer ??
+                  child:
+                      footer ??
                       Row(
                         mainAxisAlignment: MainAxisAlignment.end,
                         children: <Widget>[
@@ -178,57 +207,59 @@ Future<T?> showPiDialog<T>({
       barrierLabel: barrierLabel,
       transitionDuration: motion.normal,
       reverseTransitionDuration: motion.fast,
-      pageBuilder: (
-        BuildContext routeContext,
-        Animation<double> animation,
-        Animation<double> secondaryAnimation,
-      ) {
-        return PiThemeScope(
-          theme: theme,
-          child: DefaultTextStyle(
-            style: theme.typography.body.copyWith(color: theme.colors.text),
-            textHeightBehavior: piNormalizedTextHeightBehavior,
-            child: _PiDialogTrapHost(
-              dismissible: barrierDismissible,
-              onDismiss: () => Navigator.of(routeContext).maybePop(),
-              child: SafeArea(
-                child: Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(20),
-                    child: builder(routeContext),
+      pageBuilder:
+          (
+            BuildContext routeContext,
+            Animation<double> animation,
+            Animation<double> secondaryAnimation,
+          ) {
+            return PiThemeScope(
+              theme: theme,
+              child: DefaultTextStyle(
+                style: theme.typography.body.copyWith(color: theme.colors.text),
+                textHeightBehavior: piNormalizedTextHeightBehavior,
+                child: _PiDialogTrapHost(
+                  dismissible: barrierDismissible,
+                  onDismiss: () => Navigator.of(routeContext).maybePop(),
+                  child: SafeArea(
+                    child: Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(20),
+                        child: builder(routeContext),
+                      ),
+                    ),
                   ),
                 ),
               ),
-            ),
-          ),
-        );
-      },
-      transitionsBuilder: (
-        BuildContext ctx,
-        Animation<double> animation,
-        Animation<double> secondaryAnimation,
-        Widget child,
-      ) {
-        final Animation<double> curved = animation.drive(
-          CurveTween(curve: motion.easeOut),
-        );
-        return FadeTransition(
-          opacity: curved,
-          child: SlideTransition(
-            position: Tween<Offset>(
-              begin: Offset(0, theme.isPixel ? 0.015 : 0.03),
-              end: Offset.zero,
-            ).animate(curved),
-            child: ScaleTransition(
-              scale: Tween<double>(
-                begin: motion.overlayEnterScale,
-                end: 1.0,
-              ).animate(curved),
-              child: child,
-            ),
-          ),
-        );
-      },
+            );
+          },
+      transitionsBuilder:
+          (
+            BuildContext ctx,
+            Animation<double> animation,
+            Animation<double> secondaryAnimation,
+            Widget child,
+          ) {
+            final Animation<double> curved = animation.drive(
+              CurveTween(curve: motion.easeOut),
+            );
+            return FadeTransition(
+              opacity: curved,
+              child: SlideTransition(
+                position: Tween<Offset>(
+                  begin: Offset(0, theme.isPixel ? 0.015 : 0.03),
+                  end: Offset.zero,
+                ).animate(curved),
+                child: ScaleTransition(
+                  scale: Tween<double>(
+                    begin: motion.overlayEnterScale,
+                    end: 1.0,
+                  ).animate(curved),
+                  child: child,
+                ),
+              ),
+            );
+          },
     ),
   );
 }
@@ -238,12 +269,11 @@ Future<T?> showPiModal<T>({
   required BuildContext context,
   required WidgetBuilder builder,
   bool barrierDismissible = true,
-}) =>
-    showPiDialog<T>(
-      context: context,
-      builder: builder,
-      barrierDismissible: barrierDismissible,
-    );
+}) => showPiDialog<T>(
+  context: context,
+  builder: builder,
+  barrierDismissible: barrierDismissible,
+);
 
 /// Convenience confirmation dialog matching `@ng-pi/feedback`
 /// `PiModalService.confirm()`. Returns `true` when confirmed, `false` or
@@ -317,10 +347,6 @@ class _PiDialogTrapHostState extends State<_PiDialogTrapHost> {
 
   @override
   Widget build(BuildContext context) {
-    return FocusScope(
-      node: _scopeNode,
-      autofocus: true,
-      child: widget.child,
-    );
+    return FocusScope(node: _scopeNode, autofocus: true, child: widget.child);
   }
 }

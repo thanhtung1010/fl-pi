@@ -4,22 +4,37 @@ import 'package:flutter/widgets.dart';
 
 /// Size presets for [PiInput], [PiInputNumber], and [PiSelect].
 enum PiInputSize {
+  /// The sm option for [PiInputSize].
   sm,
+
+  /// The md option for [PiInputSize].
   md,
+
+  /// The lg option for [PiInputSize].
   lg,
 }
 
 /// Visual surface variants for [PiInput].
 enum PiInputVariant {
+  /// The outlined option for [PiInputVariant].
   outlined,
+
+  /// The filled option for [PiInputVariant].
   filled,
+
+  /// The borderless option for [PiInputVariant].
   borderless,
 }
 
 /// Validation status tones for form inputs.
 enum PiInputStatus {
+  /// The standard option for [PiInputStatus].
   standard,
+
+  /// The error option for [PiInputStatus].
   error,
+
+  /// The warning option for [PiInputStatus].
   warning,
 }
 
@@ -27,6 +42,7 @@ enum PiInputStatus {
 /// clear button, password visibility toggle, hint/error messages, and character
 /// counter.
 class PiInput extends StatefulWidget {
+  /// Creates a [PiInput].
   const PiInput({
     super.key,
     this.controller,
@@ -57,31 +73,82 @@ class PiInput extends StatefulWidget {
     this.inputFormatters,
   });
 
+  /// Optional external text editing controller.
   final TextEditingController? controller;
+
+  /// Optional external focus node for keyboard focus management.
   final FocusNode? focusNode;
+
+  /// Initial value used when unmanaged by an external controller.
   final String? initialValue;
+
+  /// Callback invoked whenever the value changes.
   final ValueChanged<String>? onChanged;
+
+  /// Callback invoked when the user submits the input.
   final ValueChanged<String>? onSubmitted;
+
+  /// Display text label.
   final String? label;
+
+  /// Hint text displayed when the field is empty.
   final String? placeholder;
+
+  /// Optional helper text shown below the control.
   final String? hintText;
+
+  /// Optional validation error message shown below the control.
   final String? errorText;
+
+  /// Visual control size variant.
   final PiInputSize size;
+
+  /// Visual style variant.
   final PiInputVariant variant;
+
+  /// Current semantic status state.
   final PiInputStatus status;
+
+  /// Optional leading vector icon.
   final PiIconData? prefixIcon;
+
+  /// Optional trailing vector icon.
   final PiIconData? suffixIcon;
+
+  /// The prefix configuration value.
   final Widget? prefix;
+
+  /// The suffix configuration value.
   final Widget? suffix;
+
+  /// Whether to allow clear.
   final bool allowClear;
+
+  /// Whether obscure text is enabled.
   final bool obscureText;
+
+  /// Whether password toggle is enabled.
   final bool passwordToggle;
+
+  /// Whether to show count.
   final bool showCount;
+
+  /// The max length configuration value.
   final int? maxLength;
+
+  /// Whether disabled is enabled.
   final bool disabled;
+
+  /// Whether read only is enabled.
   final bool readOnly;
+
+  /// Whether autofocus is enabled.
   final bool autofocus;
+
+  /// The keyboard type configuration value.
   final TextInputType keyboardType;
+
+  /// The input formatters configuration value.
   final List<TextInputFormatter>? inputFormatters;
 
   @override
@@ -99,7 +166,8 @@ class _PiInputState extends State<PiInput> {
       widget.controller ??
       (_ownedController ??= TextEditingController(text: widget.initialValue));
 
-  FocusNode get _focusNode => widget.focusNode ?? (_ownedFocusNode ??= FocusNode());
+  FocusNode get _focusNode =>
+      widget.focusNode ?? (_ownedFocusNode ??= FocusNode());
 
   @override
   void initState() {
@@ -116,7 +184,9 @@ class _PiInputState extends State<PiInput> {
       _obscured = widget.obscureText;
     }
     if (oldWidget.controller != widget.controller) {
-      (oldWidget.controller ?? _ownedController)?.removeListener(_onTextChanged);
+      (oldWidget.controller ?? _ownedController)?.removeListener(
+        _onTextChanged,
+      );
       if (widget.controller != null && _ownedController != null) {
         _ownedController!.dispose();
         _ownedController = null;
@@ -166,8 +236,8 @@ class _PiInputState extends State<PiInput> {
     final PiColorPalette c = theme.colors;
     final PiInputStatus effectiveStatus =
         (widget.errorText != null && widget.errorText!.isNotEmpty)
-            ? PiInputStatus.error
-            : widget.status;
+        ? PiInputStatus.error
+        : widget.status;
 
     final double height = switch (widget.size) {
       PiInputSize.sm => theme.densityMetrics.controlSm,
@@ -175,7 +245,9 @@ class _PiInputState extends State<PiInput> {
       PiInputSize.lg => theme.densityMetrics.controlLg,
     };
 
-    final double hPad = widget.size == PiInputSize.sm ? PiSpacing.sm : PiSpacing.md;
+    final double hPad = widget.size == PiInputSize.sm
+        ? PiSpacing.sm
+        : PiSpacing.md;
 
     final Color statusColor = switch (effectiveStatus) {
       PiInputStatus.error => c.error,
@@ -220,14 +292,16 @@ class _PiInputState extends State<PiInput> {
     }
 
     final List<BoxShadow> focusRing =
-        _focused && !widget.disabled && widget.variant != PiInputVariant.borderless
-            ? <BoxShadow>[
-                BoxShadow(
-                  color: statusColor.withValues(alpha: 0.22),
-                  spreadRadius: 2,
-                ),
-              ]
-            : const <BoxShadow>[];
+        _focused &&
+            !widget.disabled &&
+            widget.variant != PiInputVariant.borderless
+        ? <BoxShadow>[
+            BoxShadow(
+              color: statusColor.withValues(alpha: 0.22),
+              spreadRadius: 2,
+            ),
+          ]
+        : const <BoxShadow>[];
 
     final List<TextInputFormatter> formatters = <TextInputFormatter>[
       if (widget.maxLength != null)
@@ -235,7 +309,8 @@ class _PiInputState extends State<PiInput> {
       ...?widget.inputFormatters,
     ];
 
-    final bool showClearButton = widget.allowClear &&
+    final bool showClearButton =
+        widget.allowClear &&
         !widget.disabled &&
         !widget.readOnly &&
         _controller.text.isNotEmpty;
@@ -313,7 +388,8 @@ class _PiInputState extends State<PiInput> {
                               widget.placeholder!,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              textHeightBehavior: piNormalizedTextHeightBehavior,
+                              textHeightBehavior:
+                                  piNormalizedTextHeightBehavior,
                               style: textStyle.copyWith(color: c.textMuted),
                             ),
                           ),
@@ -330,8 +406,9 @@ class _PiInputState extends State<PiInput> {
                           keyboardType: widget.keyboardType,
                           inputFormatters: formatters,
                           onChanged: widget.disabled ? null : widget.onChanged,
-                          onSubmitted:
-                              widget.disabled ? null : widget.onSubmitted,
+                          onSubmitted: widget.disabled
+                              ? null
+                              : widget.onSubmitted,
                         ),
                       ],
                     ),
@@ -361,8 +438,9 @@ class _PiInputState extends State<PiInput> {
                           _obscured ? PiIcons.eye : PiIcons.eyeOff,
                           size: 15,
                           color: c.textMuted,
-                          semanticLabel:
-                              _obscured ? 'Show password' : 'Hide password',
+                          semanticLabel: _obscured
+                              ? 'Show password'
+                              : 'Hide password',
                         ),
                       ),
                     ),
@@ -397,7 +475,8 @@ class _PiInputState extends State<PiInput> {
           ),
         ),
         if ((widget.errorText != null && widget.errorText!.isNotEmpty) ||
-            (widget.hintText != null && widget.hintText!.isNotEmpty)) ...<Widget>[
+            (widget.hintText != null &&
+                widget.hintText!.isNotEmpty)) ...<Widget>[
           SizedBox(height: theme.spacing(1.5)),
           Padding(
             padding: const EdgeInsets.only(bottom: 2),
@@ -411,8 +490,8 @@ class _PiInputState extends State<PiInput> {
                 color: effectiveStatus == PiInputStatus.error
                     ? c.errorText
                     : (effectiveStatus == PiInputStatus.warning
-                        ? c.warningText
-                        : c.textMuted),
+                          ? c.warningText
+                          : c.textMuted),
               ),
             ),
           ),

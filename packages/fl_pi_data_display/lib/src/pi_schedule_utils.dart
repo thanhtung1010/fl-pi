@@ -87,8 +87,7 @@ List<PiScheduleEventLayout> piLayoutDayEvents({
         entries.sublist(i, j);
     final List<int> colEnds = <int>[];
     final List<({PiScheduleEvent event, int startMin, int endMin, int col})>
-        placed =
-        <({PiScheduleEvent event, int startMin, int endMin, int col})>[];
+    placed = <({PiScheduleEvent event, int startMin, int endMin, int col})>[];
 
     for (final ({PiScheduleEvent event, int startMin, int endMin}) item
         in cluster) {
@@ -116,8 +115,10 @@ List<PiScheduleEventLayout> piLayoutDayEvents({
     for (final ({PiScheduleEvent event, int startMin, int endMin, int col}) p
         in placed) {
       final double top = ((p.startMin - minWindow) / 60.0) * hourHeight;
-      final double height =
-          math.max(22.0, ((p.endMin - p.startMin) / 60.0) * hourHeight);
+      final double height = math.max(
+        22.0,
+        ((p.endMin - p.startMin) / 60.0) * hourHeight,
+      );
       result.add(
         PiScheduleEventLayout(
           event: p.event,

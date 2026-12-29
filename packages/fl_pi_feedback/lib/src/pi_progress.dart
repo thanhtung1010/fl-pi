@@ -5,28 +5,44 @@ import 'package:flutter/widgets.dart';
 
 /// Visual geometry for [PiProgress].
 enum PiProgressType {
+  /// The linear option for [PiProgressType].
   linear,
+
+  /// The circular option for [PiProgressType].
   circular,
 }
 
 /// Semantic status tone for [PiProgress].
 enum PiProgressStatus {
+  /// The standard option for [PiProgressStatus].
   standard,
+
+  /// The success option for [PiProgressStatus].
   success,
+
+  /// The warning option for [PiProgressStatus].
   warning,
+
+  /// The danger option for [PiProgressStatus].
   danger,
 }
 
 /// Sizes for [PiProgress].
 enum PiProgressSize {
+  /// The sm option for [PiProgressSize].
   sm,
+
+  /// The md option for [PiProgressSize].
   md,
+
+  /// The lg option for [PiProgressSize].
   lg,
 }
 
 /// Linear and circular progress indicator supporting both determinate (0..100)
 /// and animated indeterminate modes.
 class PiProgress extends StatefulWidget {
+  /// Creates a [PiProgress].
   const PiProgress({
     super.key,
     this.percent = 0,
@@ -38,12 +54,25 @@ class PiProgress extends StatefulWidget {
     this.label,
   });
 
+  /// Completion percentage in the range `0` to `100`.
   final double percent;
+
+  /// Structural or semantic variant type.
   final PiProgressType type;
+
+  /// Current semantic status state.
   final PiProgressStatus status;
+
+  /// Visual control size variant.
   final PiProgressSize size;
+
+  /// Whether indeterminate is enabled.
   final bool indeterminate;
+
+  /// Whether to show info.
   final bool showInfo;
+
+  /// Display text label.
   final String? label;
 
   @override
@@ -146,9 +175,7 @@ class _PiProgressState extends State<PiProgress>
                 Text(
                   '${clamped.round()}%',
                   textHeightBehavior: piNormalizedTextHeightBehavior,
-                  style: theme.typography.code.copyWith(
-                    color: fillColor,
-                  ),
+                  style: theme.typography.code.copyWith(color: fillColor),
                 ),
             ],
           ),
@@ -188,8 +215,9 @@ class _PiProgressState extends State<PiProgress>
                                   child: DecoratedBox(
                                     decoration: BoxDecoration(
                                       color: fillColor,
-                                      borderRadius:
-                                          BorderRadius.circular(radius),
+                                      borderRadius: BorderRadius.circular(
+                                        radius,
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -244,8 +272,11 @@ class _PiProgressState extends State<PiProgress>
     required Color fillColor,
     required double clamped,
   }) {
-    final (double diameter, double strokeWidth, double iconSize) =
-        switch (widget.size) {
+    final (
+      double diameter,
+      double strokeWidth,
+      double iconSize,
+    ) = switch (widget.size) {
       PiProgressSize.sm => (64.0, 5.0, 18.0),
       PiProgressSize.md => (92.0, 7.0, 22.0),
       PiProgressSize.lg => (116.0, 9.0, 26.0),
@@ -268,11 +299,17 @@ class _PiProgressState extends State<PiProgress>
               style: theme.typography.caption.copyWith(color: colors.textMuted),
             );
           } else if (widget.status == PiProgressStatus.success) {
-            centerInfo =
-                PiIcon(PiIcons.check, size: iconSize, color: fillColor);
+            centerInfo = PiIcon(
+              PiIcons.check,
+              size: iconSize,
+              color: fillColor,
+            );
           } else if (widget.status == PiProgressStatus.danger) {
-            centerInfo =
-                PiIcon(PiIcons.close, size: iconSize, color: fillColor);
+            centerInfo = PiIcon(
+              PiIcons.close,
+              size: iconSize,
+              color: fillColor,
+            );
           } else {
             centerInfo = Text(
               '${animatedPercent.round()}%',

@@ -10,6 +10,7 @@ import 'pi_schedule_utils.dart';
 /// Day/week event schedule grid with time axis, overlapping multi-column event
 /// layout, live current-time indicator line, and event/slot tap callbacks.
 class PiSchedule extends StatefulWidget {
+  /// Creates a [PiSchedule].
   const PiSchedule({
     super.key,
     required this.events,
@@ -24,15 +25,34 @@ class PiSchedule extends StatefulWidget {
     this.onSlotTap,
   });
 
+  /// The events configuration value.
   final List<PiScheduleEvent> events;
+
+  /// The initial date configuration value.
   final DateTime? initialDate;
+
+  /// The initial view configuration value.
   final PiScheduleView initialView;
+
+  /// The start hour configuration value.
   final int startHour;
+
+  /// The end hour configuration value.
   final int endHour;
+
+  /// The hour height configuration value.
   final double hourHeight;
+
+  /// The grid height configuration value.
   final double gridHeight;
+
+  /// Whether to show current time.
   final bool showCurrentTime;
+
+  /// Callback invoked when event tap occurs.
   final ValueChanged<PiScheduleEvent>? onEventTap;
+
+  /// Callback invoked when slot tap occurs.
   final ValueChanged<DateTime>? onSlotTap;
 
   @override
@@ -106,7 +126,11 @@ class _PiScheduleState extends State<PiSchedule> {
   void _step(int direction) {
     setState(() {
       if (_view == PiScheduleView.month) {
-        _anchorDate = DateTime(_anchorDate.year, _anchorDate.month + direction, 1);
+        _anchorDate = DateTime(
+          _anchorDate.year,
+          _anchorDate.month + direction,
+          1,
+        );
       } else if (_view == PiScheduleView.agenda) {
         _anchorDate = DateTime(
           _anchorDate.year,
@@ -114,8 +138,9 @@ class _PiScheduleState extends State<PiSchedule> {
           _anchorDate.day + direction * 14,
         );
       } else {
-        final int deltaDays =
-            _view == PiScheduleView.day ? direction : direction * 7;
+        final int deltaDays = _view == PiScheduleView.day
+            ? direction
+            : direction * 7;
         _anchorDate = DateTime(
           _anchorDate.year,
           _anchorDate.month,
@@ -157,12 +182,14 @@ class _PiScheduleState extends State<PiSchedule> {
   Widget build(BuildContext context) {
     final PiTheme theme = context.piTheme;
     final PiColorPalette c = theme.colors;
+    final PiLocalizations l10n = PiLocalizations.of(context);
     final List<DateTime> days = _visibleDays;
     final int totalHours = _safeEndHour - _safeStartHour;
     final double totalHeight = totalHours * widget.hourHeight;
 
     final int nowMin = _now.hour * 60 + _now.minute;
-    final bool showNowLine = widget.showCurrentTime &&
+    final bool showNowLine =
+        widget.showCurrentTime &&
         nowMin >= _safeStartHour * 60 &&
         nowMin <= _safeEndHour * 60;
     final double nowTop =
@@ -184,203 +211,215 @@ class _PiScheduleState extends State<PiSchedule> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            // Toolbar
-            Container(
-              color: c.bgSubtle,
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              child: Wrap(
-                spacing: 10,
-                runSpacing: 8,
-                alignment: WrapAlignment.spaceBetween,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: <Widget>[
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: <Widget>[
-                      PiButton(
-                        size: PiButtonSize.sm,
-                        variant: PiButtonVariant.outline,
-                        leadingIcon: const PiIcon(PiIcons.chevronLeft),
-                        semanticLabel: 'Previous',
-                        onPressed: () => _step(-1),
-                      ),
-                      const SizedBox(width: 6),
-                      PiButton(
-                        label: 'Today',
-                        size: PiButtonSize.sm,
-                        variant: PiButtonVariant.outline,
-                        onPressed: () =>
-                            setState(() => _anchorDate = DateTime.now()),
-                      ),
-                      const SizedBox(width: 6),
-                      PiButton(
-                        size: PiButtonSize.sm,
-                        variant: PiButtonVariant.outline,
-                        leadingIcon: const PiIcon(PiIcons.chevronRight),
-                        semanticLabel: 'Next',
-                        onPressed: () => _step(1),
-                      ),
-                      const SizedBox(width: 12),
-                      Text(
-                        _headerRangeLabel(days),
-                        style: theme.typography.body.copyWith(
-                          fontWeight: FontWeight.w600,
-                          color: c.text,
-                        ),
-                      ),
-                    ],
-                  ),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: <Widget>[
-                      for (final PiScheduleView v in PiScheduleView.values) ...<Widget>[
-                        PiButton(
-                          label: v.label,
-                          size: PiButtonSize.sm,
-                          variant: _view == v
-                              ? PiButtonVariant.primary
-                              : PiButtonVariant.ghost,
-                          onPressed: () => setState(() => _view = v),
-                        ),
-                        const SizedBox(width: 4),
-                      ],
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            const PiDivider(),
-            if (_view == PiScheduleView.month)
-              _buildMonthView(theme)
-            else if (_view == PiScheduleView.agenda)
-              _buildAgendaView(theme)
-            else ...<Widget>[
-              // Day column headers
+            children: <Widget>[
+              // Toolbar
               Container(
-                color: c.bgSubtle.withValues(alpha: 0.55),
-                child: Row(
+                color: c.bgSubtle,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 10,
+                ),
+                child: Wrap(
+                  spacing: 10,
+                  runSpacing: 8,
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: <Widget>[
-                    const SizedBox(width: PiScheduleConstants.gutterWidth),
-                    for (final DateTime day in days)
-                      Expanded(
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(vertical: 8),
-                          decoration: BoxDecoration(
-                            border: Border(
-                              left: BorderSide(
-                                color: c.border,
-                                width: theme.borders.thin,
-                              ),
-                            ),
-                          ),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: <Widget>[
-                              Text(
-                                PiScheduleConstants
-                                    .shortWeekdays[day.weekday - 1],
-                                style: theme.typography.caption.copyWith(
-                                  color: c.textMuted,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Container(
-                                width: 26,
-                                height: 26,
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(
-                                  color: piScheduleSameDay(day, _now)
-                                      ? c.primary
-                                      : c.surface.withValues(alpha: 0),
-                                  borderRadius: BorderRadius.circular(
-                                    theme.isPixel ? 0 : theme.radii.full,
-                                  ),
-                                ),
-                                child: Text(
-                                  '${day.day}',
-                                  style: theme.typography.caption.copyWith(
-                                    fontWeight: FontWeight.w700,
-                                    color: piScheduleSameDay(day, _now)
-                                        ? c.primaryFg
-                                        : c.text,
-                                  ),
-                                ),
-                              ),
-                            ],
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        PiButton(
+                          size: PiButtonSize.sm,
+                          variant: PiButtonVariant.outline,
+                          leadingIcon: const PiIcon(PiIcons.chevronLeft),
+                          semanticLabel: l10n.schedulePrevious,
+                          onPressed: () => _step(-1),
+                        ),
+                        const SizedBox(width: 6),
+                        PiButton(
+                          label: l10n.scheduleToday,
+                          size: PiButtonSize.sm,
+                          variant: PiButtonVariant.outline,
+                          onPressed: () =>
+                              setState(() => _anchorDate = DateTime.now()),
+                        ),
+                        const SizedBox(width: 6),
+                        PiButton(
+                          size: PiButtonSize.sm,
+                          variant: PiButtonVariant.outline,
+                          leadingIcon: const PiIcon(PiIcons.chevronRight),
+                          semanticLabel: l10n.scheduleNext,
+                          onPressed: () => _step(1),
+                        ),
+                        const SizedBox(width: 12),
+                        Text(
+                          _headerRangeLabel(days),
+                          style: theme.typography.body.copyWith(
+                            fontWeight: FontWeight.w600,
+                            color: c.text,
                           ),
                         ),
-                      ),
+                      ],
+                    ),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        for (final PiScheduleView v
+                            in PiScheduleView.values) ...<Widget>[
+                          PiButton(
+                            label: switch (v) {
+                              PiScheduleView.day => l10n.scheduleDay,
+                              PiScheduleView.week => l10n.scheduleWeek,
+                              PiScheduleView.month => l10n.scheduleMonth,
+                              PiScheduleView.agenda => l10n.scheduleAgenda,
+                            },
+                            size: PiButtonSize.sm,
+                            variant: _view == v
+                                ? PiButtonVariant.primary
+                                : PiButtonVariant.ghost,
+                            onPressed: () => setState(() => _view = v),
+                          ),
+                          const SizedBox(width: 4),
+                        ],
+                      ],
+                    ),
                   ],
                 ),
               ),
-              if (widget.events.any((PiScheduleEvent e) => e.allDay)) ...<Widget>[
-                const PiDivider(),
-                _buildAllDayRow(theme, days),
-              ],
               const PiDivider(),
-              // Scrollable time grid
-              SizedBox(
-                height: widget.gridHeight,
-                child: SingleChildScrollView(
-                  controller: _scrollController,
-                  child: SizedBox(
-                    height: totalHeight,
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: <Widget>[
-                        // Time gutter
-                        SizedBox(
-                          width: PiScheduleConstants.gutterWidth,
-                          child: Column(
-                            children: <Widget>[
-                              for (int h = _safeStartHour;
+              if (_view == PiScheduleView.month)
+                _buildMonthView(theme, l10n)
+              else if (_view == PiScheduleView.agenda)
+                _buildAgendaView(theme, l10n)
+              else ...<Widget>[
+                // Day column headers
+                Container(
+                  color: c.bgSubtle.withValues(alpha: 0.55),
+                  child: Row(
+                    children: <Widget>[
+                      const SizedBox(width: PiScheduleConstants.gutterWidth),
+                      for (final DateTime day in days)
+                        Expanded(
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(vertical: 8),
+                            decoration: BoxDecoration(
+                              border: Border(
+                                left: BorderSide(
+                                  color: c.border,
+                                  width: theme.borders.thin,
+                                ),
+                              ),
+                            ),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: <Widget>[
+                                Text(
+                                  l10n.shortWeekdays[day.weekday - 1],
+                                  style: theme.typography.caption.copyWith(
+                                    color: c.textMuted,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Container(
+                                  width: 26,
+                                  height: 26,
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                    color: piScheduleSameDay(day, _now)
+                                        ? c.primary
+                                        : c.surface.withValues(alpha: 0),
+                                    borderRadius: BorderRadius.circular(
+                                      theme.isPixel ? 0 : theme.radii.full,
+                                    ),
+                                  ),
+                                  child: Text(
+                                    '${day.day}',
+                                    style: theme.typography.caption.copyWith(
+                                      fontWeight: FontWeight.w700,
+                                      color: piScheduleSameDay(day, _now)
+                                          ? c.primaryFg
+                                          : c.text,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                if (widget.events.any(
+                  (PiScheduleEvent e) => e.allDay,
+                )) ...<Widget>[
+                  const PiDivider(),
+                  _buildAllDayRow(theme, l10n, days),
+                ],
+                const PiDivider(),
+                // Scrollable time grid
+                SizedBox(
+                  height: widget.gridHeight,
+                  child: SingleChildScrollView(
+                    controller: _scrollController,
+                    child: SizedBox(
+                      height: totalHeight,
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: <Widget>[
+                          // Time gutter
+                          SizedBox(
+                            width: PiScheduleConstants.gutterWidth,
+                            child: Column(
+                              children: <Widget>[
+                                for (
+                                  int h = _safeStartHour;
                                   h < _safeEndHour;
-                                  h++)
-                                SizedBox(
-                                  height: widget.hourHeight,
-                                  child: Align(
-                                    alignment: Alignment.topRight,
-                                    child: Padding(
-                                      padding: const EdgeInsets.only(
-                                        right: 8,
-                                        top: 2,
-                                      ),
-                                      child: Text(
-                                        piFormatScheduleHour(h),
-                                        style: theme.typography.code.copyWith(
-                                          fontSize: 11,
-                                          color: c.textMuted,
+                                  h++
+                                )
+                                  SizedBox(
+                                    height: widget.hourHeight,
+                                    child: Align(
+                                      alignment: Alignment.topRight,
+                                      child: Padding(
+                                        padding: const EdgeInsets.only(
+                                          right: 8,
+                                          top: 2,
+                                        ),
+                                        child: Text(
+                                          piFormatScheduleHour(h),
+                                          style: theme.typography.code.copyWith(
+                                            fontSize: 11,
+                                            color: c.textMuted,
+                                          ),
                                         ),
                                       ),
                                     ),
                                   ),
-                                ),
-                            ],
-                          ),
-                        ),
-                        // Day columns
-                        for (final DateTime day in days)
-                          Expanded(
-                            child: _buildDayColumn(
-                              theme: theme,
-                              day: day,
-                              totalHours: totalHours,
-                              showNowLine:
-                                  showNowLine && piScheduleSameDay(day, _now),
-                              nowTop: nowTop,
+                              ],
                             ),
                           ),
-                      ],
+                          // Day columns
+                          for (final DateTime day in days)
+                            Expanded(
+                              child: _buildDayColumn(
+                                theme: theme,
+                                day: day,
+                                totalHours: totalHours,
+                                showNowLine:
+                                    showNowLine && piScheduleSameDay(day, _now),
+                                nowTop: nowTop,
+                              ),
+                            ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
-              ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
-    ),
     );
   }
 
@@ -444,13 +483,13 @@ class _PiScheduleState extends State<PiSchedule> {
                             onTap: widget.onSlotTap == null
                                 ? null
                                 : () => widget.onSlotTap!(
-                                      DateTime(
-                                        day.year,
-                                        day.month,
-                                        day.day,
-                                        _safeStartHour + i,
-                                      ),
+                                    DateTime(
+                                      day.year,
+                                      day.month,
+                                      day.day,
+                                      _safeStartHour + i,
                                     ),
+                                  ),
                             child: AnimatedContainer(
                               duration: theme.motion.fast,
                               curve: theme.motion.easeOut,
@@ -464,7 +503,9 @@ class _PiScheduleState extends State<PiSchedule> {
                                     color: c.border.withValues(
                                       alpha: theme.isPixel ? 0.35 : 0.7,
                                     ),
-                                    width: theme.isPixel ? 1 : theme.borders.thin,
+                                    width: theme.isPixel
+                                        ? 1
+                                        : theme.borders.thin,
                                   ),
                                 ),
                               ),
@@ -477,11 +518,7 @@ class _PiScheduleState extends State<PiSchedule> {
               ),
               // Overlapping laid-out events
               for (final PiScheduleEventLayout item in layouts)
-                _buildEventCard(
-                  theme: theme,
-                  layout: item,
-                  colWidth: colWidth,
-                ),
+                _buildEventCard(theme: theme, layout: item, colWidth: colWidth),
               // Current-time indicator line
               if (showNowLine)
                 Positioned(
@@ -501,12 +538,7 @@ class _PiScheduleState extends State<PiSchedule> {
                             ),
                           ),
                         ),
-                        Expanded(
-                          child: Container(
-                            height: 2,
-                            color: c.error,
-                          ),
-                        ),
+                        Expanded(child: Container(height: 2, color: c.error)),
                       ],
                     ),
                   ),
@@ -621,7 +653,11 @@ class _PiScheduleState extends State<PiSchedule> {
     );
   }
 
-  Widget _buildAllDayRow(PiTheme theme, List<DateTime> days) {
+  Widget _buildAllDayRow(
+    PiTheme theme,
+    PiLocalizations l10n,
+    List<DateTime> days,
+  ) {
     final PiColorPalette c = theme.colors;
     return Container(
       color: c.bgSubtle.withValues(alpha: 0.35),
@@ -633,7 +669,7 @@ class _PiScheduleState extends State<PiSchedule> {
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
               child: Text(
-                'All day',
+                l10n.scheduleAllDay,
                 textAlign: TextAlign.right,
                 style: theme.typography.caption.copyWith(
                   fontSize: 10.5,
@@ -648,7 +684,10 @@ class _PiScheduleState extends State<PiSchedule> {
                 padding: const EdgeInsets.all(4),
                 decoration: BoxDecoration(
                   border: Border(
-                    left: BorderSide(color: c.border, width: theme.borders.thin),
+                    left: BorderSide(
+                      color: c.border,
+                      width: theme.borders.thin,
+                    ),
                   ),
                 ),
                 child: Column(
@@ -665,11 +704,18 @@ class _PiScheduleState extends State<PiSchedule> {
                           onTap: () => widget.onEventTap?.call(ev),
                           child: DecoratedBox(
                             decoration: BoxDecoration(
-                              color: _toneColor(c, ev.tone).withValues(alpha: 0.16),
-                              borderRadius:
-                                  BorderRadius.circular(theme.radii.xs),
+                              color: _toneColor(
+                                c,
+                                ev.tone,
+                              ).withValues(alpha: 0.16),
+                              borderRadius: BorderRadius.circular(
+                                theme.radii.xs,
+                              ),
                               border: Border.all(
-                                color: _toneColor(c, ev.tone).withValues(alpha: 0.45),
+                                color: _toneColor(
+                                  c,
+                                  ev.tone,
+                                ).withValues(alpha: 0.45),
                                 width: 1,
                               ),
                             ),
@@ -701,13 +747,18 @@ class _PiScheduleState extends State<PiSchedule> {
     );
   }
 
-  Widget _buildMonthView(PiTheme theme) {
+  Widget _buildMonthView(PiTheme theme, PiLocalizations l10n) {
     final PiColorPalette c = theme.colors;
-    final DateTime firstOfMonth = DateTime(_anchorDate.year, _anchorDate.month, 1);
+    final DateTime firstOfMonth = DateTime(
+      _anchorDate.year,
+      _anchorDate.month,
+      1,
+    );
     final int leading = (firstOfMonth.weekday - DateTime.monday + 7) % 7;
     final List<DateTime> cells = List<DateTime>.generate(
       42,
-      (int i) => DateTime(firstOfMonth.year, firstOfMonth.month, 1 - leading + i),
+      (int i) =>
+          DateTime(firstOfMonth.year, firstOfMonth.month, 1 - leading + i),
       growable: false,
     );
 
@@ -719,7 +770,7 @@ class _PiScheduleState extends State<PiSchedule> {
           padding: const EdgeInsets.symmetric(vertical: 8),
           child: Row(
             children: <Widget>[
-              for (final String wd in PiScheduleConstants.shortWeekdays)
+              for (final String wd in l10n.shortWeekdays)
                 Expanded(
                   child: Center(
                     child: Text(
@@ -747,10 +798,14 @@ class _PiScheduleState extends State<PiSchedule> {
                       final bool inMonth = day.month == _anchorDate.month;
                       final bool isToday = piScheduleSameDay(day, _now);
                       final List<PiScheduleEvent> dayEvents = widget.events
-                          .where((PiScheduleEvent e) => piScheduleSameDay(e.start, day))
+                          .where(
+                            (PiScheduleEvent e) =>
+                                piScheduleSameDay(e.start, day),
+                          )
                           .toList(growable: false);
-                      final List<PiScheduleEvent> shown =
-                          dayEvents.take(3).toList(growable: false);
+                      final List<PiScheduleEvent> shown = dayEvents
+                          .take(3)
+                          .toList(growable: false);
                       final int overflow = dayEvents.length - shown.length;
 
                       return GestureDetector(
@@ -762,7 +817,9 @@ class _PiScheduleState extends State<PiSchedule> {
                           decoration: BoxDecoration(
                             color: isToday
                                 ? c.primary.withValues(alpha: 0.05)
-                                : (inMonth ? c.surface : c.bgSubtle.withValues(alpha: 0.4)),
+                                : (inMonth
+                                      ? c.surface
+                                      : c.bgSubtle.withValues(alpha: 0.4)),
                             border: Border(
                               left: d > 0
                                   ? BorderSide(color: c.border, width: 1)
@@ -797,8 +854,10 @@ class _PiScheduleState extends State<PiSchedule> {
                                     onTap: () => widget.onEventTap?.call(ev),
                                     child: DecoratedBox(
                                       decoration: BoxDecoration(
-                                        color: _toneColor(c, ev.tone)
-                                            .withValues(alpha: 0.16),
+                                        color: _toneColor(
+                                          c,
+                                          ev.tone,
+                                        ).withValues(alpha: 0.16),
                                         borderRadius: BorderRadius.circular(
                                           theme.radii.xs,
                                         ),
@@ -812,11 +871,11 @@ class _PiScheduleState extends State<PiSchedule> {
                                           ev.title,
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
-                                          style:
-                                              theme.typography.caption.copyWith(
-                                            fontSize: 10,
-                                            color: c.text,
-                                          ),
+                                          style: theme.typography.caption
+                                              .copyWith(
+                                                fontSize: 10,
+                                                color: c.text,
+                                              ),
                                         ),
                                       ),
                                     ),
@@ -826,7 +885,7 @@ class _PiScheduleState extends State<PiSchedule> {
                                 Padding(
                                   padding: const EdgeInsets.only(top: 2),
                                   child: Text(
-                                    '+$overflow more',
+                                    l10n.scheduleMoreEvents(overflow),
                                     style: theme.typography.caption.copyWith(
                                       fontSize: 10,
                                       fontWeight: FontWeight.w600,
@@ -848,25 +907,32 @@ class _PiScheduleState extends State<PiSchedule> {
     );
   }
 
-  Widget _buildAgendaView(PiTheme theme) {
+  Widget _buildAgendaView(PiTheme theme, PiLocalizations l10n) {
     final PiColorPalette c = theme.colors;
-    final DateTime start =
-        DateTime(_anchorDate.year, _anchorDate.month, _anchorDate.day);
+    final DateTime start = DateTime(
+      _anchorDate.year,
+      _anchorDate.month,
+      _anchorDate.day,
+    );
     final DateTime end = DateTime(start.year, start.month, start.day + 30);
-    final List<PiScheduleEvent> upcoming = widget.events
-        .where(
-          (PiScheduleEvent e) =>
-              !e.start.isBefore(start) && e.start.isBefore(end),
-        )
-        .toList()
-      ..sort((PiScheduleEvent a, PiScheduleEvent b) => a.start.compareTo(b.start));
+    final List<PiScheduleEvent> upcoming =
+        widget.events
+            .where(
+              (PiScheduleEvent e) =>
+                  !e.start.isBefore(start) && e.start.isBefore(end),
+            )
+            .toList()
+          ..sort(
+            (PiScheduleEvent a, PiScheduleEvent b) =>
+                a.start.compareTo(b.start),
+          );
 
     if (upcoming.isEmpty) {
       return Padding(
         padding: const EdgeInsets.all(24),
         child: Center(
           child: Text(
-            'No scheduled events in the next 30 days.',
+            l10n.scheduleNoUpcomingEvents,
             style: theme.typography.body.copyWith(color: c.textMuted),
           ),
         ),
@@ -916,7 +982,7 @@ class _PiScheduleState extends State<PiSchedule> {
                       SizedBox(
                         width: 96,
                         child: Text(
-                          '${ev.start.month}/${ev.start.day} ${ev.allDay ? 'All day' : piFormatScheduleRange(ev.start, ev.end)}',
+                          '${ev.start.month}/${ev.start.day} ${ev.allDay ? l10n.scheduleAllDay : piFormatScheduleRange(ev.start, ev.end)}',
                           style: theme.typography.code.copyWith(
                             fontSize: 11,
                             color: c.textMuted,

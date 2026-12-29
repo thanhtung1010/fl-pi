@@ -8,25 +8,42 @@ import 'pi_geo_utils.dart';
 /// Multi-level cascading selector backed by [PiOverlay] that displays side-by-side
 /// hierarchy columns.
 class PiCascader extends StatefulWidget {
+  /// Creates a multi-level cascading selector.
   const PiCascader({
     super.key,
     required this.options,
     required this.valuePath,
     required this.onChanged,
     this.label,
-    this.placeholder = 'Select hierarchy...',
+    this.placeholder,
     this.separator = ' / ',
     this.allowClear = false,
     this.disabled = false,
   });
 
+  /// Top-level cascading option tree.
   final List<PiCascaderOption> options;
+
+  /// Currently selected value path from root to leaf.
   final List<String> valuePath;
+
+  /// Callback invoked when a leaf option is chosen or selection is cleared.
   final ValueChanged<List<String>> onChanged;
+
+  /// Optional field label rendered above the trigger.
   final String? label;
-  final String placeholder;
+
+  /// Placeholder text shown when [valuePath] is empty; defaults to
+  /// [PiLocalizations.geoCascaderPlaceholder].
+  final String? placeholder;
+
+  /// Delimiter joining selected hierarchy labels in the trigger.
   final String separator;
+
+  /// Whether a clear button is shown when a selection exists.
   final bool allowClear;
+
+  /// Whether the selector ignores interaction.
   final bool disabled;
 
   @override
@@ -110,6 +127,9 @@ class _PiCascaderState extends State<PiCascader> {
   Widget build(BuildContext context) {
     final PiTheme theme = context.piTheme;
     final PiColorPalette c = theme.colors;
+    final PiLocalizations l10n = PiLocalizations.of(context);
+    final String resolvedPlaceholder =
+        widget.placeholder ?? l10n.geoCascaderPlaceholder;
     final String display = _displayPath();
 
     final Widget trigger = MouseRegion(
@@ -123,9 +143,9 @@ class _PiCascaderState extends State<PiCascader> {
         onTap: widget.disabled
             ? null
             : () => setState(() {
-                  _open = !_open;
-                  _draftPath = List<String>.from(widget.valuePath);
-                }),
+                _open = !_open;
+                _draftPath = List<String>.from(widget.valuePath);
+              }),
         child: AnimatedContainer(
           duration: theme.motion.fast,
           curve: theme.motion.easeOut,
@@ -138,8 +158,8 @@ class _PiCascaderState extends State<PiCascader> {
               color: widget.disabled
                   ? c.border
                   : (_open
-                      ? c.primary
-                      : (_hovered ? c.borderHover : c.borderStrong)),
+                        ? c.primary
+                        : (_hovered ? c.borderHover : c.borderStrong)),
               width: theme.borders.thin,
             ),
             boxShadow: _open && !widget.disabled
@@ -158,7 +178,7 @@ class _PiCascaderState extends State<PiCascader> {
               const SizedBox(width: PiSpacing.sm),
               Expanded(
                 child: Text(
-                  display.isNotEmpty ? display : widget.placeholder,
+                  display.isNotEmpty ? display : resolvedPlaceholder,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   textHeightBehavior: piNormalizedTextHeightBehavior,
@@ -186,7 +206,7 @@ class _PiCascaderState extends State<PiCascader> {
                       PiIcons.error,
                       size: 14,
                       color: c.textMuted,
-                      semanticLabel: 'Clear selection',
+                      semanticLabel: l10n.selectClearSelection,
                     ),
                   ),
                 ),
@@ -228,58 +248,58 @@ class _PiCascaderState extends State<PiCascader> {
           onDismiss: () => setState(() => _open = false),
           placement: PiOverlayPlacement.bottomStart,
           offset: 6,
-          overlayBuilder: (
-            BuildContext overlayContext,
-            PiOverlayPlacement resolved,
-          ) {
-            final PiTheme t = overlayContext.piTheme;
-            final PiColorPalette oc = t.colors;
-            final List<List<PiCascaderOption>> cols = _columns();
+          overlayBuilder:
+              (BuildContext overlayContext, PiOverlayPlacement resolved) {
+                final PiTheme t = overlayContext.piTheme;
+                final PiColorPalette oc = t.colors;
+                final List<List<PiCascaderOption>> cols = _columns();
 
-            return Container(
-              height: 220,
-              decoration: BoxDecoration(
-                color: oc.surface,
-                borderRadius: BorderRadius.circular(t.radii.lg),
-                border: Border.all(
-                  color: oc.borderStrong,
-                  width: t.borders.thin,
-                ),
-                boxShadow: t.shadows.lg,
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  for (int colIdx = 0; colIdx < cols.length; colIdx++) ...<Widget>[
-                    SizedBox(
-                      width: 184,
-                      child: SingleChildScrollView(
-                        padding: const EdgeInsets.all(6),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: <Widget>[
-                            for (final PiCascaderOption opt in cols[colIdx])
-                              _buildOption(
-                                theme: t,
-                                option: opt,
-                                selected: colIdx < _draftPath.length &&
-                                    _draftPath[colIdx] == opt.value,
-                                onTap: () => _selectAtColumn(colIdx, opt),
-                              ),
-                          ],
-                        ),
-                      ),
+                return Container(
+                  height: 220,
+                  decoration: BoxDecoration(
+                    color: oc.surface,
+                    borderRadius: BorderRadius.circular(t.radii.lg),
+                    border: Border.all(
+                      color: oc.borderStrong,
+                      width: t.borders.thin,
                     ),
-                    if (colIdx < cols.length - 1)
-                      Container(
-                        width: t.borders.thin,
-                        color: oc.border,
-                      ),
-                  ],
-                ],
-              ),
-            );
-          },
+                    boxShadow: t.shadows.lg,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      for (
+                        int colIdx = 0;
+                        colIdx < cols.length;
+                        colIdx++
+                      ) ...<Widget>[
+                        SizedBox(
+                          width: 184,
+                          child: SingleChildScrollView(
+                            padding: const EdgeInsets.all(6),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: <Widget>[
+                                for (final PiCascaderOption opt in cols[colIdx])
+                                  _buildOption(
+                                    theme: t,
+                                    option: opt,
+                                    selected:
+                                        colIdx < _draftPath.length &&
+                                        _draftPath[colIdx] == opt.value,
+                                    onTap: () => _selectAtColumn(colIdx, opt),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        if (colIdx < cols.length - 1)
+                          Container(width: t.borders.thin, color: oc.border),
+                      ],
+                    ],
+                  ),
+                );
+              },
           child: trigger,
         ),
       ],
@@ -347,38 +367,65 @@ class _PiCascaderState extends State<PiCascader> {
 /// `PiAddress` (Province/City -> Ward/Commune + Street line + live formatted
 /// address readout).
 class PiAddressPicker extends StatelessWidget {
+  /// Creates a 2-tier Vietnamese address picker.
   const PiAddressPicker({
     super.key,
     required this.value,
     required this.onChanged,
     this.provinces = piVnNewProvinces,
-    this.locale = PiGeoLocale.vi,
+    this.locale,
     this.showStreet = true,
     this.showFormattedPreview = true,
     this.disabled = false,
   });
 
+  /// Current structured address value.
   final PiAddressValue value;
+
+  /// Callback invoked whenever province, ward, or street changes.
   final ValueChanged<PiAddressValue> onChanged;
+
+  /// Province catalog to populate dropdown options.
   final List<PiVnProvince> provinces;
-  final PiGeoLocale locale;
+
+  /// Optional explicit locale override; when `null`, follows an enclosing
+  /// [PiLocalizations] delegate if present, otherwise defaults to
+  /// [PiGeoLocale.vi].
+  final PiGeoLocale? locale;
+
+  /// Whether the street detail input is shown.
   final bool showStreet;
+
+  /// Whether the formatted address preview banner is rendered below inputs.
   final bool showFormattedPreview;
+
+  /// Whether all inputs are disabled.
   final bool disabled;
 
   @override
   Widget build(BuildContext context) {
     final PiTheme theme = context.piTheme;
     final PiColorPalette c = theme.colors;
-    final PiVnProvince? selectedProvince =
-        findPiVnProvince(value.provinceCode, provinces: provinces);
+    final PiLocalizations? ambientL10n = PiLocalizations.maybeOf(context);
+    final PiGeoLocale effectiveLocale =
+        locale ??
+        (ambientL10n != null
+            ? (ambientL10n.isVietnamese ? PiGeoLocale.vi : PiGeoLocale.en)
+            : PiGeoLocale.vi);
+    final PiLocalizations l10n = effectiveLocale == PiGeoLocale.vi
+        ? PiLocalizations.vi
+        : PiLocalizations.en;
+    final PiVnProvince? selectedProvince = findPiVnProvince(
+      value.provinceCode,
+      provinces: provinces,
+    );
 
     final List<PiSelectOption<String>> provinceOptions = provinces
         .map(
           (PiVnProvince p) => PiSelectOption<String>(
             value: p.code,
-            label: locale == PiGeoLocale.vi ? p.name : p.nameEn,
-            group: locale == PiGeoLocale.vi
+            label: effectiveLocale == PiGeoLocale.vi ? p.name : p.nameEn,
+            group: effectiveLocale == PiGeoLocale.vi
                 ? p.region.nameVi
                 : p.region.nameEn,
           ),
@@ -390,12 +437,15 @@ class PiAddressPicker extends StatelessWidget {
             .map(
               (PiVnWard w) => PiSelectOption<String>(
                 value: w.code,
-                label: locale == PiGeoLocale.vi ? w.name : w.nameEn,
+                label: effectiveLocale == PiGeoLocale.vi ? w.name : w.nameEn,
               ),
             )
             .toList(growable: false);
 
-    final String formatted = formatPiAddressValue(value, locale: locale);
+    final String formatted = formatPiAddressValue(
+      value,
+      locale: effectiveLocale,
+    );
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -408,29 +458,27 @@ class PiAddressPicker extends StatelessWidget {
             SizedBox(
               width: 260,
               child: PiSelect<String>(
-                label: locale == PiGeoLocale.vi
-                    ? 'Tỉnh / Thành phố'
-                    : 'Province / City',
-                placeholder: locale == PiGeoLocale.vi
-                    ? 'Chọn Tỉnh/Thành phố'
-                    : 'Select province/city',
+                label: l10n.geoProvinceLabel,
+                placeholder: l10n.geoProvincePlaceholder,
                 searchable: true,
                 allowClear: true,
                 disabled: disabled,
                 value: value.provinceCode,
                 options: provinceOptions,
                 onChanged: (String? code) {
-                  final PiVnProvince? nextProv =
-                      findPiVnProvince(code, provinces: provinces);
+                  final PiVnProvince? nextProv = findPiVnProvince(
+                    code,
+                    provinces: provinces,
+                  );
                   onChanged(
                     PiAddressValue(
                       countryCode: value.countryCode,
                       provinceCode: nextProv?.code,
                       provinceName: nextProv == null
                           ? null
-                          : (locale == PiGeoLocale.vi
-                              ? nextProv.name
-                              : nextProv.nameEn),
+                          : (effectiveLocale == PiGeoLocale.vi
+                                ? nextProv.name
+                                : nextProv.nameEn),
                       street: value.street,
                     ),
                   );
@@ -440,15 +488,10 @@ class PiAddressPicker extends StatelessWidget {
             SizedBox(
               width: 260,
               child: PiSelect<String>(
-                label:
-                    locale == PiGeoLocale.vi ? 'Phường / Xã' : 'Ward / Commune',
+                label: l10n.geoWardLabel,
                 placeholder: selectedProvince == null
-                    ? (locale == PiGeoLocale.vi
-                        ? 'Chọn tỉnh trước'
-                        : 'Select province first')
-                    : (locale == PiGeoLocale.vi
-                        ? 'Chọn Phường/Xã'
-                        : 'Select ward/commune'),
+                    ? l10n.geoSelectProvinceFirst
+                    : l10n.geoWardPlaceholder,
                 searchable: true,
                 allowClear: true,
                 disabled: disabled || selectedProvince == null,
@@ -464,9 +507,9 @@ class PiAddressPicker extends StatelessWidget {
                       wardCode: nextWard?.code,
                       wardName: nextWard == null
                           ? null
-                          : (locale == PiGeoLocale.vi
-                              ? nextWard.name
-                              : nextWard.nameEn),
+                          : (effectiveLocale == PiGeoLocale.vi
+                                ? nextWard.name
+                                : nextWard.nameEn),
                       clearWard: nextWard == null,
                     ),
                   );
@@ -478,18 +521,13 @@ class PiAddressPicker extends StatelessWidget {
         if (showStreet) ...<Widget>[
           SizedBox(height: theme.spacing(3)),
           PiInput(
-            label: locale == PiGeoLocale.vi
-                ? 'Địa chỉ chi tiết'
-                : 'Street Address',
-            placeholder: locale == PiGeoLocale.vi
-                ? 'Số nhà, tên đường...'
-                : 'House number, street name...',
+            label: l10n.geoStreetLabel,
+            placeholder: l10n.geoStreetPlaceholder,
             initialValue: value.street,
             prefixIcon: PiIcons.home,
             allowClear: true,
             disabled: disabled,
-            onChanged: (String text) =>
-                onChanged(value.copyWith(street: text)),
+            onChanged: (String text) => onChanged(value.copyWith(street: text)),
           ),
         ],
         if (showFormattedPreview && formatted.isNotEmpty) ...<Widget>[
@@ -498,10 +536,7 @@ class PiAddressPicker extends StatelessWidget {
             decoration: BoxDecoration(
               color: c.bgSubtle,
               borderRadius: BorderRadius.circular(theme.radii.md),
-              border: Border.all(
-                color: c.border,
-                width: theme.borders.thin,
-              ),
+              border: Border.all(color: c.border, width: theme.borders.thin),
             ),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),

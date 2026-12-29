@@ -9,6 +9,7 @@ import 'pi_otp_input_utils.dart';
 /// numeric/alphanumeric sanitization, auto-advance focus, backspace-to-previous,
 /// full-code paste distribution, and error/disabled states.
 class PiOtpInput extends StatefulWidget {
+  /// Creates a [PiOtpInput].
   const PiOtpInput({
     super.key,
     this.value = '',
@@ -26,18 +27,43 @@ class PiOtpInput extends StatefulWidget {
     this.label,
   });
 
+  /// Current value represented by this control or item.
   final String value;
+
+  /// Callback invoked whenever the value changes.
   final ValueChanged<String>? onChanged;
+
+  /// Callback invoked when completed occurs.
   final ValueChanged<String>? onCompleted;
+
+  /// The length configuration value.
   final int length;
+
+  /// Structural or semantic variant type.
   final PiOtpInputType type;
+
+  /// Visual control size variant.
   final PiOtpInputSize size;
+
+  /// Current semantic status state.
   final PiOtpInputStatus status;
+
+  /// Whether mask is enabled.
   final bool mask;
+
+  /// Whether disabled is enabled.
   final bool disabled;
+
+  /// Whether read only is enabled.
   final bool readOnly;
+
+  /// The separator index configuration value.
   final int? separatorIndex;
+
+  /// Optional validation error message shown below the control.
   final String? errorText;
+
+  /// Display text label.
   final String? label;
 
   @override
@@ -97,7 +123,8 @@ class _PiOtpInputState extends State<PiOtpInput>
   }
 
   void _syncCaretAnimation() {
-    final bool shouldBlink = !widget.disabled &&
+    final bool shouldBlink =
+        !widget.disabled &&
         !widget.readOnly &&
         _focusedIndex >= 0 &&
         _focusedIndex < _slots.length &&
@@ -300,8 +327,8 @@ class _PiOtpInputState extends State<PiOtpInput>
     final PiColorPalette c = theme.colors;
     final PiOtpInputStatus effectiveStatus =
         (widget.errorText != null && widget.errorText!.isNotEmpty)
-            ? PiOtpInputStatus.error
-            : widget.status;
+        ? PiOtpInputStatus.error
+        : widget.status;
 
     final double slotDim = switch (widget.size) {
       PiOtpInputSize.sm => theme.densityMetrics.controlSm,
@@ -358,7 +385,8 @@ class _PiOtpInputState extends State<PiOtpInput>
             ],
           ],
         ),
-        if (widget.errorText != null && widget.errorText!.isNotEmpty) ...<Widget>[
+        if (widget.errorText != null &&
+            widget.errorText!.isNotEmpty) ...<Widget>[
           SizedBox(height: theme.spacing(1.5)),
           Text(
             widget.errorText!,
@@ -387,8 +415,8 @@ class _PiOtpInputState extends State<PiOtpInput>
     final Color border = widget.disabled
         ? c.border
         : (isFocused || effectiveStatus != PiOtpInputStatus.standard
-            ? statusColor
-            : (isFilled ? c.borderHover : c.borderStrong));
+              ? statusColor
+              : (isFilled ? c.borderHover : c.borderStrong));
 
     final bool showActiveCaret =
         isFocused && !isFilled && !widget.readOnly && !widget.disabled;
@@ -409,10 +437,7 @@ class _PiOtpInputState extends State<PiOtpInput>
           decoration: BoxDecoration(
             color: bg,
             borderRadius: BorderRadius.circular(theme.radii.md),
-            border: Border.all(
-              color: border,
-              width: theme.borders.thin,
-            ),
+            border: Border.all(color: border, width: theme.borders.thin),
             boxShadow: isFocused && !theme.isPixel
                 ? <BoxShadow>[
                     BoxShadow(

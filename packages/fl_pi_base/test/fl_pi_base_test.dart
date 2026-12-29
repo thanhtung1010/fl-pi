@@ -5,10 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 Widget _wrapWithTheme(PiTheme theme, Widget child) {
   return Directionality(
     textDirection: TextDirection.ltr,
-    child: PiThemeScope(
-      theme: theme,
-      child: child,
-    ),
+    child: PiThemeScope(theme: theme, child: child),
   );
 }
 
@@ -81,6 +78,80 @@ void main() {
       expect(mid.radii.md, 4);
       expect(a.copyWith(density: PiDensity.compact).density, PiDensity.compact);
     });
+
+    test('PiThemeData.fromSeed customizes primary, surface, and radii', () {
+      final PiThemeData seeded = PiThemeData.fromSeed(
+        brightness: Brightness.light,
+        preset: PiPreset.modern,
+        density: PiDensity.comfortable,
+        primaryColor: const Color(0xFF0EA5E9),
+        surfaceColor: const Color(0xFFF8FAFC),
+        borderRadius: 12,
+      );
+
+      expect(seeded.colors.primary, const Color(0xFF0EA5E9));
+      expect(seeded.colors.surface, const Color(0xFFF8FAFC));
+      expect(seeded.radii.md, 12);
+      expect(seeded.density, PiDensity.comfortable);
+    });
+  });
+
+  group('PiLocalizations', () {
+    testWidgets('falls back gracefully to English without delegate', (
+      WidgetTester tester,
+    ) async {
+      late PiLocalizations resolved;
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: Builder(
+            builder: (BuildContext context) {
+              resolved = PiLocalizations.of(context);
+              return const SizedBox.shrink();
+            },
+          ),
+        ),
+      );
+
+      expect(resolved.locale.languageCode, 'en');
+      expect(resolved.emptyTitle, 'No data available');
+      expect(resolved.paginationSummary(1, 5, 12), 'Showing 1–5 of 12');
+      expect(resolved.transferSourceTitle, 'Source');
+      expect(resolved.scheduleToday, 'Today');
+      expect(resolved.geoProvinceLabel, 'Province / City');
+    });
+
+    testWidgets('loads Vietnamese strings when registered with vi locale', (
+      WidgetTester tester,
+    ) async {
+      late PiLocalizations resolved;
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: Localizations(
+            locale: const Locale('vi'),
+            delegates: const <LocalizationsDelegate<dynamic>>[
+              PiLocalizations.delegate,
+              DefaultWidgetsLocalizations.delegate,
+            ],
+            child: Builder(
+              builder: (BuildContext context) {
+                resolved = context.piL10n;
+                return const SizedBox.shrink();
+              },
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(resolved.isVietnamese, isTrue);
+      expect(resolved.emptyTitle, 'Không có dữ liệu');
+      expect(resolved.paginationSummary(1, 5, 12), 'Hiển thị 1–5 trong 12');
+      expect(resolved.transferSourceTitle, 'Nguồn');
+      expect(resolved.scheduleToday, 'Hôm nay');
+      expect(resolved.geoProvinceLabel, 'Tỉnh / Thành phố');
+    });
   });
 
   group('Core Primitives', () {
@@ -94,10 +165,7 @@ void main() {
           PiTheme.light(),
           Column(
             children: <Widget>[
-              PiButton(
-                label: 'Active',
-                onPressed: () => taps++,
-              ),
+              PiButton(label: 'Active', onPressed: () => taps++),
               PiButton(
                 label: 'Disabled',
                 disabled: true,
@@ -155,32 +223,39 @@ void main() {
       expect(find.text('Outline'), findsOneWidget);
     });
 
-    testWidgets('PiCard renders header, body, and footer slots and handles tap', (
-      WidgetTester tester,
-    ) async {
-      int cardTaps = 0;
-      await tester.pumpWidget(
-        _wrapWithTheme(
-          PiTheme.dark(preset: PiPreset.pixel),
-          PiCard(
-            title: 'Card Title',
-            extra: const PiBadge(label: 'Pixel', variant: PiBadgeVariant.primary),
-            body: const PiText('Card body content'),
-            footer: const PiText('Footer text', variant: PiTextVariant.caption),
-            onTap: () => cardTaps++,
+    testWidgets(
+      'PiCard renders header, body, and footer slots and handles tap',
+      (WidgetTester tester) async {
+        int cardTaps = 0;
+        await tester.pumpWidget(
+          _wrapWithTheme(
+            PiTheme.dark(preset: PiPreset.pixel),
+            PiCard(
+              title: 'Card Title',
+              extra: const PiBadge(
+                label: 'Pixel',
+                variant: PiBadgeVariant.primary,
+              ),
+              body: const PiText('Card body content'),
+              footer: const PiText(
+                'Footer text',
+                variant: PiTextVariant.caption,
+              ),
+              onTap: () => cardTaps++,
+            ),
           ),
-        ),
-      );
+        );
 
-      expect(find.text('Card Title'), findsOneWidget);
-      expect(find.text('Pixel'), findsOneWidget);
-      expect(find.text('Card body content'), findsOneWidget);
-      expect(find.text('Footer text'), findsOneWidget);
+        expect(find.text('Card Title'), findsOneWidget);
+        expect(find.text('Pixel'), findsOneWidget);
+        expect(find.text('Card body content'), findsOneWidget);
+        expect(find.text('Footer text'), findsOneWidget);
 
-      await tester.tap(find.text('Card body content'));
-      await tester.pumpAndSettle();
-      expect(cardTaps, 1);
-    });
+        await tester.tap(find.text('Card body content'));
+        await tester.pumpAndSettle();
+        expect(cardTaps, 1);
+      },
+    );
 
     testWidgets('PiDivider renders horizontal labeled and vertical rules', (
       WidgetTester tester,
