@@ -3,14 +3,25 @@ import 'dart:async';
 import 'package:fl_pi/fl_pi.dart';
 import 'package:flutter/widgets.dart';
 
-import 'pi_data_display_pages.dart';
-import 'pi_data_entry_pages.dart';
+import 'pi_data_display_pages.dart' deferred as data_display_pages;
+import 'pi_data_entry_pages.dart' deferred as data_entry_pages;
 import 'pi_docs_constants.dart';
-import 'pi_docs_guides_pages.dart';
-import 'pi_feedback_geo_pages.dart';
-import 'pi_general_layout_pages.dart';
-import 'pi_navigation_pages.dart';
-import 'pi_standalone_pages.dart';
+import 'pi_docs_guides_pages.dart' deferred as docs_guides_pages;
+import 'pi_docs_overview_page.dart';
+import 'pi_feedback_geo_pages.dart' deferred as feedback_geo_pages;
+import 'pi_general_layout_pages.dart' deferred as general_layout_pages;
+import 'pi_navigation_pages.dart' deferred as navigation_pages;
+import 'pi_standalone_pages.dart' deferred as standalone_pages;
+
+enum _PiDeferredGroup {
+  guides,
+  generalLayout,
+  navigation,
+  dataEntry,
+  dataDisplay,
+  feedbackGeo,
+  standalone,
+}
 
 @immutable
 class _PiDocsThemeState {
@@ -100,6 +111,9 @@ class _PiDocsShellState extends State<PiDocsShell> {
   );
   final ScrollController _contentScrollController = ScrollController();
   bool _commandPaletteOpen = false;
+  final Map<_PiDeferredGroup, Future<void>> _deferredLoadFutures =
+      <_PiDeferredGroup, Future<void>>{};
+  final Set<_PiDeferredGroup> _loadedDeferredGroups = <_PiDeferredGroup>{};
 
   late final Map<String, PiDocsPage> _pagesById = <String, PiDocsPage>{
     for (final PiDocsPage page in PiDocsPage.values) page.id: page,
@@ -494,88 +508,281 @@ class _PiDocsShellState extends State<PiDocsShell> {
     );
   }
 
+  Future<void> _ensureDeferredGroupLoaded(_PiDeferredGroup group) {
+    if (_loadedDeferredGroups.contains(group)) {
+      return Future<void>.value();
+    }
+    return _deferredLoadFutures.putIfAbsent(group, () async {
+      try {
+        switch (group) {
+          case _PiDeferredGroup.guides:
+            await docs_guides_pages.loadLibrary();
+          case _PiDeferredGroup.generalLayout:
+            await general_layout_pages.loadLibrary();
+          case _PiDeferredGroup.navigation:
+            await navigation_pages.loadLibrary();
+          case _PiDeferredGroup.dataEntry:
+            await data_entry_pages.loadLibrary();
+          case _PiDeferredGroup.dataDisplay:
+            await data_display_pages.loadLibrary();
+          case _PiDeferredGroup.feedbackGeo:
+            await feedback_geo_pages.loadLibrary();
+          case _PiDeferredGroup.standalone:
+            await standalone_pages.loadLibrary();
+        }
+        _loadedDeferredGroups.add(group);
+      } catch (error) {
+        unawaited(_deferredLoadFutures.remove(group));
+        rethrow;
+      }
+    });
+  }
+
+  _PiDeferredGroup? _deferredGroupForPage(PiDocsPage page) {
+    return switch (page) {
+      PiDocsPage.overview => null,
+      PiDocsPage.gettingStarted ||
+      PiDocsPage.themeDensity ||
+      PiDocsPage.i18n ||
+      PiDocsPage.changelog =>
+        _PiDeferredGroup.guides,
+      PiDocsPage.button ||
+      PiDocsPage.iconWidget ||
+      PiDocsPage.typography ||
+      PiDocsPage.floatButton ||
+      PiDocsPage.divider ||
+      PiDocsPage.flex ||
+      PiDocsPage.grid ||
+      PiDocsPage.space ||
+      PiDocsPage.card =>
+        _PiDeferredGroup.generalLayout,
+      PiDocsPage.tabs ||
+      PiDocsPage.breadcrumb ||
+      PiDocsPage.dropdown ||
+      PiDocsPage.menu ||
+      PiDocsPage.pageHeader ||
+      PiDocsPage.anchor =>
+        _PiDeferredGroup.navigation,
+      PiDocsPage.input ||
+      PiDocsPage.textarea ||
+      PiDocsPage.inputNumber ||
+      PiDocsPage.currencyInput ||
+      PiDocsPage.select ||
+      PiDocsPage.checkbox ||
+      PiDocsPage.radio ||
+      PiDocsPage.switchControl ||
+      PiDocsPage.slider ||
+      PiDocsPage.editor ||
+      PiDocsPage.otpInput ||
+      PiDocsPage.rate =>
+        _PiDeferredGroup.dataEntry,
+      PiDocsPage.avatar ||
+      PiDocsPage.badgeWidget ||
+      PiDocsPage.tag ||
+      PiDocsPage.tooltip ||
+      PiDocsPage.popover ||
+      PiDocsPage.collapse ||
+      PiDocsPage.timeline ||
+      PiDocsPage.table ||
+      PiDocsPage.empty ||
+      PiDocsPage.qrCode ||
+      PiDocsPage.schedule ||
+      PiDocsPage.watermark =>
+        _PiDeferredGroup.dataDisplay,
+      PiDocsPage.alert ||
+      PiDocsPage.toast ||
+      PiDocsPage.dialog ||
+      PiDocsPage.drawer ||
+      PiDocsPage.progress ||
+      PiDocsPage.popconfirm ||
+      PiDocsPage.skeleton ||
+      PiDocsPage.addressPicker ||
+      PiDocsPage.geoPicker =>
+        _PiDeferredGroup.feedbackGeo,
+      PiDocsPage.command ||
+      PiDocsPage.transfer ||
+      PiDocsPage.tour =>
+        _PiDeferredGroup.standalone,
+    };
+  }
+
+  Widget _buildLoadedPage({
+    required BuildContext context,
+    required PiDocsPage page,
+    required _PiDocsThemeState themeState,
+  }) {
+    return switch (page) {
+      // Docs (5)
+      PiDocsPage.overview => PiDocsOverviewPage(onNavigate: _selectPage),
+      PiDocsPage.gettingStarted =>
+        docs_guides_pages.PiDocsGettingStartedPage(),
+      PiDocsPage.themeDensity => docs_guides_pages.PiDocsThemeDensityPage(
+          brightness: themeState.brightness,
+          preset: themeState.preset,
+          density: themeState.density,
+          onBrightnessChanged: _setBrightness,
+          onPresetChanged: _setPreset,
+          onDensityChanged: _setDensity,
+        ),
+      PiDocsPage.i18n => docs_guides_pages.PiDocsLocalizationPage(),
+      PiDocsPage.changelog => docs_guides_pages.PiDocsChangelogPage(),
+      // General (4)
+      PiDocsPage.button => general_layout_pages.PiButtonPage(),
+      PiDocsPage.iconWidget => general_layout_pages.PiIconPage(),
+      PiDocsPage.typography => general_layout_pages.PiTypographyPage(),
+      PiDocsPage.floatButton => general_layout_pages.PiFloatButtonPage(),
+      // Layout (5)
+      PiDocsPage.divider => general_layout_pages.PiDividerPage(),
+      PiDocsPage.flex => general_layout_pages.PiFlexPage(),
+      PiDocsPage.grid => general_layout_pages.PiGridPage(),
+      PiDocsPage.space => general_layout_pages.PiSpacePage(),
+      PiDocsPage.card => general_layout_pages.PiCardPage(),
+      // Navigation (6)
+      PiDocsPage.tabs => navigation_pages.PiTabsPage(),
+      PiDocsPage.breadcrumb => navigation_pages.PiBreadcrumbPage(),
+      PiDocsPage.dropdown => navigation_pages.PiDropdownPage(),
+      PiDocsPage.menu => navigation_pages.PiMenuPage(),
+      PiDocsPage.pageHeader => navigation_pages.PiPageHeaderPage(),
+      PiDocsPage.anchor => navigation_pages.PiAnchorPage(),
+      // Data Entry (12)
+      PiDocsPage.input => data_entry_pages.PiInputPage(),
+      PiDocsPage.textarea => data_entry_pages.PiTextareaPage(),
+      PiDocsPage.inputNumber => data_entry_pages.PiInputNumberPage(),
+      PiDocsPage.currencyInput => data_entry_pages.PiCurrencyInputPage(),
+      PiDocsPage.select => data_entry_pages.PiSelectPage(),
+      PiDocsPage.checkbox => data_entry_pages.PiCheckboxPage(),
+      PiDocsPage.radio => data_entry_pages.PiRadioPage(),
+      PiDocsPage.switchControl => data_entry_pages.PiSwitchPage(),
+      PiDocsPage.slider => data_entry_pages.PiSliderPage(),
+      PiDocsPage.editor => data_entry_pages.PiEditorPage(),
+      PiDocsPage.otpInput => data_entry_pages.PiOtpInputPage(),
+      PiDocsPage.rate => data_entry_pages.PiRatePage(),
+      // Data Display (12)
+      PiDocsPage.avatar => data_display_pages.PiAvatarPage(),
+      PiDocsPage.badgeWidget => data_display_pages.PiBadgePage(),
+      PiDocsPage.tag => data_display_pages.PiTagPage(),
+      PiDocsPage.tooltip => data_display_pages.PiTooltipPage(),
+      PiDocsPage.popover => data_display_pages.PiPopoverPage(),
+      PiDocsPage.collapse => data_display_pages.PiCollapsePage(),
+      PiDocsPage.timeline => data_display_pages.PiTimelinePage(),
+      PiDocsPage.table => data_display_pages.PiTablePage(),
+      PiDocsPage.empty => data_display_pages.PiEmptyPage(),
+      PiDocsPage.qrCode => data_display_pages.PiQrCodePage(),
+      PiDocsPage.schedule => data_display_pages.PiSchedulePage(),
+      PiDocsPage.watermark => data_display_pages.PiWatermarkPage(),
+      // Feedback (7)
+      PiDocsPage.alert => feedback_geo_pages.PiAlertPage(),
+      PiDocsPage.toast => feedback_geo_pages.PiToastPage(),
+      PiDocsPage.dialog => feedback_geo_pages.PiDialogPage(),
+      PiDocsPage.drawer => feedback_geo_pages.PiDrawerPage(),
+      PiDocsPage.progress => feedback_geo_pages.PiProgressPage(),
+      PiDocsPage.popconfirm => feedback_geo_pages.PiPopconfirmPage(),
+      PiDocsPage.skeleton => feedback_geo_pages.PiSkeletonPage(),
+      // Geo (2)
+      PiDocsPage.addressPicker => feedback_geo_pages.PiAddressPickerPage(),
+      PiDocsPage.geoPicker => feedback_geo_pages.PiGeoPickerPage(),
+      // Standalone (3)
+      PiDocsPage.command => standalone_pages.PiCommandPage(
+          onOpenGlobalCommand: () => _openCommandPalette(context),
+        ),
+      PiDocsPage.transfer => standalone_pages.PiTransferPage(),
+      PiDocsPage.tour => standalone_pages.PiTourPage(),
+    };
+  }
+
   Widget _buildPage({
     required BuildContext context,
     required PiDocsPage page,
     required _PiDocsThemeState themeState,
   }) {
-    return KeyedSubtree(
+    final _PiDeferredGroup? group = _deferredGroupForPage(page);
+    if (group == null || _loadedDeferredGroups.contains(group)) {
+      return KeyedSubtree(
+        key: ValueKey<PiDocsPage>(page),
+        child: _buildLoadedPage(
+          context: context,
+          page: page,
+          themeState: themeState,
+        ),
+      );
+    }
+
+    return _PiDeferredPageHost(
       key: ValueKey<PiDocsPage>(page),
-      child: switch (page) {
-        // Docs (5)
-        PiDocsPage.overview => PiDocsOverviewPage(onNavigate: _selectPage),
-        PiDocsPage.gettingStarted => const PiDocsGettingStartedPage(),
-        PiDocsPage.themeDensity => PiDocsThemeDensityPage(
-            brightness: themeState.brightness,
-            preset: themeState.preset,
-            density: themeState.density,
-            onBrightnessChanged: _setBrightness,
-            onPresetChanged: _setPreset,
-            onDensityChanged: _setDensity,
-          ),
-        PiDocsPage.i18n => const PiDocsLocalizationPage(),
-        PiDocsPage.changelog => const PiDocsChangelogPage(),
-        // General (4)
-        PiDocsPage.button => const PiButtonPage(),
-        PiDocsPage.iconWidget => const PiIconPage(),
-        PiDocsPage.typography => const PiTypographyPage(),
-        PiDocsPage.floatButton => const PiFloatButtonPage(),
-        // Layout (5)
-        PiDocsPage.divider => const PiDividerPage(),
-        PiDocsPage.flex => const PiFlexPage(),
-        PiDocsPage.grid => const PiGridPage(),
-        PiDocsPage.space => const PiSpacePage(),
-        PiDocsPage.card => const PiCardPage(),
-        // Navigation (6)
-        PiDocsPage.tabs => const PiTabsPage(),
-        PiDocsPage.breadcrumb => const PiBreadcrumbPage(),
-        PiDocsPage.dropdown => const PiDropdownPage(),
-        PiDocsPage.menu => const PiMenuPage(),
-        PiDocsPage.pageHeader => const PiPageHeaderPage(),
-        PiDocsPage.anchor => const PiAnchorPage(),
-        // Data Entry (12)
-        PiDocsPage.input => const PiInputPage(),
-        PiDocsPage.textarea => const PiTextareaPage(),
-        PiDocsPage.inputNumber => const PiInputNumberPage(),
-        PiDocsPage.currencyInput => const PiCurrencyInputPage(),
-        PiDocsPage.select => const PiSelectPage(),
-        PiDocsPage.checkbox => const PiCheckboxPage(),
-        PiDocsPage.radio => const PiRadioPage(),
-        PiDocsPage.switchControl => const PiSwitchPage(),
-        PiDocsPage.slider => const PiSliderPage(),
-        PiDocsPage.editor => const PiEditorPage(),
-        PiDocsPage.otpInput => const PiOtpInputPage(),
-        PiDocsPage.rate => const PiRatePage(),
-        // Data Display (12)
-        PiDocsPage.avatar => const PiAvatarPage(),
-        PiDocsPage.badgeWidget => const PiBadgePage(),
-        PiDocsPage.tag => const PiTagPage(),
-        PiDocsPage.tooltip => const PiTooltipPage(),
-        PiDocsPage.popover => const PiPopoverPage(),
-        PiDocsPage.collapse => const PiCollapsePage(),
-        PiDocsPage.timeline => const PiTimelinePage(),
-        PiDocsPage.table => const PiTablePage(),
-        PiDocsPage.empty => const PiEmptyPage(),
-        PiDocsPage.qrCode => const PiQrCodePage(),
-        PiDocsPage.schedule => const PiSchedulePage(),
-        PiDocsPage.watermark => const PiWatermarkPage(),
-        // Feedback (7)
-        PiDocsPage.alert => const PiAlertPage(),
-        PiDocsPage.toast => const PiToastPage(),
-        PiDocsPage.dialog => const PiDialogPage(),
-        PiDocsPage.drawer => const PiDrawerPage(),
-        PiDocsPage.progress => const PiProgressPage(),
-        PiDocsPage.popconfirm => const PiPopconfirmPage(),
-        PiDocsPage.skeleton => const PiSkeletonPage(),
-        // Geo (2)
-        PiDocsPage.addressPicker => const PiAddressPickerPage(),
-        PiDocsPage.geoPicker => const PiGeoPickerPage(),
-        // Standalone (3)
-        PiDocsPage.command => PiCommandPage(
-            onOpenGlobalCommand: () => _openCommandPalette(context),
-          ),
-        PiDocsPage.transfer => const PiTransferPage(),
-        PiDocsPage.tour => const PiTourPage(),
+      page: page,
+      loadFuture: _ensureDeferredGroupLoaded(group),
+      onRetry: () {
+        setState(() {
+          unawaited(_deferredLoadFutures.remove(group));
+        });
+      },
+      builder: (BuildContext ctx) => _buildLoadedPage(
+        context: ctx,
+        page: page,
+        themeState: themeState,
+      ),
+    );
+  }
+}
+
+/// Loads a deferred showcase module on demand and shows a lightweight
+/// `PiSkeleton` placeholder while the Wasm/JS chunk streams in.
+class _PiDeferredPageHost extends StatelessWidget {
+  const _PiDeferredPageHost({
+    super.key,
+    required this.page,
+    required this.loadFuture,
+    required this.onRetry,
+    required this.builder,
+  });
+
+  final PiDocsPage page;
+  final Future<void> loadFuture;
+  final VoidCallback onRetry;
+  final WidgetBuilder builder;
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<void>(
+      future: loadFuture,
+      builder: (BuildContext context, AsyncSnapshot<void> snapshot) {
+        if (snapshot.connectionState == ConnectionState.done) {
+          if (snapshot.hasError) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                PiAlert(
+                  type: PiAlertType.danger,
+                  title: 'Failed to load ${page.title}',
+                  description:
+                      'Could not download this deferred showcase module. Check your connection and try again.',
+                ),
+                const SizedBox(height: PiSpacing.md),
+                PiButton(
+                  label: 'Retry',
+                  leadingIcon: const PiIcon(PiIcons.refresh),
+                  onPressed: onRetry,
+                ),
+              ],
+            );
+          }
+          return builder(context);
+        }
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            PiText(page.title, variant: PiTextVariant.h1),
+            const SizedBox(height: PiSpacing.sm),
+            PiText(
+              page.subtitle,
+              tone: PiTextTone.secondary,
+            ),
+            const SizedBox(height: PiSpacing.xl),
+            const PiSkeleton(height: 160),
+            const SizedBox(height: PiSpacing.lg),
+            const PiSkeleton(height: 120),
+          ],
+        );
       },
     );
   }
