@@ -30,7 +30,7 @@ class PiDocsFooterColumn {
 
 /// Static constants for the NG-ZORRO-style 3-column docs footer and feedback modal.
 abstract final class PiDocsFooterConstants {
-  static const String copyrightLine = 'Made with ❤️ by Tùng Trịnh';
+  static const String copyrightLine = 'Made with ❤️ by Pi team';
   static const String feedbackEmail = 'tungthedev@gmail.com';
   static const String githubHost = 'github.com';
   static const String githubIssuesPath = '/thanhtung1010/fl-pi/issues/new';

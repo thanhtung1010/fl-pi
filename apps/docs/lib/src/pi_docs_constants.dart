@@ -610,6 +610,7 @@ enum PiDocsPage {
 
 /// Breakpoint & layout dimension constants for the responsive docs shell.
 abstract final class PiDocsLayoutConstants {
+  static const double tabletBreakpoint = 768;
   static const double desktopBreakpoint = 960;
   static const double wideHeaderBreakpoint = 1080;
   static const double sidebarWidth = 264;

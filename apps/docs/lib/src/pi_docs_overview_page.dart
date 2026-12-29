@@ -136,42 +136,141 @@ class PiDocsOverviewPage extends StatelessWidget {
           tone: PiTextTone.secondary,
         ),
         const SizedBox(height: PiSpacing.x20),
-        PiGrid(
-          columns: 1,
-          smColumns: 2,
-          lgColumns: 3,
-          gap: 5,
-          children: <Widget>[
-            for (final PiDocsCategory cat in widgetCategories)
-              PiCard(
-                hoverable: true,
-                title: cat.label,
-                extra: PiTag(
-                  label:
-                      '${PiDocsPage.values.where((PiDocsPage p) => p.category == cat).length}',
-                  size: PiTagSize.sm,
-                  variant: PiTagVariant.success,
-                ),
-                body: Wrap(
-                  spacing: PiSpacing.sm,
-                  runSpacing: PiSpacing.sm,
-                  children: <Widget>[
-                    for (final PiDocsPage p in PiDocsPage.values.where(
-                      (PiDocsPage page) => page.category == cat,
-                    ))
-                      PiButton(
-                        label: p.title,
-                        size: PiButtonSize.sm,
-                        variant: PiButtonVariant.ghost,
-                        leadingIcon: PiIcon(p.icon, size: 13, color: c.primary),
-                        onPressed: () => onNavigate(p),
-                      ),
-                  ],
-                ),
-              ),
-          ],
+        _buildCategoryMasonry(
+          context: context,
+          categories: widgetCategories,
+          iconColor: c.primary,
         ),
       ],
+    );
+  }
+
+  Widget _buildCategoryMasonry({
+    required BuildContext context,
+    required List<PiDocsCategory> categories,
+    required Color iconColor,
+  }) {
+    final List<({PiDocsCategory category, List<PiDocsPage> pages})> entries =
+        categories
+            .map(
+              (PiDocsCategory cat) => (
+                category: cat,
+                pages: PiDocsPage.values
+                    .where((PiDocsPage page) => page.category == cat)
+                    .toList(growable: false),
+              ),
+            )
+            .toList(growable: false);
+
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        final double viewportWidth =
+            MediaQuery.maybeSizeOf(context)?.width ?? constraints.maxWidth;
+        final bool twoColumns =
+            viewportWidth >= PiDocsLayoutConstants.tabletBreakpoint;
+
+        if (!twoColumns) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              for (int i = 0; i < entries.length; i++) ...<Widget>[
+                if (i > 0) const SizedBox(height: PiSpacing.lg),
+                _buildCategoryCard(
+                  category: entries[i].category,
+                  pages: entries[i].pages,
+                  iconColor: iconColor,
+                ),
+              ],
+            ],
+          );
+        }
+
+        final List<({PiDocsCategory category, List<PiDocsPage> pages})>
+        leftEntries = <({PiDocsCategory category, List<PiDocsPage> pages})>[];
+        final List<({PiDocsCategory category, List<PiDocsPage> pages})>
+        rightEntries = <({PiDocsCategory category, List<PiDocsPage> pages})>[];
+        int leftWeight = 0;
+        int rightWeight = 0;
+
+        for (final ({PiDocsCategory category, List<PiDocsPage> pages}) entry
+            in entries) {
+          final int weight = 3 + entry.pages.length;
+          if (leftWeight <= rightWeight) {
+            leftEntries.add(entry);
+            leftWeight += weight;
+          } else {
+            rightEntries.add(entry);
+            rightWeight += weight;
+          }
+        }
+
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  for (int i = 0; i < leftEntries.length; i++) ...<Widget>[
+                    if (i > 0) const SizedBox(height: PiSpacing.lg),
+                    _buildCategoryCard(
+                      category: leftEntries[i].category,
+                      pages: leftEntries[i].pages,
+                      iconColor: iconColor,
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(width: PiSpacing.lg),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  for (int i = 0; i < rightEntries.length; i++) ...<Widget>[
+                    if (i > 0) const SizedBox(height: PiSpacing.lg),
+                    _buildCategoryCard(
+                      category: rightEntries[i].category,
+                      pages: rightEntries[i].pages,
+                      iconColor: iconColor,
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _buildCategoryCard({
+    required PiDocsCategory category,
+    required List<PiDocsPage> pages,
+    required Color iconColor,
+  }) {
+    return PiCard(
+      hoverable: true,
+      title: category.label,
+      extra: PiTag(
+        label: '${pages.length}',
+        size: PiTagSize.sm,
+        variant: PiTagVariant.success,
+      ),
+      body: Wrap(
+        spacing: PiSpacing.sm,
+        runSpacing: PiSpacing.sm,
+        children: <Widget>[
+          for (final PiDocsPage p in pages)
+            PiButton(
+              label: p.title,
+              size: PiButtonSize.sm,
+              variant: PiButtonVariant.ghost,
+              leadingIcon: PiIcon(p.icon, size: 13, color: iconColor),
+              onPressed: () => onNavigate(p),
+            ),
+        ],
+      ),
     );
   }
 

@@ -128,7 +128,7 @@ void main() {
         expect(find.text('Resources'), findsOneWidget);
         expect(find.text('Contact'), findsOneWidget);
         expect(find.text('Help'), findsOneWidget);
-        expect(find.text('Made with ❤️ by Tùng Trịnh'), findsOneWidget);
+        expect(find.text('Made with ❤️ by Pi team'), findsOneWidget);
 
         // Open Feedback PiDialog
         await tester.tap(find.text('Send Feedback'));

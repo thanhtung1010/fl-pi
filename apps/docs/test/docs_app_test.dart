@@ -197,7 +197,7 @@ void main() {
       expect(find.text('Widgets'), findsOneWidget);
 
       // Scroll main content ListView to bottom to verify 3-column footer
-      final Finder footerBrand = find.text('Made with ❤️ by Tùng Trịnh');
+      final Finder footerBrand = find.text('Made with ❤️ by Pi team');
       await tester.scrollUntilVisible(
         footerBrand,
         400,
