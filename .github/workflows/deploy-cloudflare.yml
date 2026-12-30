@@ -47,7 +47,8 @@ jobs:
           flutter build web --release --wasm --enable-wasm-deferred-loading
           mkdir -p build/web/.well-known
           cp -f web/.well-known/ard.json web/.well-known/ai-catalog.json build/web/.well-known/
-          cp -f web/_headers web/llms.txt web/llms-full.txt web/robots.txt web/sitemap.xml build/web/
+          cp -f web/_headers web/404.html web/llms.txt web/llms-full.txt web/robots.txt build/web/
+          dart run tool/generate_static_routes.dart
 
       - name: Deploy to Cloudflare (fl-pi.tfe.id.vn)
         uses: cloudflare/wrangler-action@v3

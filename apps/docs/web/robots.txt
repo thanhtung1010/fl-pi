@@ -8,11 +8,20 @@ Allow: /
 User-agent: Bingbot
 Allow: /
 
-# AI Search & Assistant Crawlers
+# AI Search & Answer Engine Crawlers
+User-agent: Google-Extended
+Allow: /
+
+User-agent: OAI-SearchBot
+Allow: /
+
 User-agent: GPTBot
 Allow: /
 
 User-agent: ChatGPT-User
+Allow: /
+
+User-agent: Claude-SearchBot
 Allow: /
 
 User-agent: ClaudeBot
@@ -22,9 +31,6 @@ User-agent: Claude-Web
 Allow: /
 
 User-agent: PerplexityBot
-Allow: /
-
-User-agent: Google-Extended
 Allow: /
 
 User-agent: Applebot-Extended

@@ -606,6 +606,31 @@ enum PiDocsPage {
   final String keywords;
 
   PiDocsTab get tab => category.tab;
+
+  /// Canonical clean path-based URL for this page (zero `#/` hash routing).
+  String get routePath {
+    return switch (this) {
+      PiDocsPage.overview => '/',
+      PiDocsPage.gettingStarted => '/docs/getting-started',
+      PiDocsPage.themeDensity => '/docs/theme',
+      PiDocsPage.themeBuilder => '/theme-builder',
+      PiDocsPage.i18n => '/docs/i18n',
+      PiDocsPage.templates => '/templates',
+      PiDocsPage.changelog => '/docs/changelog',
+      _ => '/widgets/$id',
+    };
+  }
+
+  /// Browser `<title>` for this page.
+  String get documentTitle {
+    if (this == PiDocsPage.overview) {
+      return 'fl-pi — Platform-Independent Flutter Design System';
+    }
+    if (tab == PiDocsTab.widgets) {
+      return '$title Widget ($packageName) — fl-pi Flutter Design System';
+    }
+    return '$title — fl-pi Flutter Design System';
+  }
 }
 
 /// Breakpoint & layout dimension constants for the responsive docs shell.

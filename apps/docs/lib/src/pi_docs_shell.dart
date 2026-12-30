@@ -5,10 +5,12 @@ import 'package:flutter/widgets.dart';
 
 import 'pi_data_display_pages.dart' deferred as data_display_pages;
 import 'pi_data_entry_pages.dart' deferred as data_entry_pages;
+import 'pi_docs_browser_history.dart';
 import 'pi_docs_constants.dart';
 import 'pi_docs_footer.dart';
 import 'pi_docs_guides_pages.dart' deferred as docs_guides_pages;
 import 'pi_docs_overview_page.dart';
+import 'pi_docs_routing_utils.dart';
 import 'pi_feedback_geo_pages.dart' deferred as feedback_geo_pages;
 import 'pi_general_layout_pages.dart' deferred as general_layout_pages;
 import 'pi_navigation_pages.dart' deferred as navigation_pages;
@@ -135,6 +137,7 @@ class _PiDocsShellState extends State<PiDocsShell> {
       );
   final ScrollController _contentScrollController = ScrollController();
   bool _commandPaletteOpen = false;
+  VoidCallback? _disposePopStateListener;
   final Map<_PiDeferredGroup, Future<void>> _deferredLoadFutures =
       <_PiDeferredGroup, Future<void>>{};
   static final Set<_PiDeferredGroup> _loadedDeferredGroups =
@@ -145,7 +148,51 @@ class _PiDocsShellState extends State<PiDocsShell> {
   };
 
   @override
+  void initState() {
+    super.initState();
+    final PiDocsPage initialPage =
+        resolvePiDocsPageFromPath(readPiDocsInitialPath()) ??
+        PiDocsPage.overview;
+    if (initialPage != PiDocsPage.overview) {
+      _routeNotifier.value = _PiDocsRouteState(
+        activePage: initialPage,
+        lastDocsPage: initialPage.tab == PiDocsTab.docs
+            ? initialPage
+            : PiDocsPage.overview,
+        lastWidgetPage: initialPage.tab == PiDocsTab.widgets
+            ? initialPage
+            : PiDocsPage.button,
+      );
+      if (initialPage.tab == PiDocsTab.widgets &&
+          !_expandedCategoriesNotifier.value.contains(
+            initialPage.category.name,
+          )) {
+        _expandedCategoriesNotifier.value = Set<String>.from(
+          _expandedCategoriesNotifier.value,
+        )..add(initialPage.category.name);
+      }
+    }
+    syncPiDocsBrowserRoute(
+      path: initialPage.routePath,
+      title: initialPage.documentTitle,
+      replace: true,
+    );
+    _disposePopStateListener = listenPiDocsBrowserPopState((String path) {
+      final PiDocsPage resolved =
+          resolvePiDocsPageFromPath(path) ?? PiDocsPage.overview;
+      _selectPage(resolved, syncBrowserHistory: false);
+      syncPiDocsBrowserRoute(
+        path: resolved.routePath,
+        title: resolved.documentTitle,
+        replace: true,
+      );
+    });
+  }
+
+  @override
   void dispose() {
+    _disposePopStateListener?.call();
+    _disposePopStateListener = null;
     _themeNotifier.dispose();
     _routeNotifier.dispose();
     _mobileDrawerNotifier.dispose();
@@ -209,7 +256,7 @@ class _PiDocsShellState extends State<PiDocsShell> {
     );
   }
 
-  void _selectPage(PiDocsPage page) {
+  void _selectPage(PiDocsPage page, {bool syncBrowserHistory = true}) {
     final _PiDocsRouteState current = _routeNotifier.value;
     _routeNotifier.value = _PiDocsRouteState(
       activePage: page,
@@ -218,6 +265,12 @@ class _PiDocsShellState extends State<PiDocsShell> {
           ? page
           : current.lastWidgetPage,
     );
+    if (syncBrowserHistory) {
+      syncPiDocsBrowserRoute(
+        path: page.routePath,
+        title: page.documentTitle,
+      );
+    }
     if (page.tab == PiDocsTab.widgets &&
         !_expandedCategoriesNotifier.value.contains(page.category.name)) {
       _expandedCategoriesNotifier.value = Set<String>.from(

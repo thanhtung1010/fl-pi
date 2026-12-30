@@ -1,6 +1,8 @@
 import 'package:fl_pi/fl_pi.dart';
 import 'package:fl_pi_docs/src/pi_demo_box.dart';
+import 'package:fl_pi_docs/src/pi_docs_constants.dart';
 import 'package:fl_pi_docs/src/pi_docs_footer.dart';
+import 'package:fl_pi_docs/src/pi_docs_routing_utils.dart';
 import 'package:fl_pi_docs/src/pi_docs_url_launcher.dart';
 import 'package:fl_pi_docs/src/pi_templates_page.dart';
 import 'package:fl_pi_docs/src/pi_theme_builder_page.dart';
@@ -42,6 +44,34 @@ Widget _wrapDocsApp({required PiThemeData theme, required Widget child}) {
 }
 
 void main() {
+  group('Path-Based URL Routing & SEO Titles', () {
+    test('every PiDocsPage has a unique clean path and document title', () {
+      final Set<String> paths = <String>{};
+      final Set<String> titles = <String>{};
+      for (final PiDocsPage page in PiDocsPage.values) {
+        expect(page.routePath.startsWith('/'), isTrue);
+        expect(page.routePath.contains('#'), isFalse);
+        expect(paths.add(page.routePath), isTrue, reason: page.routePath);
+        expect(titles.add(page.documentTitle), isTrue, reason: page.documentTitle);
+        expect(resolvePiDocsPageFromPath(page.routePath), page);
+      }
+    });
+
+    test('resolves canonical routes, aliases, trailing slashes, and rejects unknown routes', () {
+      expect(resolvePiDocsPageFromPath('/'), PiDocsPage.overview);
+      expect(resolvePiDocsPageFromPath('/docs/overview/'), PiDocsPage.overview);
+      expect(resolvePiDocsPageFromPath('/theme-builder'), PiDocsPage.themeBuilder);
+      expect(resolvePiDocsPageFromPath('/docs/theme-builder'), PiDocsPage.themeBuilder);
+      expect(resolvePiDocsPageFromPath('/templates'), PiDocsPage.templates);
+      expect(resolvePiDocsPageFromPath('/docs/templates/'), PiDocsPage.templates);
+      expect(resolvePiDocsPageFromPath('/widgets/table'), PiDocsPage.table);
+      expect(resolvePiDocsPageFromPath('/widgets/pi-table'), PiDocsPage.table);
+      expect(resolvePiDocsPageFromPath('/widgets/qr-code?ref=ai#top'), PiDocsPage.qrCode);
+      expect(resolvePiDocsPageFromPath('/widgets/does-not-exist'), isNull);
+      expect(resolvePiDocsPageFromPath('/unknown-page'), isNull);
+    });
+  });
+
   group('Security — External URL & Feedback URI Builders', () {
     test('isSafePiDocsExternalUrl allows only https and mailto schemes', () {
       expect(

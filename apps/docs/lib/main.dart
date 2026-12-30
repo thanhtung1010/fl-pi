@@ -1,8 +1,10 @@
 import 'package:flutter/widgets.dart';
 
+import 'src/pi_docs_browser_history.dart';
 import 'src/pi_docs_shell.dart';
 
 void main() {
+  configurePiDocsUrlStrategy();
   runApp(const PiDocsApp());
 }
 
