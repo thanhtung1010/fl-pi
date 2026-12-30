@@ -1,3 +1,8 @@
+## 0.1.2
+
+* Re-exported `PiLocalizations` and `PiLocalizationsScope` via `fl_pi_base` and added comprehensive umbrella widget tests.
+* Added a runnable `example/lib/main.dart`, polished pub.dev documentation metadata, and updated all sub-package constraints to `^0.1.2`.
+
 ## 0.1.1
 
 * Consolidated umbrella exports to the 10-package architecture (`fl_pi_base`, 5 core category packages, and 3 standalone packages) and removed standalone calculator/calendar packages.

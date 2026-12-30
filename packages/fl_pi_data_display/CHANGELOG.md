@@ -1,3 +1,8 @@
+## 0.1.2
+
+* Integrated `PiLocalizations` into `PiEmpty` and `PiSchedule`, and strengthened accessibility semantics and widget test coverage across data display widgets.
+* Achieved 100% public API Dartdoc coverage, added a runnable `example/lib/main.dart`, tightened `pubspec.yaml` description length for pub.dev conventions, and updated `fl_pi_base` and `fl_pi_data_entry` constraints to `^0.1.2`.
+
 ## 0.1.1
 
 * Consolidated `PiQr`, `PiSchedule`, and `PiWatermark` into `fl_pi_data_display`.

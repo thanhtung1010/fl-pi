@@ -1,6 +1,6 @@
 name: fl_pi_transfer
 description: Dual-list searchable item transfer control for the fl-pi Flutter design system.
-version: 0.1.1
+version: 0.1.2
 homepage: https://fl-pi.tfe.id.vn
 repository: https://github.com/thanhtung1010/fl-pi
 issue_tracker: https://github.com/thanhtung1010/fl-pi/issues
@@ -17,8 +17,8 @@ environment:
   flutter: ">=3.50.0"
 
 dependencies:
-  fl_pi_base: ^0.1.1
-  fl_pi_data_entry: ^0.1.1
+  fl_pi_base: ^0.1.2
+  fl_pi_data_entry: ^0.1.2
   flutter:
     sdk: flutter
 

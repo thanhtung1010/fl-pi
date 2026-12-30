@@ -1,3 +1,8 @@
+## 0.1.2
+
+* Added `PiLocalizations` and `PiLocalizationsScope` with built-in English and Vietnamese strings, plus hardened localization resolution and widget test coverage.
+* Achieved 100% public API Dartdoc coverage, added a runnable `example/lib/main.dart`, and polished pub.dev metadata and accessibility semantics.
+
 ## 0.1.1
 
 * Refined theme constants, `PiButton`, `PiCard`, and `PiOverlay` with preset-aware animations and layout polish.

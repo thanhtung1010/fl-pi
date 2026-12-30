@@ -1,3 +1,8 @@
+## 0.1.2
+
+* Achieved 100% public API Dartdoc coverage, added a runnable `example/lib/main.dart`, and improved accessibility semantics across feedback overlays and alerts.
+* Updated `fl_pi_base` constraint to `^0.1.2` and polished pub.dev metadata.
+
 ## 0.1.1
 
 * Refined `PiDialog` and `PiDrawer` with preset-aware animations and layout polish.

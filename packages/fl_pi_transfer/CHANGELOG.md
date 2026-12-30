@@ -1,3 +1,8 @@
+## 0.1.2
+
+* Integrated `PiLocalizations` into `PiTransfer` and improved accessibility semantics for dual-list selection controls.
+* Achieved 100% public API Dartdoc coverage, added a runnable `example/lib/main.dart`, and updated `fl_pi_base` and `fl_pi_data_entry` constraints to `^0.1.2`.
+
 ## 0.1.1
 
 * Updated `fl_pi_base` and `fl_pi_data_entry` constraints to `^0.1.1` and fixed pubspec metadata warnings.

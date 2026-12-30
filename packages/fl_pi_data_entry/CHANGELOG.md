@@ -1,3 +1,8 @@
+## 0.1.2
+
+* Integrated `PiLocalizations` into `PiSelect` and strengthened accessibility semantics and widget test coverage across data entry controls.
+* Achieved 100% public API Dartdoc coverage, added a runnable `example/lib/main.dart`, tightened `pubspec.yaml` description length for pub.dev conventions, and updated `fl_pi_base` constraint to `^0.1.2`.
+
 ## 0.1.1
 
 * Consolidated `PiEditor`, `PiOtpInput`, `PiRate`, and `PiSegmented` into `fl_pi_data_entry`.

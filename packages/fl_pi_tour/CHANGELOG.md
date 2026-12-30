@@ -1,3 +1,8 @@
+## 0.1.2
+
+* Integrated `PiLocalizations` into `PiTour` and improved spotlight step accessibility semantics.
+* Achieved 100% public API Dartdoc coverage, added a runnable `example/lib/main.dart`, and updated `fl_pi_base` constraint to `^0.1.2`.
+
 ## 0.1.1
 
 * Updated `fl_pi_base` constraint to `^0.1.1` and fixed pubspec metadata warnings.

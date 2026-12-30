@@ -1,3 +1,8 @@
+## 0.1.2
+
+* Integrated `PiLocalizations` into `PiCommand` and improved keyboard navigation and accessibility semantics.
+* Achieved 100% public API Dartdoc coverage, added a runnable `example/lib/main.dart`, and updated `fl_pi_base` and `fl_pi_data_entry` constraints to `^0.1.2`.
+
 ## 0.1.1
 
 * Added preset-aware animations and layout refinements to `PiCommand`.
