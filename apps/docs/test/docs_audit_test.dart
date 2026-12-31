@@ -66,6 +66,13 @@ void main() {
       expect(resolvePiDocsPageFromPath('/docs/templates/'), PiDocsPage.templates);
       expect(resolvePiDocsPageFromPath('/widgets/table'), PiDocsPage.table);
       expect(resolvePiDocsPageFromPath('/widgets/pi-table'), PiDocsPage.table);
+      expect(resolvePiDocsPageFromPath('/widgets/country-select'), PiDocsPage.countrySelect);
+      expect(resolvePiDocsPageFromPath('/widgets/nationality-select'), PiDocsPage.nationalitySelect);
+      expect(resolvePiDocsPageFromPath('/widgets/phone-input'), PiDocsPage.phoneInput);
+      expect(resolvePiDocsPageFromPath('/widgets/address'), PiDocsPage.address);
+      expect(resolvePiDocsPageFromPath('/widgets/vn-address-converter'), PiDocsPage.vnAddressConverter);
+      expect(resolvePiDocsPageFromPath('/widgets/address-picker'), PiDocsPage.address);
+      expect(resolvePiDocsPageFromPath('/widgets/geo-picker'), PiDocsPage.address);
       expect(resolvePiDocsPageFromPath('/widgets/qr-code?ref=ai#top'), PiDocsPage.qrCode);
       expect(resolvePiDocsPageFromPath('/widgets/does-not-exist'), isNull);
       expect(resolvePiDocsPageFromPath('/unknown-page'), isNull);

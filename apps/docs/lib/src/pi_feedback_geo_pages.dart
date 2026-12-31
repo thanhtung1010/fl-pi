@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:fl_pi/fl_pi.dart';
 import 'package:flutter/widgets.dart';
@@ -632,142 +633,167 @@ class _PiSkeletonPageState extends State<PiSkeletonPage> {
   }
 }
 
-// ── Geo (2): Address Picker (VN), Geo Picker ─────────────────────────────────
+// ── Geo (5): Country Select, Nationality Select, Phone Input, Address,
+// ── VN Address Converter
 
-class PiAddressPickerPage extends StatefulWidget {
-  const PiAddressPickerPage({super.key});
+const JsonEncoder _piGeoJsonEncoder = JsonEncoder.withIndent('  ');
+
+class PiCountrySelectPage extends StatefulWidget {
+  const PiCountrySelectPage({super.key});
 
   @override
-  State<PiAddressPickerPage> createState() => _PiAddressPickerPageState();
+  State<PiCountrySelectPage> createState() => _PiCountrySelectPageState();
 }
 
-class _PiAddressPickerPageState extends State<PiAddressPickerPage> {
-  PiGeoLocale _locale = PiGeoLocale.vi;
-  PiAddressValue _address = const PiAddressValue(
-    provinceCode: '79',
-    provinceName: 'Thành phố Hồ Chí Minh',
-    wardCode: '26734',
-    wardName: 'Phường Sài Gòn',
-    street: '45 Lê Lợi',
-  );
-  List<String> _cascaderPath = <String>['79', '760', '26734'];
-
-  List<PiCascaderOption> get _legacyOptions => piVnOldProvinces
-      .map(
-        (PiVnOldProvince p) => PiCascaderOption(
-          value: p.code,
-          label: p.name,
-          children: p.districts
-              .map(
-                (PiVnOldDistrict d) => PiCascaderOption(
-                  value: d.code,
-                  label: d.name,
-                  children: d.wards
-                      .map(
-                        (PiVnOldWard w) =>
-                            PiCascaderOption(value: w.code, label: w.name),
-                      )
-                      .toList(growable: false),
-                ),
-              )
-              .toList(growable: false),
-        ),
-      )
-      .toList(growable: false);
+class _PiCountrySelectPageState extends State<PiCountrySelectPage> {
+  PiGeoLocale _locale = PiGeoLocale.en;
+  String? _countryCode = 'VN';
+  bool _showFlag = true;
+  bool _showDialCode = true;
+  bool _clearable = true;
 
   @override
   Widget build(BuildContext context) {
-    final PiVnAddressMapping? mapping = _cascaderPath.length == 3
-        ? findPiVnMapping(
-            oldProvinceCode: _cascaderPath[0],
-            oldDistrictCode: _cascaderPath[1],
-            oldWardCode: _cascaderPath[2],
-          )
-        : null;
-    final PiVnProvince? mappedProv = mapping != null
-        ? findPiVnProvince(mapping.newProvinceCode)
-        : null;
-    final PiVnWard? mappedWard = mapping != null && mappedProv != null
-        ? mappedProv.wards
-              .where((PiVnWard w) => w.code == mapping.newWardCode)
-              .cast<PiVnWard?>()
-              .firstOrNull
-        : null;
+    final PiCountry? selected = findPiCountryByCode(_countryCode);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        const PiDocsPageHeader(page: PiDocsPage.addressPicker),
+        const PiDocsPageHeader(page: PiDocsPage.countrySelect),
         PiDemoBox(
-          title: 'PiAddressPicker (Vietnam Post-2025 2-Tier)',
-          extra: PiRadioGroup<PiGeoLocale>(
-            style: PiRadioGroupStyle.button,
-            value: _locale,
-            onChanged: (PiGeoLocale v) => setState(() => _locale = v),
-            options: const <PiRadioOption<PiGeoLocale>>[
-              PiRadioOption<PiGeoLocale>(value: PiGeoLocale.vi, label: 'VI'),
-              PiRadioOption<PiGeoLocale>(value: PiGeoLocale.en, label: 'EN'),
+          title: 'Searchable Country Selector (249 ISO-3166-1 Countries)',
+          extra: PiSpace(
+            wrap: true,
+            gap: 2,
+            children: <Widget>[
+              PiRadioGroup<PiGeoLocale>(
+                style: PiRadioGroupStyle.button,
+                value: _locale,
+                onChanged: (PiGeoLocale v) => setState(() => _locale = v),
+                options: const <PiRadioOption<PiGeoLocale>>[
+                  PiRadioOption<PiGeoLocale>(value: PiGeoLocale.vi, label: 'VI'),
+                  PiRadioOption<PiGeoLocale>(value: PiGeoLocale.en, label: 'EN'),
+                ],
+              ),
+              PiSwitch(
+                checked: _showFlag,
+                size: PiSwitchSize.sm,
+                label: 'Flag',
+                onChanged: (bool v) => setState(() => _showFlag = v),
+              ),
+              PiSwitch(
+                checked: _showDialCode,
+                size: PiSwitchSize.sm,
+                label: 'Dial Code',
+                onChanged: (bool v) => setState(() => _showDialCode = v),
+              ),
+              PiSwitch(
+                checked: _clearable,
+                size: PiSwitchSize.sm,
+                label: 'Clearable',
+                onChanged: (bool v) => setState(() => _clearable = v),
+              ),
             ],
           ),
-          code:
-              '''PiAddressPicker(
-  value: _address,
+          code: '''PiCountrySelect(
+  label: 'Country / Region',
+  value: _countryCode,
   locale: PiGeoLocale.${_locale.name},
-  onChanged: (PiAddressValue next) => setState(() => _address = next),
-)''',
-          child: PiAddressPicker(
-            value: _address,
-            locale: _locale,
-            onChanged: (PiAddressValue next) => setState(() => _address = next),
-          ),
-        ),
-        const SizedBox(height: PiSpacing.xl),
-        PiDemoBox(
-          title: 'PiVnAddressConverter & PiCascader (Legacy 3-Tier → 2-Tier)',
-          code:
-              '''PiVnAddressConverter(
-  locale: PiGeoLocale.${_locale.name},
-  onConverted: (PiAddressValue converted) => setState(() => _address = converted),
+  preferredCountries: const <String>['VN', 'SG', 'US', 'JP'],
+  showFlag: $_showFlag,
+  showDialCode: $_showDialCode,
+  clearable: $_clearable,
+  onChanged: (String? code) => setState(() => _countryCode = code),
 )''',
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              PiVnAddressConverter(
-                locale: _locale,
-                onConverted: (PiAddressValue converted) {
-                  setState(() {
-                    _address = _address.copyWith(
-                      provinceCode: converted.provinceCode,
-                      provinceName: converted.provinceName,
-                      wardCode: converted.wardCode,
-                      wardName: converted.wardName,
-                    );
-                  });
-                  PiToast.success(context, 'Converted to 2-tier address');
-                },
-              ),
-              const SizedBox(height: PiSpacing.lg),
-              const PiDivider(label: 'PiCascader (3-Tier Hierarchy)'),
-              const SizedBox(height: PiSpacing.md),
-              PiCascader(
-                label: 'Old Province / District / Ward',
-                options: _legacyOptions,
-                valuePath: _cascaderPath,
-                allowClear: true,
-                onChanged: (List<String> next) =>
-                    setState(() => _cascaderPath = next),
-              ),
-              if (mappedProv != null && mappedWard != null) ...<Widget>[
-                const SizedBox(height: PiSpacing.md),
-                PiAlert(
-                  type: PiAlertType.info,
-                  title:
-                      'Mapped 2-Tier Unit: ${mappedWard.name}, ${mappedProv.name}',
-                  description:
-                      mapping?.note ??
-                      'Retained administrative boundary (${mappedProv.code}/${mappedWard.code}).',
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 420),
+                child: PiCountrySelect(
+                  label: PiGeoStrings.text(_locale, 'countryLabel'),
+                  value: _countryCode,
+                  locale: _locale,
+                  preferredCountries: const <String>['VN', 'SG', 'US', 'JP'],
+                  showFlag: _showFlag,
+                  showDialCode: _showDialCode,
+                  clearable: _clearable,
+                  onChanged: (String? code) =>
+                      setState(() => _countryCode = code),
                 ),
-              ],
+              ),
+              const SizedBox(height: PiSpacing.md),
+              PiSpace(
+                wrap: true,
+                gap: 2,
+                children: <Widget>[
+                  PiBadge(
+                    label: selected != null
+                        ? '${selected.flag} ${selected.localizedName(_locale)} (${selected.code})'
+                        : 'No country selected',
+                    variant: selected != null
+                        ? PiBadgeVariant.primary
+                        : PiBadgeVariant.outline,
+                  ),
+                  if (selected != null)
+                    PiBadge(
+                      label: 'Dial: ${selected.dialCode}',
+                      variant: PiBadgeVariant.outline,
+                    ),
+                  PiBadge(
+                    label: '${piCountries.length} ISO entries',
+                    variant: PiBadgeVariant.outline,
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: PiSpacing.xl),
+        PiDemoBox(
+          title: 'Validation, Read-Only & Disabled States',
+          code: '''PiCountrySelect(
+  label: 'Billing Country',
+  value: null,
+  errorText: 'Country selection is required.',
+  onChanged: (_) {},
+)''',
+          child: Wrap(
+            spacing: PiSpacing.lg,
+            runSpacing: PiSpacing.lg,
+            children: <Widget>[
+              SizedBox(
+                width: 260,
+                child: PiCountrySelect(
+                  label: 'Error State',
+                  value: null,
+                  locale: _locale,
+                  errorText: _locale == PiGeoLocale.vi
+                      ? 'Vui lòng chọn quốc gia.'
+                      : 'Country selection is required.',
+                  onChanged: (_) {},
+                ),
+              ),
+              SizedBox(
+                width: 260,
+                child: PiCountrySelect(
+                  label: 'Read-Only',
+                  value: 'SG',
+                  locale: _locale,
+                  readOnly: true,
+                  onChanged: (_) {},
+                ),
+              ),
+              SizedBox(
+                width: 260,
+                child: PiCountrySelect(
+                  label: 'Disabled',
+                  value: 'JP',
+                  locale: _locale,
+                  disabled: true,
+                  onChanged: (_) {},
+                ),
+              ),
             ],
           ),
         ),
@@ -776,15 +802,281 @@ class _PiAddressPickerPageState extends State<PiAddressPickerPage> {
   }
 }
 
-class PiGeoPickerPage extends StatefulWidget {
-  const PiGeoPickerPage({super.key});
+class PiNationalitySelectPage extends StatefulWidget {
+  const PiNationalitySelectPage({super.key});
 
   @override
-  State<PiGeoPickerPage> createState() => _PiGeoPickerPageState();
+  State<PiNationalitySelectPage> createState() =>
+      _PiNationalitySelectPageState();
 }
 
-class _PiGeoPickerPageState extends State<PiGeoPickerPage> {
+class _PiNationalitySelectPageState extends State<PiNationalitySelectPage> {
+  PiGeoLocale _locale = PiGeoLocale.en;
+  String? _nationalityCode = 'VN';
+  bool _useAlpha3 = false;
+  bool _clearable = true;
+
+  @override
+  Widget build(BuildContext context) {
+    final PiCountry? selected = findPiCountryByCode(
+      _nationalityCode,
+      useAlpha3: _useAlpha3,
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        const PiDocsPageHeader(page: PiDocsPage.nationalitySelect),
+        PiDemoBox(
+          title: 'Searchable Nationality & Demonym Selector (EN / VI)',
+          extra: PiSpace(
+            wrap: true,
+            gap: 2,
+            children: <Widget>[
+              PiRadioGroup<PiGeoLocale>(
+                style: PiRadioGroupStyle.button,
+                value: _locale,
+                onChanged: (PiGeoLocale v) => setState(() => _locale = v),
+                options: const <PiRadioOption<PiGeoLocale>>[
+                  PiRadioOption<PiGeoLocale>(value: PiGeoLocale.vi, label: 'VI'),
+                  PiRadioOption<PiGeoLocale>(value: PiGeoLocale.en, label: 'EN'),
+                ],
+              ),
+              PiSwitch(
+                checked: _useAlpha3,
+                size: PiSwitchSize.sm,
+                label: 'Alpha-3',
+                onChanged: (bool next) {
+                  final PiCountry? current = findPiCountryByCode(
+                    _nationalityCode,
+                    useAlpha3: _useAlpha3,
+                  );
+                  setState(() {
+                    _useAlpha3 = next;
+                    if (current != null) {
+                      _nationalityCode = next
+                          ? (current.alpha3 ?? current.code)
+                          : current.code;
+                    }
+                  });
+                },
+              ),
+              PiSwitch(
+                checked: _clearable,
+                size: PiSwitchSize.sm,
+                label: 'Clearable',
+                onChanged: (bool v) => setState(() => _clearable = v),
+              ),
+            ],
+          ),
+          code: '''PiNationalitySelect(
+  label: 'Nationality',
+  value: _nationalityCode,
+  locale: PiGeoLocale.${_locale.name},
+  useAlpha3: $_useAlpha3,
+  preferredCountries: const <String>['VN', 'SG', 'US', 'JP'],
+  clearable: $_clearable,
+  onChanged: (String? code) => setState(() => _nationalityCode = code),
+)''',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 420),
+                child: PiNationalitySelect(
+                  label: PiGeoStrings.text(_locale, 'nationalityLabel'),
+                  value: _nationalityCode,
+                  locale: _locale,
+                  useAlpha3: _useAlpha3,
+                  preferredCountries: const <String>['VN', 'SG', 'US', 'JP'],
+                  clearable: _clearable,
+                  onChanged: (String? code) =>
+                      setState(() => _nationalityCode = code),
+                ),
+              ),
+              const SizedBox(height: PiSpacing.md),
+              PiSpace(
+                wrap: true,
+                gap: 2,
+                children: <Widget>[
+                  PiBadge(
+                    label: selected != null
+                        ? '${selected.flag} ${selected.localizedNationality(_locale)} (${_nationalityCode ?? ''})'
+                        : 'No nationality selected',
+                    variant: selected != null
+                        ? PiBadgeVariant.primary
+                        : PiBadgeVariant.outline,
+                  ),
+                  PiBadge(
+                    label: '${getPiNationalities().length} nationalities',
+                    variant: PiBadgeVariant.outline,
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class PiPhoneInputPage extends StatefulWidget {
+  const PiPhoneInputPage({super.key});
+
+  @override
+  State<PiPhoneInputPage> createState() => _PiPhoneInputPageState();
+}
+
+class _PiPhoneInputPageState extends State<PiPhoneInputPage> {
   PiGeoLocale _locale = PiGeoLocale.vi;
+  bool _showFlag = true;
+  String? _e164 = '+84901234567';
+  PiPhoneValue _meta = parsePiPhoneNumber('0901234567', defaultCountryCode: 'VN');
+
+  void _applyPreset(String raw, String country) {
+    final PiPhoneValue parsed = parsePiPhoneNumber(
+      raw,
+      defaultCountryCode: country,
+    );
+    setState(() {
+      _e164 = parsed.e164;
+      _meta = parsed;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final String jsonPreview = _piGeoJsonEncoder.convert(_meta.toJson());
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        const PiDocsPageHeader(page: PiDocsPage.phoneInput),
+        PiDemoBox(
+          title: 'Offline AsYouType International Phone Input & Live Metadata',
+          extra: PiSpace(
+            wrap: true,
+            gap: 2,
+            children: <Widget>[
+              PiRadioGroup<PiGeoLocale>(
+                style: PiRadioGroupStyle.button,
+                value: _locale,
+                onChanged: (PiGeoLocale v) => setState(() => _locale = v),
+                options: const <PiRadioOption<PiGeoLocale>>[
+                  PiRadioOption<PiGeoLocale>(value: PiGeoLocale.vi, label: 'VI'),
+                  PiRadioOption<PiGeoLocale>(value: PiGeoLocale.en, label: 'EN'),
+                ],
+              ),
+              PiSwitch(
+                checked: _showFlag,
+                size: PiSwitchSize.sm,
+                label: 'Flag',
+                onChanged: (bool v) => setState(() => _showFlag = v),
+              ),
+            ],
+          ),
+          code: '''PiPhoneInput(
+  label: 'Phone Number',
+  value: _e164,
+  defaultCountry: 'VN',
+  locale: PiGeoLocale.${_locale.name},
+  showFlag: $_showFlag,
+  allowClear: true,
+  onChanged: (String? e164) => setState(() => _e164 = e164),
+  onPhoneMetaChanged: (PiPhoneValue meta) => setState(() => _meta = meta),
+)''',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 440),
+                child: PiPhoneInput(
+                  label: PiGeoStrings.text(_locale, 'phoneLabel'),
+                  value: _e164,
+                  defaultCountry: 'VN',
+                  locale: _locale,
+                  showFlag: _showFlag,
+                  allowClear: true,
+                  status: (_meta.e164.isNotEmpty && !_meta.isValid)
+                      ? PiGeoStatus.warning
+                      : PiGeoStatus.standard,
+                  hintText: _meta.isValid
+                      ? 'Valid ${_meta.countryCode} number (${_meta.e164})'
+                      : (_meta.e164.isEmpty
+                            ? 'Enter a domestic or +E.164 number'
+                            : 'Incomplete or unrecognized ${_meta.countryCode} number'),
+                  onChanged: (String? e164) => setState(() => _e164 = e164),
+                  onPhoneMetaChanged: (PiPhoneValue meta) =>
+                      setState(() => _meta = meta),
+                ),
+              ),
+              const SizedBox(height: PiSpacing.md),
+              PiSpace(
+                wrap: true,
+                gap: 2,
+                children: <Widget>[
+                  PiButton(
+                    label: 'VN Mobile (0901234567)',
+                    size: PiButtonSize.sm,
+                    variant: PiButtonVariant.outline,
+                    onPressed: () => _applyPreset('0901234567', 'VN'),
+                  ),
+                  PiButton(
+                    label: 'VN Landline (02838234567)',
+                    size: PiButtonSize.sm,
+                    variant: PiButtonVariant.outline,
+                    onPressed: () => _applyPreset('02838234567', 'VN'),
+                  ),
+                  PiButton(
+                    label: 'SG (+65 9123 4567)',
+                    size: PiButtonSize.sm,
+                    variant: PiButtonVariant.outline,
+                    onPressed: () => _applyPreset('+6591234567', 'SG'),
+                  ),
+                  PiButton(
+                    label: 'US (+1 415 555 2671)',
+                    size: PiButtonSize.sm,
+                    variant: PiButtonVariant.outline,
+                    onPressed: () => _applyPreset('+14155552671', 'US'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: PiSpacing.lg),
+              PiCodeBlock(
+                filename: 'PiPhoneValue.json',
+                language: 'JSON',
+                code: jsonPreview,
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class PiAddressPage extends StatefulWidget {
+  const PiAddressPage({super.key});
+
+  @override
+  State<PiAddressPage> createState() => _PiAddressPageState();
+}
+
+class _PiAddressPageState extends State<PiAddressPage> {
+  PiGeoLocale _locale = PiGeoLocale.vi;
+  bool _showCountry = false;
+  bool _showAddressLine2 = false;
+  PiAddressValue _address = const PiAddressValue(
+    countryCode: 'VN',
+    provinceCode: '79',
+    provinceName: 'Thành phố Hồ Chí Minh',
+    wardCode: '26740',
+    wardName: 'Phường Sài Gòn',
+    street: '45 Lê Lợi',
+  );
+  String _formatted =
+      '45 Lê Lợi, Phường Sài Gòn, Thành phố Hồ Chí Minh, Việt Nam';
   PiGeoCoordinate _coordinate = const PiGeoCoordinate(
     latitude: 10.7769,
     longitude: 106.7009,
@@ -792,32 +1084,189 @@ class _PiGeoPickerPageState extends State<PiGeoPickerPage> {
 
   @override
   Widget build(BuildContext context) {
+    final String jsonPreview = _piGeoJsonEncoder.convert(_address.toJson());
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        const PiDocsPageHeader(page: PiDocsPage.geoPicker),
+        const PiDocsPageHeader(page: PiDocsPage.address),
         PiDemoBox(
-          title: 'Interactive Vietnam Coordinate Picker',
-          extra: PiRadioGroup<PiGeoLocale>(
-            style: PiRadioGroupStyle.button,
-            value: _locale,
-            onChanged: (PiGeoLocale v) => setState(() => _locale = v),
-            options: const <PiRadioOption<PiGeoLocale>>[
-              PiRadioOption<PiGeoLocale>(value: PiGeoLocale.vi, label: 'VI'),
-              PiRadioOption<PiGeoLocale>(value: PiGeoLocale.en, label: 'EN'),
+          title: 'PiAddressInput (All 34 Post-2025 VN Provinces & 3,321 Wards)',
+          extra: PiSpace(
+            wrap: true,
+            gap: 2,
+            children: <Widget>[
+              PiRadioGroup<PiGeoLocale>(
+                style: PiRadioGroupStyle.button,
+                value: _locale,
+                onChanged: (PiGeoLocale v) => setState(() => _locale = v),
+                options: const <PiRadioOption<PiGeoLocale>>[
+                  PiRadioOption<PiGeoLocale>(value: PiGeoLocale.vi, label: 'VI'),
+                  PiRadioOption<PiGeoLocale>(value: PiGeoLocale.en, label: 'EN'),
+                ],
+              ),
+              PiSwitch(
+                checked: _showCountry,
+                size: PiSwitchSize.sm,
+                label: 'Country Switcher',
+                onChanged: (bool v) => setState(() => _showCountry = v),
+              ),
+              PiSwitch(
+                checked: _showAddressLine2,
+                size: PiSwitchSize.sm,
+                label: 'Line 2',
+                onChanged: (bool v) => setState(() => _showAddressLine2 = v),
+              ),
             ],
           ),
-          code:
-              '''PiGeoPicker(
+          code: '''PiAddressInput(
+  value: _address,
+  locale: PiGeoLocale.${_locale.name},
+  showCountry: $_showCountry,
+  showAddressLine2: $_showAddressLine2,
+  onChanged: (PiAddressValue next) => setState(() => _address = next),
+  onFormattedAddressChanged: (String text) => setState(() => _formatted = text),
+)''',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              PiAddressInput(
+                value: _address,
+                locale: _locale,
+                showCountry: _showCountry,
+                showAddressLine2: _showAddressLine2,
+                onChanged: (PiAddressValue next) =>
+                    setState(() => _address = next),
+                onFormattedAddressChanged: (String text) =>
+                    setState(() => _formatted = text),
+              ),
+              const SizedBox(height: PiSpacing.md),
+              PiSpace(
+                wrap: true,
+                gap: 2,
+                children: <Widget>[
+                  PiBadge(
+                    label: '${piVnNewProvinceCatalog.length} Provinces',
+                    variant: PiBadgeVariant.primary,
+                  ),
+                  const PiBadge(
+                    label: '3,321 Wards / Communes',
+                    variant: PiBadgeVariant.outline,
+                  ),
+                  if (_formatted.isNotEmpty)
+                    PiBadge(
+                      label: _formatted,
+                      variant: PiBadgeVariant.outline,
+                    ),
+                ],
+              ),
+              const SizedBox(height: PiSpacing.md),
+              PiCodeBlock(
+                filename: 'PiAddressValue.json',
+                language: 'JSON',
+                code: jsonPreview,
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: PiSpacing.xl),
+        PiDemoBox(
+          title: 'PiGeoPicker (34-Province Vietnam Coordinate Selector)',
+          code: '''PiGeoPicker(
   coordinate: _coordinate,
   locale: PiGeoLocale.${_locale.name},
-  onCoordinateChanged: (PiGeoCoordinate next) => setState(() => _coordinate = next),
+  onCoordinateChanged: (PiGeoCoordinate next) =>
+      setState(() => _coordinate = next),
 )''',
           child: PiGeoPicker(
             coordinate: _coordinate,
             locale: _locale,
             onCoordinateChanged: (PiGeoCoordinate next) =>
                 setState(() => _coordinate = next),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class PiVnAddressConverterPage extends StatefulWidget {
+  const PiVnAddressConverterPage({super.key});
+
+  @override
+  State<PiVnAddressConverterPage> createState() =>
+      _PiVnAddressConverterPageState();
+}
+
+class _PiVnAddressConverterPageState extends State<PiVnAddressConverterPage> {
+  PiGeoLocale _locale = PiGeoLocale.vi;
+  bool _showStreet = true;
+  PiAddressValue? _appliedAddress;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        const PiDocsPageHeader(page: PiDocsPage.vnAddressConverter),
+        PiDemoBox(
+          title:
+              'Legacy 3-Tier (63 Provinces / 10,035 Wards) → Post-2025 2-Tier Converter',
+          extra: PiSpace(
+            wrap: true,
+            gap: 2,
+            children: <Widget>[
+              PiRadioGroup<PiGeoLocale>(
+                style: PiRadioGroupStyle.button,
+                value: _locale,
+                onChanged: (PiGeoLocale v) => setState(() => _locale = v),
+                options: const <PiRadioOption<PiGeoLocale>>[
+                  PiRadioOption<PiGeoLocale>(value: PiGeoLocale.vi, label: 'VI'),
+                  PiRadioOption<PiGeoLocale>(value: PiGeoLocale.en, label: 'EN'),
+                ],
+              ),
+              PiSwitch(
+                checked: _showStreet,
+                size: PiSwitchSize.sm,
+                label: 'Street Field',
+                onChanged: (bool v) => setState(() => _showStreet = v),
+              ),
+            ],
+          ),
+          code: '''PiVnAddressConverter(
+  initialOldPath: const <String>['79', '760', '26740'],
+  locale: PiGeoLocale.${_locale.name},
+  showStreet: $_showStreet,
+  onApplied: (PiAddressValue mapped) => setState(() => _appliedAddress = mapped),
+)''',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              PiVnAddressConverter(
+                initialOldPath: const <String>['79', '760', '26740'],
+                initialStreet: '68 Nguyễn Huệ',
+                locale: _locale,
+                showStreet: _showStreet,
+                onApplied: (PiAddressValue mapped) {
+                  setState(() => _appliedAddress = mapped);
+                  PiToast.success(
+                    context,
+                    'Applied ${mapped.wardName}, ${mapped.provinceName}',
+                  );
+                },
+              ),
+              if (_appliedAddress != null) ...<Widget>[
+                const SizedBox(height: PiSpacing.lg),
+                const PiDivider(label: 'Applied 2-Tier PiAddressInput'),
+                const SizedBox(height: PiSpacing.md),
+                PiAddressInput(
+                  value: _appliedAddress!,
+                  locale: _locale,
+                  onChanged: (PiAddressValue next) =>
+                      setState(() => _appliedAddress = next),
+                ),
+              ],
+            ],
           ),
         ),
       ],

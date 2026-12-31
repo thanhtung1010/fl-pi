@@ -1,6 +1,6 @@
 name: fl_pi_geo
-description: Geographic & Vietnamese administrative address widgets for the fl-pi Flutter design system (PiAddressPicker, PiCascader, PiGeoPicker).
-version: 0.1.2
+description: Geographic, country, nationality, international phone, and Vietnam post-2025 2-tier / legacy 3-tier administrative widgets for the fl-pi Flutter design system.
+version: 0.1.3
 homepage: https://fl-pi.tfe.id.vn
 repository: https://github.com/thanhtung1010/fl-pi
 issue_tracker: https://github.com/thanhtung1010/fl-pi/issues
@@ -8,7 +8,7 @@ topics:
   - vietnam
   - address
   - geo
-  - cascader
+  - phone
   - widgets
 resolution: workspace
 

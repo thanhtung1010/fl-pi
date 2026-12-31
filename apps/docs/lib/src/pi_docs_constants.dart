@@ -33,7 +33,7 @@ enum PiDocsCategory {
   final PiIconData icon;
 }
 
-/// Every dedicated route in `apps/docs`: 5 Docs guides + 51 individual
+/// Every dedicated route in `apps/docs`: 7 Docs guides + 54 individual
 /// widget pages mirroring `@ng-pi`'s information architecture.
 enum PiDocsPage {
   // ── Docs Tab ───────────────────────────────────────────────────────────────
@@ -98,7 +98,7 @@ enum PiDocsPage {
     icon: PiIcons.clock,
     category: PiDocsCategory.releases,
     packageName: 'fl_pi',
-    badge: 'v0.1.1',
+    badge: 'v0.1.3',
   ),
 
   // ── General (4) ────────────────────────────────────────────────────────────
@@ -533,24 +533,58 @@ enum PiDocsPage {
     keywords: 'PiSkeleton PiSpinner shimmer loading placeholder',
   ),
 
-  // ── Geo (2) ────────────────────────────────────────────────────────────────
-  addressPicker(
-    id: 'address-picker',
-    title: 'Address Picker (VN)',
-    subtitle: 'Vietnam post-2025 2-tier administrative division picker, legacy 3-tier → 2-tier converter, and PiCascader.',
-    icon: PiIcons.mapPin,
-    category: PiDocsCategory.geo,
-    packageName: 'fl_pi_geo',
-    keywords: 'PiAddressPicker PiVnAddressConverter PiCascader vietnam ward',
-  ),
-  geoPicker(
-    id: 'geo-picker',
-    title: 'Geo Picker',
-    subtitle: 'Interactive Vietnam latitude/longitude coordinate selector with crosshair grid and quick city presets.',
+  // ── Geo (5) ────────────────────────────────────────────────────────────────
+  countrySelect(
+    id: 'country-select',
+    title: 'Country Select',
+    subtitle:
+        'Searchable ISO-3166-1 country selector with all 249 countries, flag emojis, EN/VI names, dial codes, and preferred country pinning.',
     icon: PiIcons.globe,
     category: PiDocsCategory.geo,
     packageName: 'fl_pi_geo',
-    keywords: 'PiGeoPicker coordinate map latitude longitude',
+    keywords: 'PiCountrySelect country flag iso dialCode preferredCountries',
+  ),
+  nationalitySelect(
+    id: 'nationality-select',
+    title: 'Nationality Select',
+    subtitle:
+        'Searchable nationality & demonym selector across 243 citizenships with flag emojis, EN/VI demonyms, and alpha-2/alpha-3 binding.',
+    icon: PiIcons.users,
+    category: PiDocsCategory.geo,
+    packageName: 'fl_pi_geo',
+    keywords: 'PiNationalitySelect nationality demonym citizenship flag alpha3',
+  ),
+  phoneInput(
+    id: 'phone-input',
+    title: 'Phone Input',
+    subtitle:
+        'Composite international phone input with searchable dial-code trigger, offline AsYouType formatting, E.164 normalization, and PiPhoneValue metadata.',
+    icon: PiIcons.mail,
+    category: PiDocsCategory.geo,
+    packageName: 'fl_pi_geo',
+    keywords: 'PiPhoneInput PiPhoneValue e164 phone dialCode AsYouType',
+  ),
+  address(
+    id: 'address',
+    title: 'Address',
+    subtitle:
+        'Structured Vietnam post-2025 2-tier address input across all 34 provinces and 3,321 wards, plus international mode, PiAddressPicker, and PiGeoPicker.',
+    icon: PiIcons.mapPin,
+    category: PiDocsCategory.geo,
+    packageName: 'fl_pi_geo',
+    keywords:
+        'PiAddressInput PiAddressPicker PiGeoPicker PiCascader vietnam province ward',
+  ),
+  vnAddressConverter(
+    id: 'vn-address-converter',
+    title: 'VN Address Converter',
+    subtitle:
+        'Legacy 63-province 3-tier (Province / District / Ward) to post-2025 2-tier administrative unit converter backed by all 10,035 real merger mappings.',
+    icon: PiIcons.refresh,
+    category: PiDocsCategory.geo,
+    packageName: 'fl_pi_geo',
+    keywords:
+        'PiVnAddressConverter PiVnConvertResult legacy 3-tier 2-tier merger vietnam',
   ),
 
   // ── Standalone (3) ─────────────────────────────────────────────────────────
@@ -645,7 +679,7 @@ abstract final class PiDocsLayoutConstants {
   static const double indicatorWidth = 3;
   static const double indicatorIconGap = 9;
   static const String appTitle = 'fl-pi — Flutter Design System';
-  static const String appVersion = 'v0.1.1';
+  static const String appVersion = 'v0.1.3';
   static const String searchPlaceholder = 'Search docs & widgets...';
 }
 
@@ -695,7 +729,8 @@ piDocsPackageMatrix = <({String name, String role, String deps})>[
   ),
   (
     name: 'fl_pi_geo',
-    role: 'Vietnam 2-tier AddressPicker, Legacy Converter, Cascader, GeoPicker',
+    role:
+        'CountrySelect, NationalitySelect, PhoneInput, AddressInput (34 VN provinces / 3,321 wards), VnAddressConverter (10,035 mappings), GeoPicker',
     deps: 'fl_pi_base, fl_pi_data_entry',
   ),
   (
@@ -726,9 +761,51 @@ piDocsChangelogReleases =
       })
     >[
       (
+        version: 'v0.1.3',
+        date: '2027-01-01',
+        latest: true,
+        summary:
+            'Full 5-widget @ng-pi/geo v1.12.0 parity in fl_pi_geo with real pure-Dart datasets (249 countries, offline phone AsYouType/E.164 rules, all 34 post-2025 Vietnam provinces / 3,321 wards, and all 63 legacy provinces / 10,035 merger mappings).',
+        entries: <({String type, String text})>[
+          (
+            type: 'feat',
+            text: 'Added PiCountrySelect (249 ISO-3166-1 countries), PiNationalitySelect (243 demonyms), PiPhoneInput (offline AsYouType formatting, E.164 parsing, and PiPhoneValue metadata), and PiAddressInput (Vietnam 2-tier + international mode).',
+          ),
+          (
+            type: 'feat',
+            text: 'Replaced sample Vietnam geo records with complete compact-indexed pure-Dart datasets covering all 34 post-2025 provinces, 3,321 wards/communes/special zones, 63 legacy provinces, 696 districts, and 10,035 real merger mappings.',
+          ),
+          (
+            type: 'feat',
+            text: 'Upgraded PiVnAddressConverter to searchable 3-tier selectors with live conversion status banners, clipboard copy, and Apply to Address callbacks.',
+          ),
+          (
+            type: 'docs',
+            text: 'Expanded apps/docs Geo section to all 5 dedicated pages with VI/EN toggles, live PiPhoneValue JSON preview, route aliases for legacy links, and synced SEO/LLM metadata to v0.1.3.',
+          ),
+        ],
+      ),
+      (
+        version: 'v0.1.2',
+        date: '2026-12-30',
+        latest: false,
+        summary:
+            'Per-route static HTML SEO & AI crawler optimization, PiLocalizations integration across packages, 100% public Dartdoc coverage, and pana audit fixes.',
+        entries: <({String type, String text})>[
+          (
+            type: 'feat',
+            text: 'Generated per-route semantic HTML shells, JSON-LD structured data, sitemap.xml, and AI crawler directives for all Flutter Web docs routes.',
+          ),
+          (
+            type: 'fix',
+            text: 'Resolved pana score deductions across all 10 packages with runnable examples and complete API documentation.',
+          ),
+        ],
+      ),
+      (
         version: 'v0.1.0',
         date: '2026-12-28',
-        latest: true,
+        latest: false,
         summary: 'Full @ng-pi parity documentation architecture, 51 dedicated widget pages across 10 modular packages with interactive Dart code demos, web rendering optimizations, and CI/CD automation.',
         entries: <({String type, String text})>[
           (

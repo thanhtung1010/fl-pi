@@ -14,7 +14,7 @@ class PiGeoPicker extends StatefulWidget {
     super.key,
     required this.coordinate,
     required this.onCoordinateChanged,
-    this.provinces = piVnNewProvinces,
+    this.provinces,
     this.locale,
     this.height = 240,
   });
@@ -25,8 +25,9 @@ class PiGeoPicker extends StatefulWidget {
   /// Callback invoked when the coordinate changes via click, hub button, or input.
   final ValueChanged<PiGeoCoordinate> onCoordinateChanged;
 
-  /// Province hubs plotted on the map canvas.
-  final List<PiVnProvince> provinces;
+  /// Optional province hubs plotted on the map canvas; defaults to all 34
+  /// post-2025 Vietnam provinces in [piVnNewProvinces].
+  final List<PiVnProvince>? provinces;
 
   /// Optional explicit locale override; when `null`, follows [PiLocalizations].
   final PiGeoLocale? locale;
@@ -43,10 +44,11 @@ class _PiGeoPickerState extends State<PiGeoPicker> {
   String? _selectedCode;
 
   List<PiVnProvince> get _visibleProvinces {
+    final List<PiVnProvince> source = widget.provinces ?? piVnNewProvinces;
     if (_regionFilter == null) {
-      return widget.provinces;
+      return source;
     }
-    return widget.provinces
+    return source
         .where((PiVnProvince p) => p.region == _regionFilter)
         .toList(growable: false);
   }
@@ -300,6 +302,17 @@ class _PiGeoPickerState extends State<PiGeoPicker> {
     required bool isSelected,
   }) {
     final PiColorPalette c = theme.colors;
+    final bool showLabel =
+        isSelected ||
+        _visibleProvinces.length <= 10 ||
+        const <String>{
+          '01',
+          '31',
+          '46',
+          '48',
+          '79',
+          '92',
+        }.contains(province.code);
     return Positioned(
       left: position.dx - 6,
       top: position.dy - 6,
@@ -321,31 +334,33 @@ class _PiGeoPickerState extends State<PiGeoPicker> {
                   border: Border.all(color: c.primary, width: 2),
                 ),
               ),
-              const SizedBox(width: 4),
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  color: c.surface.withValues(alpha: 0.9),
-                  borderRadius: BorderRadius.circular(theme.radii.xs),
-                  border: Border.all(
-                    color: isSelected ? c.primary : c.border,
-                    width: theme.borders.thin,
+              if (showLabel) ...<Widget>[
+                const SizedBox(width: 4),
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: c.surface.withValues(alpha: 0.9),
+                    borderRadius: BorderRadius.circular(theme.radii.xs),
+                    border: Border.all(
+                      color: isSelected ? c.primary : c.border,
+                      width: theme.borders.thin,
+                    ),
                   ),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 5,
-                    vertical: 1,
-                  ),
-                  child: Text(
-                    province.nameEn,
-                    style: theme.typography.caption.copyWith(
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w600,
-                      color: isSelected ? c.primary : c.textSecondary,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 5,
+                      vertical: 1,
+                    ),
+                    child: Text(
+                      province.nameEn,
+                      style: theme.typography.caption.copyWith(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w600,
+                        color: isSelected ? c.primary : c.textSecondary,
+                      ),
                     ),
                   ),
                 ),
-              ),
+              ],
             ],
           ),
         ),

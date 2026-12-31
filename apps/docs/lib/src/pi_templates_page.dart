@@ -315,7 +315,7 @@ class _MobileCheckoutTemplateState extends State<_MobileCheckoutTemplate> {
   PiAddressValue _address = const PiAddressValue(
     provinceCode: '79',
     provinceName: 'Thành phố Hồ Chí Minh',
-    wardCode: '26734',
+    wardCode: '26740',
     wardName: 'Phường Sài Gòn',
     street: '68 Nguyễn Huệ',
   );

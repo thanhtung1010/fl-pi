@@ -1,3 +1,7 @@
+## 0.1.3
+
+* Re-exported the upgraded `fl_pi_geo` (`^0.1.3`) widgets (`PiCountrySelect`, `PiNationalitySelect`, `PiPhoneInput`, `PiAddressInput`, `PiVnAddressConverter`) and complete offline ISO-3166-1 + Vietnam post-2025/legacy administrative datasets.
+
 ## 0.1.2
 
 * Re-exported `PiLocalizations` and `PiLocalizationsScope` via `fl_pi_base` and added comprehensive umbrella widget tests.

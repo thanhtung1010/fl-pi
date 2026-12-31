@@ -32,6 +32,12 @@ PiDocsPage? resolvePiDocsPageFromPath(String rawPath) {
   if (path == '/templates' || path == '/docs/templates') {
     return PiDocsPage.templates;
   }
+  if (path == '/widgets/address-picker' ||
+      path == '/widgets/pi-address-picker' ||
+      path == '/widgets/geo-picker' ||
+      path == '/widgets/pi-geo-picker') {
+    return PiDocsPage.address;
+  }
 
   for (final PiDocsPage page in PiDocsPage.values) {
     if (page.routePath == path) {

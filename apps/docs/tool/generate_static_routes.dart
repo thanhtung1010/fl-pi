@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 const String _siteOrigin = 'https://fl-pi.tfe.id.vn';
-const String _appVersion = '0.1.1';
+const String _appVersion = '0.1.3';
 const String _licenseUrl = 'https://opensource.org/licenses/MIT';
 const String _repoUrl = 'https://github.com/thanhtung1010/fl-pi';
 const String _pubPublisherUrl =
@@ -296,6 +296,16 @@ List<_RouteEntry> _parseRoutesFromConstants(String source) {
         false,
         '0.7',
       ),
+      'address' => (
+        '/widgets/address',
+        <String>[
+          '/widgets/address',
+          '/widgets/address-picker',
+          '/widgets/geo-picker',
+        ],
+        false,
+        '0.8',
+      ),
       _ => (
         '/widgets/$id',
         <String>['/widgets/$id'],
@@ -441,6 +451,8 @@ List<String> _resolveApiLines(
         'Onboarding Flow with PiTour: 3-step PiTour spotlight walkthrough over PiInput, PiSelect, PiTransfer, and PiProgress.',
       ],
       'changelog' => const <String>[
+        'v0.1.3: Full 5-widget @ng-pi/geo parity in fl_pi_geo (PiCountrySelect, PiNationalitySelect, PiPhoneInput, PiAddressInput, PiVnAddressConverter) backed by real ISO-3166-1 and Vietnam post-2025/legacy datasets.',
+        'v0.1.2: Per-route static HTML SEO & AI crawler directives, PiLocalizations integration, and 100% public Dartdoc coverage across all 10 packages.',
         'v0.1.1: Full Wave-1 SEO & AI search optimization, Interactive Theme Builder, Screen Templates, and PiLocalizations (en/vi).',
         'v0.1.0: 10 consolidated modular pub.dev packages, 51 dedicated widget showcase pages, cached SVG/QR rendering, and CI/CD automation.',
       ],
@@ -831,8 +843,10 @@ String _buildSemanticMain({
   sb.writeln('    </section>');
 
   if (route.isHomepage) {
+    final int widgetCount =
+        allRoutes.where((_RouteEntry r) => r.isWidget).length;
     sb.writeln('    <section>');
-    sb.writeln('      <h2>All 51 Flutter Widgets</h2>');
+    sb.writeln('      <h2>All $widgetCount Flutter Widgets</h2>');
     sb.writeln('      <ul>');
     for (final _RouteEntry w in allRoutes.where((_RouteEntry r) => r.isWidget)) {
       sb.writeln(

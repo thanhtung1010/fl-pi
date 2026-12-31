@@ -101,6 +101,12 @@ void main() {
       expect(piFormatScheduleHour(9), '09:00');
       expect(PiTourConstants.defaultFinishText, 'Finish');
       expect(isSafePiEditorUrl('https://fl-pi.dev'), isTrue);
+      expect(piCountries.length, 249);
+      expect(piVnNewProvinceCatalog.length, 34);
+      expect(
+        parsePiPhoneNumber('0901234567', defaultCountryCode: 'VN').e164,
+        '+84901234567',
+      );
     },
   );
 

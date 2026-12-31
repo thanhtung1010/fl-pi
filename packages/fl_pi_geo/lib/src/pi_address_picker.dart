@@ -372,7 +372,7 @@ class PiAddressPicker extends StatelessWidget {
     super.key,
     required this.value,
     required this.onChanged,
-    this.provinces = piVnNewProvinces,
+    this.provinces,
     this.locale,
     this.showStreet = true,
     this.showFormattedPreview = true,
@@ -385,8 +385,9 @@ class PiAddressPicker extends StatelessWidget {
   /// Callback invoked whenever province, ward, or street changes.
   final ValueChanged<PiAddressValue> onChanged;
 
-  /// Province catalog to populate dropdown options.
-  final List<PiVnProvince> provinces;
+  /// Optional province catalog to populate dropdown options; defaults to all
+  /// 34 post-2025 Vietnam provinces in [piVnNewProvinces].
+  final List<PiVnProvince>? provinces;
 
   /// Optional explicit locale override; when `null`, follows an enclosing
   /// [PiLocalizations] delegate if present, otherwise defaults to
@@ -415,12 +416,13 @@ class PiAddressPicker extends StatelessWidget {
     final PiLocalizations l10n = effectiveLocale == PiGeoLocale.vi
         ? PiLocalizations.vi
         : PiLocalizations.en;
+    final List<PiVnProvince> activeProvinces = provinces ?? piVnNewProvinces;
     final PiVnProvince? selectedProvince = findPiVnProvince(
       value.provinceCode,
-      provinces: provinces,
+      provinces: activeProvinces,
     );
 
-    final List<PiSelectOption<String>> provinceOptions = provinces
+    final List<PiSelectOption<String>> provinceOptions = activeProvinces
         .map(
           (PiVnProvince p) => PiSelectOption<String>(
             value: p.code,
@@ -468,7 +470,7 @@ class PiAddressPicker extends StatelessWidget {
                 onChanged: (String? code) {
                   final PiVnProvince? nextProv = findPiVnProvince(
                     code,
-                    provinces: provinces,
+                    provinces: activeProvinces,
                   );
                   onChanged(
                     PiAddressValue(

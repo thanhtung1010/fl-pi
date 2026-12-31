@@ -110,7 +110,7 @@ class PiDocsOverviewPage extends StatelessWidget {
               code: '''dependencies:
   flutter:
     sdk: flutter
-  fl_pi: ^0.1.0''',
+  fl_pi: ^0.1.3''',
             ),
             PiCodeBlock(
               filename: 'main.dart',
@@ -132,7 +132,7 @@ class PiDocsOverviewPage extends StatelessWidget {
         const PiText('Widget Catalog', variant: PiTextVariant.h2),
         const SizedBox(height: PiSpacing.sm),
         const PiText(
-          'Jump straight to any of the 51 dedicated widget pages.',
+          'Jump straight to any of the 54 dedicated widget pages.',
           tone: PiTextTone.secondary,
         ),
         const SizedBox(height: PiSpacing.x20),

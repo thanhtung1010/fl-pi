@@ -700,8 +700,11 @@ class _PiDocsShellState extends State<PiDocsShell> {
       PiDocsPage.progress ||
       PiDocsPage.popconfirm ||
       PiDocsPage.skeleton ||
-      PiDocsPage.addressPicker ||
-      PiDocsPage.geoPicker => _PiDeferredGroup.feedbackGeo,
+      PiDocsPage.countrySelect ||
+      PiDocsPage.nationalitySelect ||
+      PiDocsPage.phoneInput ||
+      PiDocsPage.address ||
+      PiDocsPage.vnAddressConverter => _PiDeferredGroup.feedbackGeo,
       PiDocsPage.command ||
       PiDocsPage.transfer ||
       PiDocsPage.tour => _PiDeferredGroup.standalone,
@@ -786,9 +789,14 @@ class _PiDocsShellState extends State<PiDocsShell> {
       PiDocsPage.progress => feedback_geo_pages.PiProgressPage(),
       PiDocsPage.popconfirm => feedback_geo_pages.PiPopconfirmPage(),
       PiDocsPage.skeleton => feedback_geo_pages.PiSkeletonPage(),
-      // Geo (2)
-      PiDocsPage.addressPicker => feedback_geo_pages.PiAddressPickerPage(),
-      PiDocsPage.geoPicker => feedback_geo_pages.PiGeoPickerPage(),
+      // Geo (5)
+      PiDocsPage.countrySelect => feedback_geo_pages.PiCountrySelectPage(),
+      PiDocsPage.nationalitySelect =>
+        feedback_geo_pages.PiNationalitySelectPage(),
+      PiDocsPage.phoneInput => feedback_geo_pages.PiPhoneInputPage(),
+      PiDocsPage.address => feedback_geo_pages.PiAddressPage(),
+      PiDocsPage.vnAddressConverter =>
+        feedback_geo_pages.PiVnAddressConverterPage(),
       // Standalone (3)
       PiDocsPage.command => standalone_pages.PiCommandPage(
         onOpenGlobalCommand: () => _openCommandPalette(context),

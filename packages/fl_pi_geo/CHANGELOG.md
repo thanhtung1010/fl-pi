@@ -1,3 +1,8 @@
+## 0.1.3
+
+* Achieved full 5-widget parity with `@ng-pi/geo` (`v1.12.0`): added `PiCountrySelect`, `PiNationalitySelect`, `PiPhoneInput`, and `PiAddressInput`, upgraded `PiVnAddressConverter` to searchable 3-tier selectors with status banners, copy/apply actions, and preserved `PiAddressPicker`, `PiCascader`, and `PiGeoPicker` non-breaking.
+* Added complete pure-Dart offline geo datasets: all 249 ISO-3166-1 countries/nationalities (`countries_data.dart`), offline `AsYouType` phone formatting & E.164 rules (`phone_rules_data.dart`), and compact-indexed Vietnam post-2025 2-tier (all 34 provinces, 3,321 wards) + legacy 3-tier (all 63 provinces, 696 districts, 10,035 wards, and 10,035 real merger mappings) datasets (`vn_admin_data.dart`).
+
 ## 0.1.2
 
 * Integrated `PiLocalizations` into `PiAddressPicker` and improved accessibility semantics across geographic picker widgets.

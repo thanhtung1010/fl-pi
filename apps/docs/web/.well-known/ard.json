@@ -24,7 +24,7 @@
         "Show Flutter widget APIs, enums, and Dart code examples for fl-pi packages",
         "How to use PiQr, PiSchedule, PiWatermark, PiEditor, PiOtpInput, and PiRate in fl-pi",
         "Copy-paste Dart examples for PiMenu, PiTabs, PiTable, PiToast, and PiCommandPalette",
-        "How to use PiAddressPicker and PiVnAddressConverter in fl_pi_geo"
+        "How to use PiCountrySelect, PiNationalitySelect, PiPhoneInput, PiAddressInput, and PiVnAddressConverter in fl_pi_geo"
       ]
     },
     {
@@ -84,9 +84,9 @@
       "displayName": "fl-pi Feedback, Vietnam Geo & Standalone Overlays Skill Reference",
       "type": "application/ai-skill+md",
       "url": "https://raw.githubusercontent.com/thanhtung1010/fl-pi-skills/main/references/feedback-geo-overlays.md",
-      "description": "Focused skill reference for fl_pi_feedback (PiAlert, PiToast, PiModal, PiDrawer, PiPopconfirm), fl_pi_geo (Vietnam 2-tier PiAddressPicker, PiVnAddressConverter, PiGeoPicker), fl_pi_command, fl_pi_transfer, and fl_pi_tour.",
+      "description": "Focused skill reference for fl_pi_feedback (PiAlert, PiToast, PiModal, PiDrawer, PiPopconfirm), fl_pi_geo (PiCountrySelect, PiNationalitySelect, PiPhoneInput, PiAddressInput, PiAddressPicker, PiVnAddressConverter, PiGeoPicker), fl_pi_command, fl_pi_transfer, and fl_pi_tour.",
       "representativeQueries": [
-        "How to use PiAddressPicker and PiVnAddressConverter for Vietnam 2-tier and legacy 3-tier addresses",
+        "How to use PiCountrySelect, PiNationalitySelect, PiPhoneInput, PiAddressInput, and PiVnAddressConverter in fl_pi_geo",
         "Show how to trigger PiToast, PiNotification, showPiConfirmDialog, and showPiDrawer",
         "Add a Cmd+K / Ctrl+K PiCommandPalette with PiCommandShortcut in Flutter",
         "Build a dual-list PiTransfer shuttle or spotlight PiTour onboarding flow"
@@ -97,7 +97,7 @@
       "displayName": "fl-pi Documentation Sitemap",
       "type": "application/xml",
       "url": "https://fl-pi.tfe.id.vn/sitemap.xml",
-      "description": "XML sitemap listing all 7 documentation guides (including Theme Builder and Screen Templates) and 51 widget showcase routes on https://fl-pi.tfe.id.vn.",
+      "description": "XML sitemap listing all 7 documentation guides (including Theme Builder and Screen Templates) and 54 widget showcase routes on https://fl-pi.tfe.id.vn.",
       "representativeQueries": [
         "List all documentation guides and widget showcase URLs on fl-pi.tfe.id.vn",
         "Find canonical routes for fl-pi Flutter widget pages and theme guides",

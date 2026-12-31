@@ -1,6 +1,6 @@
 # fl-pi — Complete Flutter Design System & Widget API Reference
 
-> Platform-independent Flutter Design System consisting of **10 modular `pub.dev` packages** (`v0.1.1`) built directly on `package:flutter/widgets.dart` with zero Material/Cupertino widget lock-in, Light & Dark modes, **Modern** and **Pixel** presets, a strict `4px` density grid, and Vietnamese administrative geographic pickers.
+> Platform-independent Flutter Design System consisting of **10 modular `pub.dev` packages** (`v0.1.3`) built directly on `package:flutter/widgets.dart` with zero Material/Cupertino widget lock-in, Light & Dark modes, **Modern** and **Pixel** presets, a strict `4px` density grid, and full international + Vietnamese administrative geographic widgets.
 >
 > Website: https://fl-pi.tfe.id.vn
 > Source: https://github.com/thanhtung1010/fl-pi
@@ -32,7 +32,7 @@
 
 ```yaml
 dependencies:
-  fl_pi: ^0.1.1
+  fl_pi: ^0.1.3
 ```
 
 Re-exports all 9 sub-packages from `package:fl_pi/fl_pi.dart`.
@@ -321,20 +321,33 @@ PiToast.success(
 
 ---
 
-## 7. Geographic & Vietnam Administrative Widgets (`fl_pi_geo`)
+## 7. Geographic, Phone & Vietnam Administrative Widgets (`fl_pi_geo`)
 
 ```dart
 import 'package:fl_pi_geo/fl_pi_geo.dart';
 ```
 
-- `PiAddressPicker({required value: PiAddressValue, required onChanged, provinces = piVnNewProvinces, locale = PiGeoLocale.vi, showStreet = true, showFormattedPreview = true, disabled = false})`.
-- `PiVnAddressConverter({initialOldPath = const ['79', '760', '26734'], locale = PiGeoLocale.vi, onConverted})`.
+- `PiCountrySelect({required value: String?, required onChanged, countries = piCountries, preferredCountries = ['VN', 'SG'], locale, showFlag = true, showDialCode = false, clearable = false, size, status, disabled, readOnly, label, hintText, errorText})`.
+- `PiNationalitySelect({required value: String?, required onChanged, countries = piCountries, preferredCountries = ['VN', 'SG'], useAlpha3 = false, locale, showFlag = true, clearable = false, size, status, disabled, readOnly, label, hintText, errorText})`.
+- `PiPhoneInput({value: String?, onChanged, onPhoneMetaChanged: ValueChanged<PiPhoneValue>?, onCountryChanged, defaultCountry = 'VN', countries = piCountries, preferredCountries = ['VN', 'SG'], locale, showFlag = true, allowClear = false, size, status, disabled, readOnly, label, hintText, errorText})`.
+- `PiAddressInput({required value: PiAddressValue, required onChanged, onFormattedAddressChanged, onCountryChanged, provinces, countries = piCountries, preferredCountries = ['VN', 'SG'], locale, showCountry = false, showStreet = true, showAddressLine2 = false, showFormattedPreview = true, size, status, disabled, readOnly, errorText, hintText})`.
+- `PiAddressPicker({required value: PiAddressValue, required onChanged, provinces, locale, showStreet = true, showFormattedPreview = true, disabled = false})`.
+- `PiVnAddressConverter({initialOldPath = const ['79', '760', '26740'], initialStreet = '', locale, size, showStreet = true, showCopyButton = true, showApplyButton = true, disabled = false, readOnly = false, onConverted, onConvertResult, onApplied})`.
 - `PiCascader({required options: List<PiCascaderOption>, required valuePath, required onChanged, label, placeholder, separator = ' / ', allowClear, disabled})`.
-- `PiGeoPicker({required coordinate: PiGeoCoordinate, required onCoordinateChanged, provinces = piVnNewProvinces, locale = PiGeoLocale.en, height = 240})`.
-- Helpers: `findPiVnProvince`, `formatPiAddressValue`, `findPiVnMapping`, `formatPiCoordinate`, `projectPiGeoCoordinate`, `unprojectPiGeoOffset`.
+- `PiGeoPicker({required coordinate: PiGeoCoordinate, required onCoordinateChanged, provinces, locale, height = 240})`.
+- Pure-Dart Datasets: `piCountries` (249 ISO-3166-1 entries), `piPhoneRulesByCountry` (VN + major international rules), `piVnNewProvinceCatalog` (34 post-2025 provinces), `piVnNewWardsIndex` (3,321 wards), `piVnOldProvincesIndex` (63 legacy provinces), `piVnOldDistrictsIndex` (696 districts), `piVnOldWardsIndex` (10,035 wards), `piVnAddressMappingsIndex` (10,035 merger mappings).
+- Helpers: `findPiCountryByCode`, `sortPiCountriesWithPreferred`, `getPiNationalities`, `parsePiPhoneNumber`, `formatPiPhoneAsYouType`, `findPiVnProvince`, `getPiVnNewWards`, `getPiVnOldDistricts`, `getPiVnOldWards`, `findPiVnMapping`, `convertPiVnOldToNew`, `formatPiAddressValue`, `formatPiCoordinate`, `projectPiGeoCoordinate`, `unprojectPiGeoOffset`.
 
 ```dart
-PiAddressPicker(
+PiPhoneInput(
+  label: 'Phone Number',
+  value: phoneE164,
+  defaultCountry: 'VN',
+  onChanged: (String? e164) => setState(() => phoneE164 = e164),
+  onPhoneMetaChanged: (PiPhoneValue meta) => setState(() => phoneMeta = meta),
+)
+
+PiAddressInput(
   value: address,
   locale: PiGeoLocale.vi,
   onChanged: (PiAddressValue next) => setState(() => address = next),
