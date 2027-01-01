@@ -131,7 +131,7 @@ void main(List<String> args) {
   }
   if (!templateFile.existsSync()) {
     stderr.writeln(
-      'Error: ${templateFile.path} not found. Run `flutter build web --release --wasm` first.',
+      'Error: ${templateFile.path} not found. Run `flutter build web --release --wasm --pwa-strategy=none` first.',
     );
     exitCode = 1;
     return;

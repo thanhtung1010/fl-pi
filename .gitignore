@@ -32,6 +32,7 @@ pubspec.lock
 # Coverage & logs
 coverage/
 *.log
+.agents/review-summary.md
 
 # IDE / OS
 .idea/

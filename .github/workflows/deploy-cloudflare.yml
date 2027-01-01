@@ -44,7 +44,8 @@ jobs:
       - name: Build release Flutter Web bundle (Wasm + deferred loading)
         working-directory: apps/docs
         run: |
-          flutter build web --release --wasm --enable-wasm-deferred-loading
+          flutter build web --release --wasm --enable-wasm-deferred-loading --pwa-strategy=none
+          rm -f build/web/flutter_service_worker.js
           mkdir -p build/web/.well-known
           cp -f web/.well-known/ard.json web/.well-known/ai-catalog.json build/web/.well-known/
           cp -f web/_headers web/404.html web/llms.txt web/llms-full.txt web/robots.txt build/web/
