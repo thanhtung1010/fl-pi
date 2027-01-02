@@ -200,6 +200,12 @@ abstract final class PiToast {
       _hostOverlayEntry = OverlayEntry(builder: _buildHost);
       overlay.insert(_hostOverlayEntry!);
     } else {
+      // Re-insert at the top of the root Overlay so PiMessage / PiNotification
+      // always render above sticky headers, app bars, and other overlays.
+      if (_hostOverlayEntry!.mounted) {
+        _hostOverlayEntry!.remove();
+      }
+      overlay.insert(_hostOverlayEntry!);
       _hostOverlayEntry!.markNeedsBuild();
     }
   }
@@ -401,6 +407,106 @@ abstract final class PiNotification {
   static void dismissAll() => PiToast.dismissAll();
 }
 
+/// Lightweight top-anchored message helper mirroring `@ng-pi/feedback`
+/// `PiMessageService`, rendered in the root [Overlay] above sticky headers and
+/// app bars with clean enter/exit motion.
+abstract final class PiMessage {
+  /// Displays a lightweight message toast in the root [Overlay].
+  static String show(
+    BuildContext context, {
+    required String content,
+    PiToastType type = PiToastType.info,
+    PiToastPlacement placement = PiToastPlacement.top,
+    Duration duration = PiToastConstants.defaultToastDuration,
+    bool closable = false,
+  }) {
+    return PiToast.show(
+      context,
+      title: content,
+      type: type,
+      placement: placement,
+      duration: duration,
+      closable: closable,
+    );
+  }
+
+  /// Displays an info message.
+  static String info(
+    BuildContext context,
+    String content, {
+    PiToastPlacement placement = PiToastPlacement.top,
+    Duration duration = PiToastConstants.defaultToastDuration,
+  }) => show(
+    context,
+    content: content,
+    type: PiToastType.info,
+    placement: placement,
+    duration: duration,
+  );
+
+  /// Displays a success message.
+  static String success(
+    BuildContext context,
+    String content, {
+    PiToastPlacement placement = PiToastPlacement.top,
+    Duration duration = PiToastConstants.defaultToastDuration,
+  }) => show(
+    context,
+    content: content,
+    type: PiToastType.success,
+    placement: placement,
+    duration: duration,
+  );
+
+  /// Displays a warning message.
+  static String warning(
+    BuildContext context,
+    String content, {
+    PiToastPlacement placement = PiToastPlacement.top,
+    Duration duration = const Duration(milliseconds: 3500),
+  }) => show(
+    context,
+    content: content,
+    type: PiToastType.warning,
+    placement: placement,
+    duration: duration,
+  );
+
+  /// Displays an error / danger message.
+  static String error(
+    BuildContext context,
+    String content, {
+    PiToastPlacement placement = PiToastPlacement.top,
+    Duration duration = const Duration(milliseconds: 4000),
+  }) => show(
+    context,
+    content: content,
+    type: PiToastType.danger,
+    placement: placement,
+    duration: duration,
+  );
+
+  /// Displays a persistent loading message until dismissed manually.
+  static String loading(
+    BuildContext context,
+    String content, {
+    PiToastPlacement placement = PiToastPlacement.top,
+    Duration duration = Duration.zero,
+  }) => show(
+    context,
+    content: content,
+    type: PiToastType.loading,
+    placement: placement,
+    duration: duration,
+  );
+
+  /// Dismisses a single message by its returned id.
+  static void dismiss(String id) => PiToast.dismiss(id);
+
+  /// Dismisses all active messages and toasts.
+  static void dismissAll() => PiToast.dismissAll();
+}
+
 class _PiToastEntry {
   _PiToastEntry({
     required this.id,
@@ -470,8 +576,8 @@ class _PiToastCardState extends State<_PiToastCard>
     );
     _curved = CurvedAnimation(
       parent: _controller,
-      curve: PiMotion.easeOut,
-      reverseCurve: PiMotion.easeInOut,
+      curve: PiMotion.easeEnter,
+      reverseCurve: PiMotion.easeExit,
     );
     _controller.addStatusListener(_handleStatus);
     _controller.forward();
@@ -488,11 +594,15 @@ class _PiToastCardState extends State<_PiToastCard>
     super.didUpdateWidget(oldWidget);
     if (widget.entry.dismissing && !_exitStarted) {
       _exitStarted = true;
-      final PiMotionTokens motion = context.piTheme.motion;
+      final PiMotionTokens motion = context.piTheme.motion.resolved(context);
       _controller.reverseDuration = motion.fast;
-      _curved.curve = motion.easeOut;
-      _curved.reverseCurve = motion.easeInOut;
-      _controller.reverse();
+      _curved.curve = PiMotion.easeEnter;
+      _curved.reverseCurve = PiMotion.easeExit;
+      if (motion.fast == Duration.zero) {
+        widget.onDismissComplete();
+      } else {
+        _controller.reverse();
+      }
     }
   }
 
@@ -508,13 +618,13 @@ class _PiToastCardState extends State<_PiToastCard>
   Widget build(BuildContext context) {
     final PiTheme theme = context.piTheme;
     final PiColorPalette c = theme.colors;
-    final PiMotionTokens motion = theme.motion;
+    final PiMotionTokens motion = theme.motion.resolved(context);
     final _PiToastEntry entry = widget.entry;
 
     _controller.duration = motion.normal;
     _controller.reverseDuration = motion.fast;
-    _curved.curve = motion.easeOut;
-    _curved.reverseCurve = motion.easeInOut;
+    _curved.curve = PiMotion.easeEnter;
+    _curved.reverseCurve = PiMotion.easeExit;
 
     final (Color accent, PiIconData icon) = switch (entry.type) {
       PiToastType.info => (c.info, PiIcons.info),

@@ -185,9 +185,9 @@ class _PiButtonState extends State<PiButton> {
     );
 
     final double height = switch (widget.size) {
-      PiButtonSize.sm => theme.densityMetrics.controlSm,
-      PiButtonSize.md => theme.densityMetrics.controlMd,
-      PiButtonSize.lg => theme.densityMetrics.controlLg,
+      PiButtonSize.sm => 32.0,
+      PiButtonSize.md => 36.0,
+      PiButtonSize.lg => 40.0,
     };
 
     final double horizontalPadding = widget.shape == PiButtonShape.circle
@@ -309,7 +309,7 @@ class _PiButtonState extends State<PiButton> {
       ],
     );
 
-    final PiMotionTokens motion = theme.motion;
+    final PiMotionTokens motion = theme.motion.resolved(context);
     final Offset pixelOffset = _isPressed && isInteractive && theme.isPixel
         ? motion.pixelPressOffset
         : Offset.zero;
@@ -318,6 +318,7 @@ class _PiButtonState extends State<PiButton> {
       duration: motion.fast,
       curve: motion.easeOut,
       width: widget.shape == PiButtonShape.circle ? height : null,
+      constraints: BoxConstraints(minHeight: height, maxHeight: height),
       height: height,
       padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
       decoration: BoxDecoration(

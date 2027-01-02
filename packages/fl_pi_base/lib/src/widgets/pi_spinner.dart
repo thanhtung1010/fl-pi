@@ -37,6 +37,7 @@ class PiSpinner extends StatefulWidget {
     this.strokeWidth,
     this.tip,
     this.loading = true,
+    this.spinning,
     this.child,
     this.semanticLabel = 'Loading',
   });
@@ -59,15 +60,25 @@ class PiSpinner extends StatefulWidget {
   /// Whether loading is enabled.
   final bool loading;
 
+  /// Optional alias for [loading] mirroring `@ng-pi` `PiSpin.spinning`.
+  /// When provided, takes precedence over [loading].
+  final bool? spinning;
+
   /// Primary child widget rendered inside this widget.
   final Widget? child;
 
   /// Accessibility label announced by screen readers.
   final String semanticLabel;
 
+  /// Effective spinning state (`spinning ?? loading`).
+  bool get isSpinning => spinning ?? loading;
+
   @override
   State<PiSpinner> createState() => _PiSpinnerState();
 }
+
+/// Alias for [PiSpinner] mirroring `@ng-pi`'s `PiSpin`.
+typedef PiSpin = PiSpinner;
 
 class _PiSpinnerState extends State<PiSpinner>
     with SingleTickerProviderStateMixin {
@@ -80,7 +91,7 @@ class _PiSpinnerState extends State<PiSpinner>
       vsync: this,
       duration: const Duration(milliseconds: 900),
     );
-    if (widget.loading) {
+    if (widget.isSpinning) {
       _controller.repeat();
     }
   }
@@ -88,9 +99,9 @@ class _PiSpinnerState extends State<PiSpinner>
   @override
   void didUpdateWidget(PiSpinner oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.loading && !_controller.isAnimating) {
+    if (widget.isSpinning && !_controller.isAnimating) {
       _controller.repeat();
-    } else if (!widget.loading && _controller.isAnimating) {
+    } else if (!widget.isSpinning && _controller.isAnimating) {
       _controller.stop();
     }
   }
@@ -145,32 +156,50 @@ class _PiSpinnerState extends State<PiSpinner>
       ),
     );
 
+    final bool active = widget.isSpinning;
+    final PiMotionTokens motion = theme.motion.resolved(context);
+
     if (widget.child == null) {
-      return widget.loading ? indicator : const SizedBox.shrink();
+      return IgnorePointer(
+        ignoring: !active,
+        child: AnimatedOpacity(
+          duration: motion.normal,
+          curve: PiMotion.easeStandard,
+          opacity: active ? 1.0 : 0.0,
+          child: indicator,
+        ),
+      );
     }
 
     return Stack(
       alignment: Alignment.center,
       children: <Widget>[
         IgnorePointer(
-          ignoring: widget.loading,
+          ignoring: active,
           child: AnimatedOpacity(
-            duration: theme.motion.fast,
-            curve: theme.motion.easeOut,
-            opacity: widget.loading ? 0.55 : 1,
+            duration: motion.normal,
+            curve: PiMotion.easeStandard,
+            opacity: active ? 0.55 : 1.0,
             child: widget.child!,
           ),
         ),
-        if (widget.loading)
-          Positioned.fill(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: theme.colors.surface.withValues(alpha: 0.72),
-                borderRadius: BorderRadius.circular(theme.radii.md),
+        Positioned.fill(
+          child: IgnorePointer(
+            ignoring: !active,
+            child: AnimatedOpacity(
+              duration: motion.normal,
+              curve: PiMotion.easeStandard,
+              opacity: active ? 1.0 : 0.0,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: theme.colors.surface.withValues(alpha: 0.72),
+                  borderRadius: BorderRadius.circular(theme.radii.md),
+                ),
+                child: Center(child: indicator),
               ),
-              child: Center(child: indicator),
             ),
           ),
+        ),
       ],
     );
   }

@@ -13,6 +13,7 @@ class PiModal extends StatelessWidget {
     this.footer,
     this.width = 480,
     this.closable = true,
+    this.maskClosable = true,
     this.danger = false,
     this.confirmLoading = false,
     this.showDefaultFooter = true,
@@ -39,6 +40,9 @@ class PiModal extends StatelessWidget {
 
   /// Whether closable is enabled.
   final bool closable;
+
+  /// Whether clicking the modal backdrop dismisses the modal (default `true`).
+  final bool maskClosable;
 
   /// Whether danger is enabled.
   final bool danger;
@@ -189,21 +193,23 @@ class PiModal extends StatelessWidget {
 typedef PiDialog = PiModal;
 
 /// Opens a centered [PiDialog]/[PiModal] route with backdrop scrim, focus
-/// scoping, and `Escape` dismissal.
+/// scoping, `maskClosable` control, and `Escape` dismissal.
 Future<T?> showPiDialog<T>({
   required BuildContext context,
   required WidgetBuilder builder,
   bool barrierDismissible = true,
+  bool? maskClosable,
   String barrierLabel = 'Dismiss dialog',
 }) {
   final PiTheme theme = context.piTheme;
-  final PiMotionTokens motion = theme.motion;
+  final PiMotionTokens motion = theme.motion.resolved(context);
+  final bool explicitMaskClosable = maskClosable ?? barrierDismissible;
 
   return Navigator.of(context, rootNavigator: true).push<T>(
     PageRouteBuilder<T>(
       opaque: false,
-      barrierDismissible: barrierDismissible,
-      barrierColor: theme.colors.scrim,
+      barrierDismissible: false,
+      barrierColor: null,
       barrierLabel: barrierLabel,
       transitionDuration: motion.normal,
       reverseTransitionDuration: motion.fast,
@@ -213,21 +219,47 @@ Future<T?> showPiDialog<T>({
             Animation<double> animation,
             Animation<double> secondaryAnimation,
           ) {
+            final Widget built = builder(routeContext);
+            final bool modalMaskClosable = built is PiModal
+                ? built.maskClosable
+                : true;
+            final bool effectiveMaskClosable =
+                explicitMaskClosable && modalMaskClosable;
+
             return PiThemeScope(
               theme: theme,
               child: DefaultTextStyle(
                 style: theme.typography.body.copyWith(color: theme.colors.text),
                 textHeightBehavior: piNormalizedTextHeightBehavior,
                 child: _PiDialogTrapHost(
-                  dismissible: barrierDismissible,
+                  dismissible: effectiveMaskClosable,
                   onDismiss: () => Navigator.of(routeContext).maybePop(),
-                  child: SafeArea(
-                    child: Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(20),
-                        child: builder(routeContext),
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: <Widget>[
+                      FadeTransition(
+                        opacity: CurvedAnimation(
+                          parent: animation,
+                          curve: PiMotion.easeEnter,
+                          reverseCurve: PiMotion.easeExit,
+                        ),
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: effectiveMaskClosable
+                              ? () => Navigator.of(routeContext).maybePop()
+                              : null,
+                          child: ColoredBox(color: theme.colors.scrim),
+                        ),
                       ),
-                    ),
+                      SafeArea(
+                        child: Center(
+                          child: Padding(
+                            padding: const EdgeInsets.all(20),
+                            child: built,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -240,23 +272,19 @@ Future<T?> showPiDialog<T>({
             Animation<double> secondaryAnimation,
             Widget child,
           ) {
-            final Animation<double> curved = animation.drive(
-              CurveTween(curve: motion.easeOut),
+            final CurvedAnimation curved = CurvedAnimation(
+              parent: animation,
+              curve: PiMotion.easeEnter,
+              reverseCurve: PiMotion.easeExit,
             );
             return FadeTransition(
               opacity: curved,
-              child: SlideTransition(
-                position: Tween<Offset>(
-                  begin: Offset(0, theme.isPixel ? 0.015 : 0.03),
-                  end: Offset.zero,
+              child: ScaleTransition(
+                scale: Tween<double>(
+                  begin: motion.overlayEnterScale,
+                  end: 1.0,
                 ).animate(curved),
-                child: ScaleTransition(
-                  scale: Tween<double>(
-                    begin: motion.overlayEnterScale,
-                    end: 1.0,
-                  ).animate(curved),
-                  child: child,
-                ),
+                child: child,
               ),
             );
           },
@@ -269,10 +297,12 @@ Future<T?> showPiModal<T>({
   required BuildContext context,
   required WidgetBuilder builder,
   bool barrierDismissible = true,
+  bool? maskClosable,
 }) => showPiDialog<T>(
   context: context,
   builder: builder,
   barrierDismissible: barrierDismissible,
+  maskClosable: maskClosable,
 );
 
 /// Convenience confirmation dialog matching `@ng-pi/feedback`
@@ -286,10 +316,13 @@ Future<bool?> showPiConfirmDialog({
   String cancelText = 'Cancel',
   bool danger = false,
   bool barrierDismissible = true,
+  bool? maskClosable,
 }) {
+  final bool effectiveMaskClosable = maskClosable ?? barrierDismissible;
   return showPiDialog<bool>(
     context: context,
-    barrierDismissible: barrierDismissible,
+    barrierDismissible: effectiveMaskClosable,
+    maskClosable: effectiveMaskClosable,
     builder: (BuildContext dialogContext) {
       return PiModal(
         title: title,
@@ -297,6 +330,7 @@ Future<bool?> showPiConfirmDialog({
         confirmText: confirmText,
         cancelText: cancelText,
         danger: danger,
+        maskClosable: effectiveMaskClosable,
         onCancel: () => Navigator.of(dialogContext).pop(false),
         onConfirm: () => Navigator.of(dialogContext).pop(true),
       );

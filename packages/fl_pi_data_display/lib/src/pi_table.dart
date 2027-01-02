@@ -4,6 +4,7 @@ import 'package:fl_pi_base/fl_pi_base.dart';
 import 'package:flutter/widgets.dart';
 
 import 'pi_empty.dart';
+import 'pi_pagination.dart';
 
 /// Column sort direction for [PiTable].
 enum PiSortDirection {
@@ -275,59 +276,11 @@ class _PiTableState<T> extends State<PiTable<T>> {
                       vertical: 10,
                     ),
                     color: c.bgSubtle.withValues(alpha: 0.5),
-                    child: Wrap(
-                      spacing: 12,
-                      runSpacing: 8,
-                      alignment: WrapAlignment.spaceBetween,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: <Widget>[
-                        Text(
-                          l10n.paginationSummary(
-                            (safePage - 1) * widget.pageSize + 1,
-                            math.min(safePage * widget.pageSize, totalRows),
-                            totalRows,
-                          ),
-                          style: theme.typography.caption.copyWith(
-                            color: c.textMuted,
-                          ),
-                        ),
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: <Widget>[
-                            PiButton(
-                              variant: PiButtonVariant.outline,
-                              size: PiButtonSize.sm,
-                              leadingIcon: const PiIcon(PiIcons.chevronLeft),
-                              semanticLabel: l10n.paginationPrevious,
-                              disabled: safePage <= 1,
-                              onPressed: () =>
-                                  setState(() => _page = safePage - 1),
-                            ),
-                            const SizedBox(width: 4),
-                            for (int p = 1; p <= totalPages; p++) ...<Widget>[
-                              PiButton(
-                                label: '$p',
-                                size: PiButtonSize.sm,
-                                variant: p == safePage
-                                    ? PiButtonVariant.primary
-                                    : PiButtonVariant.ghost,
-                                onPressed: () => setState(() => _page = p),
-                              ),
-                              const SizedBox(width: 2),
-                            ],
-                            const SizedBox(width: 2),
-                            PiButton(
-                              variant: PiButtonVariant.outline,
-                              size: PiButtonSize.sm,
-                              leadingIcon: const PiIcon(PiIcons.chevronRight),
-                              semanticLabel: l10n.paginationNext,
-                              disabled: safePage >= totalPages,
-                              onPressed: () =>
-                                  setState(() => _page = safePage + 1),
-                            ),
-                          ],
-                        ),
-                      ],
+                    child: PiPagination(
+                      currentPage: safePage,
+                      totalItems: totalRows,
+                      pageSize: widget.pageSize,
+                      onPageChanged: (int p) => setState(() => _page = p),
                     ),
                   ),
                 ],

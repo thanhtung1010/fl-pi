@@ -54,11 +54,14 @@ void main() {
       final PiTheme modern = PiTheme.light(preset: PiPreset.modern);
       final PiTheme pixel = PiTheme.light(preset: PiPreset.pixel);
 
-      expect(modern.motion.fast, const Duration(milliseconds: 140));
+      expect(PiMotion.fast, const Duration(milliseconds: 120));
+      expect(PiMotion.normal, const Duration(milliseconds: 200));
+      expect(PiMotion.slow, const Duration(milliseconds: 280));
+      expect(modern.motion.fast, const Duration(milliseconds: 120));
       expect(modern.motion.normal, const Duration(milliseconds: 200));
       expect(modern.motion.slow, const Duration(milliseconds: 280));
-      expect(modern.motion.easeOut, Curves.easeOutCubic);
-      expect(modern.motion.easeInOut, Curves.easeInOutCubic);
+      expect(modern.motion.easeOut, PiMotion.easeEnter);
+      expect(modern.motion.easeInOut, PiMotion.easeStandard);
       expect(modern.motion.overlayEnterScale, 0.96);
       expect(modern.motion.buttonPressScale, 0.98);
 
@@ -68,6 +71,53 @@ void main() {
       expect(pixel.motion.easeOut, Curves.easeOut);
       expect(pixel.motion.easeInOut, Curves.linear);
       expect(pixel.motion.pixelPressOffset, const Offset(2, 2));
+    });
+
+    testWidgets('PiMotion collapses durations when disableAnimations is true', (
+      WidgetTester tester,
+    ) async {
+      late Duration resolvedNormal;
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(disableAnimations: true),
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: Builder(
+              builder: (BuildContext context) {
+                resolvedNormal = PiMotion.normalOf(context);
+                return const SizedBox.shrink();
+              },
+            ),
+          ),
+        ),
+      );
+      expect(resolvedNormal, Duration.zero);
+    });
+
+    test('ISO 8601 date-time formatting and strict parsing', () {
+      final DateTime dt = DateTime(2026, 5, 10, 14, 30, 45);
+      final String iso = formatIsoWithOffset(dt);
+      expect(
+        RegExp(r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}$')
+            .hasMatch(iso),
+        isTrue,
+      );
+      expect(formatDateValue(dt, PiDateValueFormat.iso), iso);
+      expect(formatDateValue(dt, PiDateValueFormat.date), '2026-05-10');
+
+      expect(parseIsoOrDate('2026-05-10'), DateTime(2026, 5, 10));
+      expect(parseIsoOrDate('2026-05-10T14:30:45'), dt);
+      expect(parseIsoOrDate('2026-05-10T07:30:45Z'), isNotNull);
+      expect(parseIsoOrDate('2026-05-10T14:30:45+07:00'), isNotNull);
+
+      // Invalid calendar dates must be rejected
+      expect(parseIsoOrDate('2026-02-31'), isNull);
+      expect(parseIsoOrDate('2026-02-29'), isNull);
+      expect(parseIsoOrDate('2026-04-31'), isNull);
+      expect(parseIsoOrDate('2026-13-01'), isNull);
+      expect(parseIsoOrDate('2026-05-10T25:00:00'), isNull);
+      // Valid leap day accepted
+      expect(parseIsoOrDate('2028-02-29'), DateTime(2028, 2, 29));
     });
 
     test('supports copyWith and lerp', () {
@@ -192,6 +242,65 @@ void main() {
       await tester.tap(find.text('Loading'));
       await tester.pump();
       expect(taps, 1);
+    });
+
+    testWidgets('PiButton enforces max height 40.0 (sm: 32, md: 36, lg: 40)', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        _wrapWithTheme(
+          PiTheme.light(density: PiDensity.comfortable),
+          Column(
+            children: <Widget>[
+              PiButton(
+                key: const Key('btn-sm'),
+                label: 'SM',
+                size: PiButtonSize.sm,
+                onPressed: () {},
+              ),
+              PiButton(
+                key: const Key('btn-md'),
+                label: 'MD',
+                size: PiButtonSize.md,
+                onPressed: () {},
+              ),
+              PiButton(
+                key: const Key('btn-lg'),
+                label: 'LG',
+                size: PiButtonSize.lg,
+                onPressed: () {},
+              ),
+            ],
+          ),
+        ),
+      );
+
+      expect(tester.getSize(find.byKey(const Key('btn-sm'))).height, 32.0);
+      expect(tester.getSize(find.byKey(const Key('btn-md'))).height, 36.0);
+      expect(tester.getSize(find.byKey(const Key('btn-lg'))).height, 40.0);
+    });
+
+    testWidgets('PiCard defaults header, body, and footer padding to 12.0', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        _wrapWithTheme(
+          PiTheme.light(),
+          const PiCard(
+            title: 'Header',
+            body: Text('Body'),
+            footer: Text('Footer'),
+          ),
+        ),
+      );
+
+      final Iterable<Padding> paddings = tester.widgetList<Padding>(
+        find.descendant(of: find.byType(PiCard), matching: find.byType(Padding)),
+      );
+      expect(
+        paddings.where((Padding p) => p.padding == const EdgeInsets.all(12)).length,
+        3,
+      );
     });
 
     testWidgets('PiBadge renders all variants', (WidgetTester tester) async {

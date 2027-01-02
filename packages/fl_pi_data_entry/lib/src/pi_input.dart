@@ -350,8 +350,12 @@ class _PiInputState extends State<PiInput> {
             behavior: HitTestBehavior.opaque,
             onTap: widget.disabled ? null : () => _focusNode.requestFocus(),
             child: AnimatedContainer(
-              duration: theme.motion.fast,
-              curve: theme.motion.easeOut,
+              duration: theme.motion.resolved(context).fast,
+              curve: PiMotion.easeStandard,
+              constraints: BoxConstraints(
+                minHeight: height,
+                maxHeight: height,
+              ),
               height: height,
               padding: EdgeInsets.symmetric(horizontal: hPad),
               decoration: BoxDecoration(

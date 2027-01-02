@@ -131,6 +131,18 @@ void main() {
         expect(tanDinh?.newProvinceCode, '79');
         expect(tanDinh?.newWardCode, '26737');
 
+        // District-level fallback conversion (without oldWardCode)
+        final PiVnConvertResult districtFallback = convertPiVnOldToNew(
+          oldProvinceCode: '79',
+          oldDistrictCode: '760',
+          street: '10 Đồng Khởi',
+          locale: PiGeoLocale.en,
+        );
+        expect(districtFallback.matched, isTrue);
+        expect(districtFallback.newAddress?.provinceCode, '79');
+        expect(districtFallback.newAddress?.wardCode, isNotEmpty);
+        expect(districtFallback.note, contains('multiple post-2025 wards'));
+
         // Unmatched code returns matched == false cleanly
         final PiVnConvertResult unmatched = convertPiVnOldToNew(
           oldProvinceCode: '99',
@@ -491,22 +503,25 @@ void main() {
     );
 
     testWidgets(
-      'PiVnAddressConverter converts legacy 3-tier unit and invokes onApplied',
+      'PiVnAddressConverter side-by-side layout, showDefaultResult, Convert flow, and onApplied',
       (WidgetTester tester) async {
-        tester.view.physicalSize = const Size(1024, 960);
+        tester.view.physicalSize = const Size(1280, 960);
         tester.view.devicePixelRatio = 1.0;
         addTearDown(tester.view.resetPhysicalSize);
         addTearDown(tester.view.resetDevicePixelRatio);
 
+        PiAddressValue? converted;
         PiAddressValue? applied;
 
+        // Default showDefaultResult: false -> waits for explicit Convert tap
         await tester.pumpWidget(
           _wrap(
             SingleChildScrollView(
               child: PiVnAddressConverter(
                 initialOldPath: const <String>['79', '760', '26740'],
                 initialStreet: '68 Nguyễn Huệ',
-                locale: PiGeoLocale.vi,
+                locale: PiGeoLocale.en,
+                onConverted: (PiAddressValue value) => converted = value,
                 onApplied: (PiAddressValue value) => applied = value,
               ),
             ),
@@ -514,15 +529,81 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.textContaining('Đơn vị 2 cấp mới'), findsOneWidget);
-        expect(find.textContaining('Phường Sài Gòn'), findsAtLeastNWidgets(1));
+        expect(find.text('Legacy 3-Tier Address'), findsOneWidget);
+        expect(find.text('Post-2025 2-Tier Address'), findsOneWidget);
+        expect(find.text('Convert'), findsOneWidget);
+        expect(find.textContaining('Mapped 2-Tier Unit'), findsNothing);
+        expect(converted, isNull);
 
-        await tester.tap(find.text('Áp dụng địa chỉ'));
+        // Tap Convert -> runs transition and displays mapped 2-tier result
+        await tester.tap(find.text('Convert'));
+        await tester.pumpAndSettle();
+
+        expect(converted, isNotNull);
+        expect(converted!.provinceCode, '79');
+        expect(converted!.wardCode, '26740');
+        expect(find.textContaining('Mapped 2-Tier Unit'), findsOneWidget);
+
+        await tester.tap(find.text('Apply to Address'));
         await tester.pumpAndSettle();
         expect(applied, isNotNull);
         expect(applied!.provinceCode, '79');
         expect(applied!.wardCode, '26740');
         expect(applied!.street, '68 Nguyễn Huệ');
+      },
+    );
+
+    testWidgets(
+      'All geo controls enforce 40.0px md trigger height and render inline loading spinner',
+      (WidgetTester tester) async {
+        await tester.pumpWidget(
+          _wrap(
+            SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  PiCountrySelect(
+                    key: const Key('geo-country'),
+                    value: 'VN',
+                    loading: true,
+                    onChanged: (_) {},
+                  ),
+                  PiNationalitySelect(
+                    key: const Key('geo-nat'),
+                    value: 'VN',
+                    loading: true,
+                    onChanged: (_) {},
+                  ),
+                  const PiPhoneInput(
+                    key: Key('geo-phone'),
+                    loading: true,
+                  ),
+                  PiCascader(
+                    key: const Key('geo-cascader'),
+                    valuePath: const <String>[],
+                    options: const <PiCascaderOption>[],
+                    loading: true,
+                    onChanged: (_) {},
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+
+        for (final String k in const <String>[
+          'geo-country',
+          'geo-nat',
+          'geo-phone',
+          'geo-cascader',
+        ]) {
+          expect(
+            tester.getSize(find.byKey(Key(k))).height,
+            40.0,
+            reason: '$k must measure exactly 40.0px in md size',
+          );
+        }
+        expect(find.byType(PiSpinner), findsNWidgets(3));
       },
     );
   });

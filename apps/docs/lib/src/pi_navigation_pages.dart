@@ -481,3 +481,81 @@ class _PiAnchorPageState extends State<PiAnchorPage> {
     );
   }
 }
+
+class PiContextMenuPage extends StatefulWidget {
+  const PiContextMenuPage({super.key});
+
+  @override
+  State<PiContextMenuPage> createState() => _PiContextMenuPageState();
+}
+
+class _PiContextMenuPageState extends State<PiContextMenuPage> {
+  String _lastAction = 'Right-click or long-press the card below';
+
+  @override
+  Widget build(BuildContext context) {
+    final PiTheme theme = context.piTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        const PiDocsPageHeader(page: PiDocsPage.contextMenu),
+        PiDemoBox(
+          title: 'Right-Click / Long-Press Context Menu',
+          extra: PiBadge(label: _lastAction, variant: PiBadgeVariant.outline),
+          code: '''PiContextMenu(
+  onSelect: (PiDropdownItem item) => PiMessage.info(context, item.label),
+  items: const <PiDropdownItem>[
+    PiDropdownItem(id: 'copy', label: 'Copy Token', icon: PiIcons.copy, shortcut: '⌘C'),
+    PiDropdownItem(id: 'edit', label: 'Inspect', icon: PiIcons.edit, shortcut: '⌘I'),
+    PiDropdownItem(id: 'delete', label: 'Delete', icon: PiIcons.trash, danger: true, dividerBefore: true),
+  ],
+  child: surface,
+)''',
+          child: PiContextMenu(
+            onSelect: (PiDropdownItem item) {
+              setState(() => _lastAction = 'Selected: ${item.label}');
+              PiMessage.info(context, 'Context menu: ${item.label}');
+            },
+            items: const <PiDropdownItem>[
+              PiDropdownItem(
+                id: 'copy',
+                label: 'Copy Token',
+                icon: PiIcons.copy,
+                shortcut: '⌘C',
+              ),
+              PiDropdownItem(
+                id: 'edit',
+                label: 'Inspect Element',
+                icon: PiIcons.edit,
+                shortcut: '⌘I',
+              ),
+              PiDropdownItem(
+                id: 'delete',
+                label: 'Delete Item',
+                icon: PiIcons.trash,
+                danger: true,
+                dividerBefore: true,
+              ),
+            ],
+            child: Container(
+              height: 120,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: theme.colors.bgSubtle,
+                borderRadius: BorderRadius.circular(theme.radii.md),
+                border: Border.all(
+                  color: theme.colors.borderStrong,
+                  width: theme.borders.thin,
+                ),
+              ),
+              child: const PiText(
+                'Right-click (or long-press on touch) anywhere inside this box',
+                tone: PiTextTone.secondary,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}

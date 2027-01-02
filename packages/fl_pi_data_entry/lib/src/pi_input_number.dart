@@ -223,8 +223,12 @@ class _PiInputNumberState extends State<PiInputNumber> {
           child: Focus(
             onKeyEvent: _handleKeyEvent,
             child: AnimatedContainer(
-              duration: theme.motion.fast,
-              curve: theme.motion.easeOut,
+              duration: theme.motion.resolved(context).fast,
+              curve: PiMotion.easeStandard,
+              constraints: BoxConstraints(
+                minHeight: height,
+                maxHeight: height,
+              ),
               height: height,
               decoration: BoxDecoration(
                 color: widget.disabled ? c.bgDisabled : c.surface,

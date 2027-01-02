@@ -666,6 +666,7 @@ class _PiDocsShellState extends State<PiDocsShell> {
       PiDocsPage.tabs ||
       PiDocsPage.breadcrumb ||
       PiDocsPage.dropdown ||
+      PiDocsPage.contextMenu ||
       PiDocsPage.menu ||
       PiDocsPage.pageHeader ||
       PiDocsPage.anchor => _PiDeferredGroup.navigation,
@@ -674,6 +675,13 @@ class _PiDocsShellState extends State<PiDocsShell> {
       PiDocsPage.inputNumber ||
       PiDocsPage.currencyInput ||
       PiDocsPage.select ||
+      PiDocsPage.autocomplete ||
+      PiDocsPage.datePicker ||
+      PiDocsPage.dateRangePicker ||
+      PiDocsPage.timePicker ||
+      PiDocsPage.treeSelect ||
+      PiDocsPage.colorPicker ||
+      PiDocsPage.tagInput ||
       PiDocsPage.checkbox ||
       PiDocsPage.radio ||
       PiDocsPage.switchControl ||
@@ -689,6 +697,9 @@ class _PiDocsShellState extends State<PiDocsShell> {
       PiDocsPage.collapse ||
       PiDocsPage.timeline ||
       PiDocsPage.table ||
+      PiDocsPage.pagination ||
+      PiDocsPage.carousel ||
+      PiDocsPage.tree ||
       PiDocsPage.empty ||
       PiDocsPage.qrCode ||
       PiDocsPage.schedule ||
@@ -748,19 +759,27 @@ class _PiDocsShellState extends State<PiDocsShell> {
       PiDocsPage.grid => general_layout_pages.PiGridPage(),
       PiDocsPage.space => general_layout_pages.PiSpacePage(),
       PiDocsPage.card => general_layout_pages.PiCardPage(),
-      // Navigation (6)
+      // Navigation
       PiDocsPage.tabs => navigation_pages.PiTabsPage(),
       PiDocsPage.breadcrumb => navigation_pages.PiBreadcrumbPage(),
       PiDocsPage.dropdown => navigation_pages.PiDropdownPage(),
+      PiDocsPage.contextMenu => navigation_pages.PiContextMenuPage(),
       PiDocsPage.menu => navigation_pages.PiMenuPage(),
       PiDocsPage.pageHeader => navigation_pages.PiPageHeaderPage(),
       PiDocsPage.anchor => navigation_pages.PiAnchorPage(),
-      // Data Entry (12)
+      // Data Entry
       PiDocsPage.input => data_entry_pages.PiInputPage(),
       PiDocsPage.textarea => data_entry_pages.PiTextareaPage(),
       PiDocsPage.inputNumber => data_entry_pages.PiInputNumberPage(),
       PiDocsPage.currencyInput => data_entry_pages.PiCurrencyInputPage(),
       PiDocsPage.select => data_entry_pages.PiSelectPage(),
+      PiDocsPage.autocomplete => data_entry_pages.PiAutocompletePage(),
+      PiDocsPage.datePicker => data_entry_pages.PiDatePickerPage(),
+      PiDocsPage.dateRangePicker => data_entry_pages.PiDateRangePickerPage(),
+      PiDocsPage.timePicker => data_entry_pages.PiTimePickerPage(),
+      PiDocsPage.treeSelect => data_entry_pages.PiTreeSelectPage(),
+      PiDocsPage.colorPicker => data_entry_pages.PiColorPickerPage(),
+      PiDocsPage.tagInput => data_entry_pages.PiTagInputPage(),
       PiDocsPage.checkbox => data_entry_pages.PiCheckboxPage(),
       PiDocsPage.radio => data_entry_pages.PiRadioPage(),
       PiDocsPage.switchControl => data_entry_pages.PiSwitchPage(),
@@ -768,7 +787,7 @@ class _PiDocsShellState extends State<PiDocsShell> {
       PiDocsPage.editor => data_entry_pages.PiEditorPage(),
       PiDocsPage.otpInput => data_entry_pages.PiOtpInputPage(),
       PiDocsPage.rate => data_entry_pages.PiRatePage(),
-      // Data Display (12)
+      // Data Display
       PiDocsPage.avatar => data_display_pages.PiAvatarPage(),
       PiDocsPage.badgeWidget => data_display_pages.PiBadgePage(),
       PiDocsPage.tag => data_display_pages.PiTagPage(),
@@ -777,6 +796,9 @@ class _PiDocsShellState extends State<PiDocsShell> {
       PiDocsPage.collapse => data_display_pages.PiCollapsePage(),
       PiDocsPage.timeline => data_display_pages.PiTimelinePage(),
       PiDocsPage.table => data_display_pages.PiTablePage(),
+      PiDocsPage.pagination => data_display_pages.PiPaginationPage(),
+      PiDocsPage.carousel => data_display_pages.PiCarouselPage(),
+      PiDocsPage.tree => data_display_pages.PiTreePage(),
       PiDocsPage.empty => data_display_pages.PiEmptyPage(),
       PiDocsPage.qrCode => data_display_pages.PiQrCodePage(),
       PiDocsPage.schedule => data_display_pages.PiSchedulePage(),

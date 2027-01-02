@@ -297,24 +297,31 @@ PiVnAddressMapping? findPiVnMapping({
 
 /// Converts a legacy 3-tier Vietnam address (`Province / District / Ward`)
 /// into a rich [PiVnConvertResult] targeting the post-2025 2-tier hierarchy.
+///
+/// Supports both exact ward-level conversion (when [oldWardCode] is provided)
+/// and district-level fallback conversion (when [oldWardCode] is omitted or
+/// empty).
 PiVnConvertResult convertPiVnOldToNew({
   required String oldProvinceCode,
   required String oldDistrictCode,
-  required String oldWardCode,
+  String? oldWardCode,
   String street = '',
   PiGeoLocale locale = PiGeoLocale.vi,
   List<PiVnAddressMapping>? mappings,
 }) {
+  final String trimmedWard = (oldWardCode ?? '').trim();
   final String oldProvinceName =
       piVnOldProvincesIndex[oldProvinceCode] ?? oldProvinceCode;
   final PiVnOldDistrict? oldDistrict = getPiVnOldDistricts(oldProvinceCode)
       .where((PiVnOldDistrict d) => d.code == oldDistrictCode)
       .cast<PiVnOldDistrict?>()
       .firstOrNull;
-  final PiVnOldWard? oldWard = getPiVnOldWards(oldDistrictCode)
-      .where((PiVnOldWard w) => w.code == oldWardCode)
-      .cast<PiVnOldWard?>()
-      .firstOrNull;
+  final PiVnOldWard? oldWard = trimmedWard.isEmpty
+      ? null
+      : getPiVnOldWards(oldDistrictCode)
+            .where((PiVnOldWard w) => w.code == trimmedWard)
+            .cast<PiVnOldWard?>()
+            .firstOrNull;
   final String trimmedStreet = street.trim();
 
   final PiVnOldAddressSummary oldSummary = PiVnOldAddressSummary(
@@ -322,17 +329,50 @@ PiVnConvertResult convertPiVnOldToNew({
     provinceName: oldProvinceName,
     districtCode: oldDistrictCode,
     districtName: oldDistrict?.name ?? oldDistrictCode,
-    wardCode: oldWardCode,
-    wardName: oldWard?.name ?? oldWardCode,
+    wardCode: trimmedWard,
+    wardName: trimmedWard.isEmpty ? '' : (oldWard?.name ?? trimmedWard),
     street: trimmedStreet,
   );
 
-  final PiVnAddressMapping? mapping = findPiVnMapping(
-    oldProvinceCode: oldProvinceCode,
-    oldDistrictCode: oldDistrictCode,
-    oldWardCode: oldWardCode,
-    mappings: mappings,
-  );
+  PiVnAddressMapping? mapping;
+  String? resolvedNote;
+
+  if (trimmedWard.isNotEmpty) {
+    mapping = findPiVnMapping(
+      oldProvinceCode: oldProvinceCode,
+      oldDistrictCode: oldDistrictCode,
+      oldWardCode: trimmedWard,
+      mappings: mappings,
+    );
+    resolvedNote = mapping?.note;
+  } else {
+    // District-level fallback conversion when no legacy ward is chosen.
+    final Iterable<PiVnAddressMapping> districtMappings = mappings != null
+        ? mappings.where(
+            (PiVnAddressMapping m) =>
+                m.oldProvinceCode == oldProvinceCode &&
+                m.oldDistrictCode == oldDistrictCode,
+          )
+        : _decodeProvinceMappings(oldProvinceCode).values.where(
+            (PiVnAddressMapping m) => m.oldDistrictCode == oldDistrictCode,
+          );
+    final List<PiVnAddressMapping> candidates = districtMappings.toList(
+      growable: false,
+    );
+    if (candidates.isNotEmpty) {
+      mapping = candidates.first;
+      final Set<String> distinctNewWards = candidates
+          .map((PiVnAddressMapping m) => '${m.newProvinceCode}:${m.newWardCode}')
+          .toSet();
+      if (distinctNewWards.length > 1) {
+        resolvedNote = locale == PiGeoLocale.vi
+            ? 'Quận/Huyện được chia thành nhiều phường/xã mới; chọn phường/xã cũ để chuyển đổi chính xác.'
+            : 'District maps to multiple post-2025 wards; select a legacy ward for exact ward precision.';
+      } else {
+        resolvedNote = mapping.note;
+      }
+    }
+  }
 
   if (mapping == null) {
     return PiVnConvertResult(oldAddress: oldSummary, matched: false);
@@ -347,7 +387,7 @@ PiVnConvertResult convertPiVnOldToNew({
   return PiVnConvertResult(
     oldAddress: oldSummary,
     matched: newProvince != null && newWard != null,
-    note: mapping.note,
+    note: resolvedNote,
     newAddress: PiVnNewAddressSummary(
       provinceCode: mapping.newProvinceCode,
       provinceName: newProvince != null

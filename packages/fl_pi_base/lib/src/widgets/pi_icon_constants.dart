@@ -106,6 +106,29 @@ abstract final class PiIcons {
     paths: <String>['M7 15L12 20L17 15', 'M7 9L12 4L17 9'],
   );
 
+  /// Vector icon data for `chevrons-left`.
+  static const PiIconData chevronsLeft = PiIconData(
+    name: 'chevrons-left',
+    paths: <String>['M11 17L6 12L11 7', 'M18 17L13 12L18 7'],
+  );
+
+  /// Vector icon data for `chevrons-right`.
+  static const PiIconData chevronsRight = PiIconData(
+    name: 'chevrons-right',
+    paths: <String>['M13 17L18 12L13 7', 'M6 17L11 12L6 7'],
+  );
+
+  /// Vector icon data for `arrow-right-left`.
+  static const PiIconData arrowRightLeft = PiIconData(
+    name: 'arrow-right-left',
+    paths: <String>[
+      'M16 3L20 7L16 11',
+      'M20 7H4',
+      'M8 21L4 17L8 13',
+      'M4 17H20',
+    ],
+  );
+
   /// Vector icon data for `arrow-up`.
   static const PiIconData arrowUp = PiIconData(
     name: 'arrow-up',
@@ -539,6 +562,9 @@ abstract final class PiIcons {
     'chevron-left': chevronLeft,
     'chevron-right': chevronRight,
     'chevrons-up-down': chevronsUpDown,
+    'chevrons-left': chevronsLeft,
+    'chevrons-right': chevronsRight,
+    'arrow-right-left': arrowRightLeft,
     'arrow-up': arrowUp,
     'arrow-down': arrowDown,
     'arrow-left': arrowLeft,

@@ -175,15 +175,18 @@ class PiDrawer extends StatelessWidget {
 }
 
 /// Opens a slide-in [PiDrawer] from `left`, `right`, `top`, or `bottom` with
-/// backdrop scrim and `Escape` dismissal.
+/// synchronized backdrop + panel enter/exit animation (zero screen flash) and
+/// `Escape` dismissal.
 Future<T?> showPiDrawer<T>({
   required BuildContext context,
   required WidgetBuilder builder,
   PiDrawerPlacement placement = PiDrawerPlacement.right,
   bool barrierDismissible = true,
+  bool? maskClosable,
 }) {
   final PiTheme theme = context.piTheme;
-  final PiMotionTokens motion = theme.motion;
+  final PiMotionTokens motion = theme.motion.resolved(context);
+  final bool effectiveDismissible = maskClosable ?? barrierDismissible;
 
   final Alignment alignment = switch (placement) {
     PiDrawerPlacement.left => Alignment.centerLeft,
@@ -202,8 +205,8 @@ Future<T?> showPiDrawer<T>({
   return Navigator.of(context, rootNavigator: true).push<T>(
     PageRouteBuilder<T>(
       opaque: false,
-      barrierDismissible: barrierDismissible,
-      barrierColor: theme.colors.scrim,
+      barrierDismissible: false,
+      barrierColor: null,
       barrierLabel: 'Dismiss drawer',
       transitionDuration: motion.slow,
       reverseTransitionDuration: motion.normal,
@@ -219,12 +222,9 @@ Future<T?> showPiDrawer<T>({
                 style: theme.typography.body.copyWith(color: theme.colors.text),
                 textHeightBehavior: piNormalizedTextHeightBehavior,
                 child: _PiDrawerEscapeHost(
-                  dismissible: barrierDismissible,
+                  dismissible: effectiveDismissible,
                   onDismiss: () => Navigator.of(routeContext).maybePop(),
-                  child: Align(
-                    alignment: alignment,
-                    child: builder(routeContext),
-                  ),
+                  child: builder(routeContext),
                 ),
               ),
             );
@@ -236,16 +236,34 @@ Future<T?> showPiDrawer<T>({
             Animation<double> secondaryAnimation,
             Widget child,
           ) {
-            final Animation<double> curved = animation.drive(
-              CurveTween(curve: motion.easeOut),
+            final CurvedAnimation curved = CurvedAnimation(
+              parent: animation,
+              curve: PiMotion.easeEnter,
+              reverseCurve: PiMotion.easeExit,
             );
             final Animation<Offset> slide = Tween<Offset>(
               begin: beginOffset,
               end: Offset.zero,
             ).animate(curved);
-            return FadeTransition(
-              opacity: Tween<double>(begin: 0.4, end: 1.0).animate(curved),
-              child: SlideTransition(position: slide, child: child),
+
+            return Stack(
+              fit: StackFit.expand,
+              children: <Widget>[
+                FadeTransition(
+                  opacity: curved,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: effectiveDismissible
+                        ? () => Navigator.of(ctx).maybePop()
+                        : null,
+                    child: ColoredBox(color: theme.colors.scrim),
+                  ),
+                ),
+                Align(
+                  alignment: alignment,
+                  child: SlideTransition(position: slide, child: child),
+                ),
+              ],
             );
           },
     ),

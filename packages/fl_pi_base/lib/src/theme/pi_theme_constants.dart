@@ -145,15 +145,36 @@ class PiMotionTokens {
           b.pixelPressOffset,
     );
   }
+
+  /// Resolves [duration] to [Duration.zero] when reduced motion is active.
+  Duration resolve(BuildContext context, Duration duration) =>
+      PiMotion.resolve(context, duration);
+
+  /// Returns a reduced-motion-aware copy of these tokens for [context].
+  PiMotionTokens resolved(BuildContext context) {
+    if (!PiMotion.isReducedMotion(context)) {
+      return this;
+    }
+    return PiMotionTokens(
+      fast: Duration.zero,
+      normal: Duration.zero,
+      slow: Duration.zero,
+      easeOut: easeOut,
+      easeInOut: easeInOut,
+      overlayEnterScale: 1.0,
+      buttonPressScale: 1.0,
+      pixelPressOffset: Offset.zero,
+    );
+  }
 }
 
 /// Motion tokens for [PiPreset.modern].
 const PiMotionTokens piModernMotion = PiMotionTokens(
-  fast: Duration(milliseconds: 140),
+  fast: Duration(milliseconds: 120),
   normal: Duration(milliseconds: 200),
   slow: Duration(milliseconds: 280),
-  easeOut: Curves.easeOutCubic,
-  easeInOut: Curves.easeInOutCubic,
+  easeOut: PiMotion.easeEnter,
+  easeInOut: PiMotion.easeStandard,
   overlayEnterScale: 0.96,
   buttonPressScale: 0.98,
   pixelPressOffset: Offset.zero,
@@ -173,26 +194,35 @@ const PiMotionTokens piPixelMotion = PiMotionTokens(
 
 /// Default static motion duration and curve tokens shared across primitives.
 ///
-/// Prefer reading preset-aware tokens from `context.piTheme.motion` inside
-/// widget `build()` methods.
+/// Automatically respects `MediaQuery.disableAnimationsOf(context)` via
+/// [resolve], [fastOf], [normalOf], and [slowOf].
 abstract final class PiMotion {
-  /// Fast micro-interaction duration (hover, press, focus).
-  static const Duration fast = Duration(milliseconds: 140);
+  /// Fast micro-interaction duration (hover, press, focus): `120ms`.
+  static const Duration fast = Duration(milliseconds: 120);
 
-  /// Standard transition duration for panels and popovers.
+  /// Standard transition duration for panels and popovers: `200ms`.
   static const Duration normal = Duration(milliseconds: 200);
 
-  /// Slower transition duration for larger layout or modal animations.
+  /// Slower transition duration for larger layout or modal animations: `280ms`.
   static const Duration slow = Duration(milliseconds: 280);
 
-  /// Default constant for standard curve.
-  static const Curve standardCurve = Curves.easeOutCubic;
+  /// Symmetric standard easing curve (`cubic-bezier(0.2, 0, 0, 1)`).
+  static const Curve easeStandard = Cubic(0.2, 0.0, 0.0, 1.0);
 
-  /// Deceleration curve used for entering transitions.
-  static const Curve easeOut = Curves.easeOutCubic;
+  /// Deceleration easing curve for entering overlays/panels (`cubic-bezier(0.16, 1, 0.3, 1)`).
+  static const Curve easeEnter = Cubic(0.16, 1.0, 0.3, 1.0);
 
-  /// Symmetric easing curve used for continuous state transitions.
-  static const Curve easeInOut = Curves.easeInOutCubic;
+  /// Acceleration easing curve for exiting overlays/panels (`cubic-bezier(0.4, 0, 1, 1)`).
+  static const Curve easeExit = Cubic(0.4, 0.0, 1.0, 1.0);
+
+  /// Alias for [easeEnter].
+  static const Curve standardCurve = easeEnter;
+
+  /// Alias for [easeEnter].
+  static const Curve easeOut = easeEnter;
+
+  /// Alias for [easeStandard].
+  static const Curve easeInOut = easeStandard;
 
   /// Initial scale factor for entering overlays and modals.
   static const double overlayEnterScale = 0.96;
@@ -202,6 +232,25 @@ abstract final class PiMotion {
 
   /// Tactile pixel shift applied while pressing controls in Pixel mode.
   static const Offset pixelPressOffset = Offset(2, 2);
+
+  /// Returns whether reduced motion is enabled in the ambient [MediaQuery].
+  static bool isReducedMotion(BuildContext context) {
+    return MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+  }
+
+  /// Collapses [duration] to [Duration.zero] when reduced motion is enabled.
+  static Duration resolve(BuildContext context, Duration duration) {
+    return isReducedMotion(context) ? Duration.zero : duration;
+  }
+
+  /// Resolves [fast] respecting `MediaQuery.disableAnimationsOf(context)`.
+  static Duration fastOf(BuildContext context) => resolve(context, fast);
+
+  /// Resolves [normal] respecting `MediaQuery.disableAnimationsOf(context)`.
+  static Duration normalOf(BuildContext context) => resolve(context, normal);
+
+  /// Resolves [slow] respecting `MediaQuery.disableAnimationsOf(context)`.
+  static Duration slowOf(BuildContext context) => resolve(context, slow);
 }
 
 /// Font family constants matching `@ng-pi`.
@@ -328,35 +377,35 @@ const Map<PiDensity, PiDensityMetrics> piDensityMetricsMap =
         buttonPaddingSm: 10,
         buttonPaddingMd: 14,
         buttonPaddingLg: 18,
-        cardPadding: 14,
+        cardPadding: 12,
         cardHeaderVertical: 12,
-        cardFooterVertical: 10,
+        cardFooterVertical: 12,
       ),
       PiDensity.standard: PiDensityMetrics(
         spacingUnit: 4.0,
         controlSm: 32,
         controlMd: 40,
-        controlLg: 48,
+        controlLg: 44,
         inputHeight: 40,
         buttonPaddingSm: 12,
         buttonPaddingMd: 16,
         buttonPaddingLg: 20,
-        cardPadding: 20,
-        cardHeaderVertical: 14,
-        cardFooterVertical: 14,
+        cardPadding: 12,
+        cardHeaderVertical: 12,
+        cardFooterVertical: 12,
       ),
       PiDensity.comfortable: PiDensityMetrics(
         spacingUnit: 4.5,
-        controlSm: 40,
+        controlSm: 36,
         controlMd: 48,
-        controlLg: 56,
+        controlLg: 52,
         inputHeight: 48,
         buttonPaddingSm: 16,
         buttonPaddingMd: 22,
         buttonPaddingLg: 26,
-        cardPadding: 24,
-        cardHeaderVertical: 18,
-        cardFooterVertical: 16,
+        cardPadding: 16,
+        cardHeaderVertical: 14,
+        cardFooterVertical: 14,
       ),
     };
 

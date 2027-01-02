@@ -872,3 +872,412 @@ class _PiRatePageState extends State<PiRatePage> {
     );
   }
 }
+
+class PiDatePickerPage extends StatefulWidget {
+  const PiDatePickerPage({super.key});
+
+  @override
+  State<PiDatePickerPage> createState() => _PiDatePickerPageState();
+}
+
+class _PiDatePickerPageState extends State<PiDatePickerPage> {
+  PiDateValueFormat _format = PiDateValueFormat.iso;
+  String? _value = formatIsoWithOffset(DateTime(2027, 1, 15, 9, 30));
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        const PiDocsPageHeader(page: PiDocsPage.datePicker),
+        PiDemoBox(
+          title: 'ISO 8601 Date Picker (40px md)',
+          extra: PiRadioGroup<PiDateValueFormat>(
+            style: PiRadioGroupStyle.button,
+            value: _format,
+            onChanged: (PiDateValueFormat f) {
+              setState(() {
+                _format = f;
+                final DateTime? parsed = parseIsoOrDate(_value);
+                if (parsed != null) {
+                  _value = formatDateValue(parsed, f);
+                }
+              });
+            },
+            options: const <PiRadioOption<PiDateValueFormat>>[
+              PiRadioOption<PiDateValueFormat>(
+                value: PiDateValueFormat.iso,
+                label: 'ISO 8601',
+              ),
+              PiRadioOption<PiDateValueFormat>(
+                value: PiDateValueFormat.date,
+                label: 'YYYY-MM-DD',
+              ),
+            ],
+          ),
+          code: '''PiDatePicker(
+  label: 'Release Date',
+  value: _value,
+  valueFormat: PiDateValueFormat.${_format.name},
+  onChanged: (String? next) => setState(() => _value = next),
+)''',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 320),
+                child: PiDatePicker(
+                  label: 'Release Date',
+                  value: _value,
+                  valueFormat: _format,
+                  onChanged: (String? next) => setState(() => _value = next),
+                ),
+              ),
+              const SizedBox(height: PiSpacing.md),
+              PiBadge(
+                label: 'Emitted: ${_value ?? 'null'}',
+                variant: PiBadgeVariant.outline,
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class PiDateRangePickerPage extends StatefulWidget {
+  const PiDateRangePickerPage({super.key});
+
+  @override
+  State<PiDateRangePickerPage> createState() => _PiDateRangePickerPageState();
+}
+
+class _PiDateRangePickerPageState extends State<PiDateRangePickerPage> {
+  bool _editable = true;
+  PiDateRangeValue _range = PiDateRangeValue(
+    start: formatIsoWithOffset(DateTime(2027, 1, 5)),
+    end: formatIsoWithOffset(DateTime(2027, 2, 12)),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        const PiDocsPageHeader(page: PiDocsPage.dateRangePicker),
+        PiDemoBox(
+          title: 'Decoupled Dual-Calendar ISO 8601 Range Picker (40px md)',
+          extra: PiSwitch(
+            checked: _editable,
+            size: PiSwitchSize.sm,
+            label: 'Editable',
+            onChanged: (bool v) => setState(() => _editable = v),
+          ),
+          code: '''PiDateRangePicker(
+  label: 'Sprint Window',
+  value: _range,
+  editable: $_editable,
+  valueFormat: PiDateValueFormat.iso,
+  onChanged: (PiDateRangeValue next) => setState(() => _range = next),
+)''',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 420),
+                child: PiDateRangePicker(
+                  label: 'Sprint Window',
+                  value: _range,
+                  editable: _editable,
+                  onChanged: (PiDateRangeValue next) =>
+                      setState(() => _range = next),
+                ),
+              ),
+              const SizedBox(height: PiSpacing.md),
+              PiSpace(
+                wrap: true,
+                gap: 2,
+                children: <Widget>[
+                  PiBadge(
+                    label: 'Start: ${_range.start ?? 'null'}',
+                    variant: PiBadgeVariant.outline,
+                  ),
+                  PiBadge(
+                    label: 'End: ${_range.end ?? 'null'}',
+                    variant: PiBadgeVariant.outline,
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class PiTimePickerPage extends StatefulWidget {
+  const PiTimePickerPage({super.key});
+
+  @override
+  State<PiTimePickerPage> createState() => _PiTimePickerPageState();
+}
+
+class _PiTimePickerPageState extends State<PiTimePickerPage> {
+  bool _showSeconds = false;
+  String? _value = formatIsoWithOffset(DateTime(2027, 1, 2, 14, 30));
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        const PiDocsPageHeader(page: PiDocsPage.timePicker),
+        PiDemoBox(
+          title: 'ISO 8601 Time Picker (40px md)',
+          extra: PiSwitch(
+            checked: _showSeconds,
+            size: PiSwitchSize.sm,
+            label: 'Seconds',
+            onChanged: (bool v) => setState(() => _showSeconds = v),
+          ),
+          code: '''PiTimePicker(
+  label: 'Standup Time',
+  value: _value,
+  showSeconds: $_showSeconds,
+  onChanged: (String? next) => setState(() => _value = next),
+)''',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 280),
+                child: PiTimePicker(
+                  label: 'Standup Time',
+                  value: _value,
+                  showSeconds: _showSeconds,
+                  onChanged: (String? next) => setState(() => _value = next),
+                ),
+              ),
+              const SizedBox(height: PiSpacing.md),
+              PiBadge(
+                label: 'Emitted: ${_value ?? 'null'}',
+                variant: PiBadgeVariant.outline,
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class PiTreeSelectPage extends StatefulWidget {
+  const PiTreeSelectPage({super.key});
+
+  @override
+  State<PiTreeSelectPage> createState() => _PiTreeSelectPageState();
+}
+
+class _PiTreeSelectPageState extends State<PiTreeSelectPage> {
+  bool _allowSelectParent = false;
+  String? _selectedKey = 'design-tokens';
+
+  static const List<PiTreeSelectNode> _nodes = <PiTreeSelectNode>[
+    PiTreeSelectNode(
+      key: 'foundation',
+      label: 'Foundation',
+      children: <PiTreeSelectNode>[
+        PiTreeSelectNode(key: 'design-tokens', label: 'Design Tokens'),
+        PiTreeSelectNode(key: 'motion', label: 'PiMotion'),
+      ],
+    ),
+    PiTreeSelectNode(
+      key: 'geo',
+      label: 'Vietnam Geo',
+      children: <PiTreeSelectNode>[
+        PiTreeSelectNode(key: 'vn-2tier', label: 'Post-2025 2-Tier'),
+        PiTreeSelectNode(key: 'vn-converter', label: '3-Tier → 2-Tier Converter'),
+      ],
+    ),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        const PiDocsPageHeader(page: PiDocsPage.treeSelect),
+        PiDemoBox(
+          title: 'Hierarchical Tree Select (40px md)',
+          extra: PiSwitch(
+            checked: _allowSelectParent,
+            size: PiSwitchSize.sm,
+            label: 'Allow Select Parent',
+            onChanged: (bool v) => setState(() => _allowSelectParent = v),
+          ),
+          code: '''PiTreeSelect(
+  label: 'Module',
+  nodes: nodes,
+  value: _selectedKey,
+  allowSelectParent: $_allowSelectParent,
+  defaultExpandAll: true,
+  onChanged: (String? k) => setState(() => _selectedKey = k),
+)''',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 340),
+                child: PiTreeSelect(
+                  label: 'Module',
+                  nodes: _nodes,
+                  value: _selectedKey,
+                  allowSelectParent: _allowSelectParent,
+                  defaultExpandAll: true,
+                  onChanged: (String? k) => setState(() => _selectedKey = k),
+                ),
+              ),
+              const SizedBox(height: PiSpacing.md),
+              PiBadge(
+                label: 'Selected: ${_selectedKey ?? 'none'}',
+                variant: PiBadgeVariant.outline,
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class PiAutocompletePage extends StatefulWidget {
+  const PiAutocompletePage({super.key});
+
+  @override
+  State<PiAutocompletePage> createState() => _PiAutocompletePageState();
+}
+
+class _PiAutocompletePageState extends State<PiAutocompletePage> {
+  String _query = '';
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        const PiDocsPageHeader(page: PiDocsPage.autocomplete),
+        PiDemoBox(
+          title: 'Live-Filtering Autocomplete (40px md)',
+          code: '''PiAutocomplete(
+  label: 'Package',
+  value: _query,
+  options: const <PiAutocompleteOption>[
+    PiAutocompleteOption(value: 'fl_pi_base', description: 'Core'),
+    PiAutocompleteOption(value: 'fl_pi_geo', description: 'Vietnam Geo'),
+  ],
+  onChanged: (String v) => setState(() => _query = v),
+)''',
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 340),
+            child: PiAutocomplete(
+              label: 'Package',
+              value: _query,
+              options: const <PiAutocompleteOption>[
+                PiAutocompleteOption(value: 'fl_pi_base', description: 'Core'),
+                PiAutocompleteOption(
+                  value: 'fl_pi_data_entry',
+                  description: 'Forms',
+                ),
+                PiAutocompleteOption(
+                  value: 'fl_pi_data_display',
+                  description: 'Display',
+                ),
+                PiAutocompleteOption(
+                  value: 'fl_pi_geo',
+                  description: 'Vietnam Geo',
+                ),
+              ],
+              onChanged: (String v) => setState(() => _query = v),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class PiColorPickerPage extends StatefulWidget {
+  const PiColorPickerPage({super.key});
+
+  @override
+  State<PiColorPickerPage> createState() => _PiColorPickerPageState();
+}
+
+class _PiColorPickerPageState extends State<PiColorPickerPage> {
+  Color _color = const Color(0xFF6622CC);
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        const PiDocsPageHeader(page: PiDocsPage.colorPicker),
+        PiDemoBox(
+          title: 'Swatch & Hex Color Picker (40px md)',
+          code: '''PiColorPicker(
+  label: 'Primary Seed',
+  value: _color,
+  onChanged: (Color next) => setState(() => _color = next),
+)''',
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 240),
+            child: PiColorPicker(
+              label: 'Primary Seed',
+              value: _color,
+              onChanged: (Color next) => setState(() => _color = next),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class PiTagInputPage extends StatefulWidget {
+  const PiTagInputPage({super.key});
+
+  @override
+  State<PiTagInputPage> createState() => _PiTagInputPageState();
+}
+
+class _PiTagInputPageState extends State<PiTagInputPage> {
+  List<String> _tags = <String>['flutter', 'wasm', 'fl-pi'];
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        const PiDocsPageHeader(page: PiDocsPage.tagInput),
+        PiDemoBox(
+          title: 'Wrapping Multi-Tag Input (minHeight 40px md)',
+          code: '''PiTagInput(
+  label: 'Keywords',
+  values: _tags,
+  onChanged: (List<String> next) => setState(() => _tags = next),
+)''',
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 420),
+            child: PiTagInput(
+              label: 'Keywords',
+              values: _tags,
+              onChanged: (List<String> next) => setState(() => _tags = next),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}

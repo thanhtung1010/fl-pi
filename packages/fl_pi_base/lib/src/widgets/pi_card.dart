@@ -88,7 +88,6 @@ class _PiCardState extends State<PiCard> {
   Widget build(BuildContext context) {
     final PiTheme theme = context.piTheme;
     final PiColorPalette colors = theme.colors;
-    final PiDensityMetrics metrics = theme.densityMetrics;
     final BorderRadius borderRadius = BorderRadius.circular(theme.radii.lg);
     final bool isClickable = widget.onTap != null;
     final bool interactiveHover = widget.hoverable || isClickable;
@@ -114,16 +113,12 @@ class _PiCardState extends State<PiCard> {
               ? colors.borderHover
               : (theme.isPixel ? colors.borderStrong : colors.border));
 
-    final PiMotionTokens motion = theme.motion;
-    final double cardPad = widget.size == PiCardSize.sm
-        ? (metrics.cardPadding * 0.75).roundToDouble()
-        : metrics.cardPadding;
-    final double headerVPad = widget.size == PiCardSize.sm
-        ? (metrics.cardHeaderVertical * 0.75).roundToDouble()
-        : metrics.cardHeaderVertical;
-    final double footerVPad = widget.size == PiCardSize.sm
-        ? (metrics.cardFooterVertical * 0.75).roundToDouble()
-        : metrics.cardFooterVertical;
+    final PiMotionTokens motion = theme.motion.resolved(context);
+    final EdgeInsetsGeometry defaultSectionPadding = widget.size == PiCardSize.sm
+        ? const EdgeInsets.all(8)
+        : const EdgeInsets.all(12);
+    final EdgeInsetsGeometry resolvedBodyPadding =
+        widget.padding ?? defaultSectionPadding;
 
     final Widget content = Column(
       mainAxisSize: MainAxisSize.min,
@@ -141,10 +136,7 @@ class _PiCardState extends State<PiCard> {
               ),
             ),
             child: Padding(
-              padding: EdgeInsets.symmetric(
-                horizontal: cardPad,
-                vertical: headerVPad,
-              ),
+              padding: defaultSectionPadding,
               child:
                   widget.header ??
                   Wrap(
@@ -169,7 +161,7 @@ class _PiCardState extends State<PiCard> {
             ),
           ),
         Padding(
-          padding: widget.padding ?? EdgeInsets.all(cardPad),
+          padding: resolvedBodyPadding,
           child: DefaultTextStyle.merge(
             style: theme.typography.body.copyWith(color: colors.textSecondary),
             textHeightBehavior: piNormalizedTextHeightBehavior,
@@ -188,10 +180,7 @@ class _PiCardState extends State<PiCard> {
               ),
             ),
             child: Padding(
-              padding: EdgeInsets.symmetric(
-                horizontal: cardPad,
-                vertical: footerVPad,
-              ),
+              padding: defaultSectionPadding,
               child: widget.footer,
             ),
           ),

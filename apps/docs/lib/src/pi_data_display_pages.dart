@@ -906,7 +906,8 @@ class PiSchedulePage extends StatefulWidget {
 }
 
 class _PiSchedulePageState extends State<PiSchedulePage> {
-  String _feedback = 'Tap any event or hourly slot';
+  String _feedback = 'Tap any event, slot, or navigation button';
+  String _isoOutput = formatIsoWithOffset(DateTime.now());
 
   List<PiScheduleEvent> _sampleEvents() {
     final DateTime now = DateTime.now();
@@ -972,17 +973,29 @@ class _PiSchedulePageState extends State<PiSchedulePage> {
   onEventTap: (PiScheduleEvent ev) => PiToast.info(context, ev.title),
   onSlotTap: (DateTime slot) {},
 )''',
-          child: PiSchedule(
-            events: _sampleEvents(),
-            onEventTap: (PiScheduleEvent ev) => setState(
-              () => _feedback = ev.allDay
-                  ? 'All-day: ${ev.title}'
-                  : 'Event: ${ev.title} (${piFormatScheduleRange(ev.start, ev.end)})',
-            ),
-            onSlotTap: (DateTime slot) => setState(
-              () =>
-                  _feedback = 'Slot tapped: ${piFormatScheduleHour(slot.hour)}',
-            ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              PiSchedule(
+                events: _sampleEvents(),
+                valueFormat: PiDateValueFormat.iso,
+                onDateChanged: (String iso) => setState(() => _isoOutput = iso),
+                onEventTap: (PiScheduleEvent ev) => setState(
+                  () => _feedback = ev.allDay
+                      ? 'All-day: ${ev.title}'
+                      : 'Event: ${ev.title} (${piFormatScheduleRange(ev.start, ev.end)})',
+                ),
+                onSlotTapFormatted: (String iso) => setState(() {
+                  _isoOutput = iso;
+                  _feedback = 'Slot ISO: $iso';
+                }),
+              ),
+              const SizedBox(height: PiSpacing.md),
+              PiBadge(
+                label: 'ISO 8601: $_isoOutput',
+                variant: PiBadgeVariant.outline,
+              ),
+            ],
           ),
         ),
       ],
@@ -1097,6 +1110,181 @@ class _PiWatermarkPageState extends State<PiWatermarkPage> {
                 ),
               ),
             ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class PiPaginationPage extends StatefulWidget {
+  const PiPaginationPage({super.key});
+
+  @override
+  State<PiPaginationPage> createState() => _PiPaginationPageState();
+}
+
+class _PiPaginationPageState extends State<PiPaginationPage> {
+  int _page = 2;
+  int _pageSize = 10;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        const PiDocsPageHeader(page: PiDocsPage.pagination),
+        PiDemoBox(
+          title: 'Responsive Breakpoint Pagination',
+          code: '''PiPagination(
+  currentPage: _page,
+  totalItems: 128,
+  pageSize: _pageSize,
+  pageSizeOptions: const <int>[10, 20, 50],
+  onPageChanged: (int p) => setState(() => _page = p),
+  onPageSizeChanged: (int s) => setState(() { _pageSize = s; _page = 1; }),
+)''',
+          child: PiPagination(
+            currentPage: _page,
+            totalItems: 128,
+            pageSize: _pageSize,
+            pageSizeOptions: const <int>[10, 20, 50],
+            onPageChanged: (int p) => setState(() => _page = p),
+            onPageSizeChanged: (int s) => setState(() {
+              _pageSize = s;
+              _page = 1;
+            }),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class PiCarouselPage extends StatefulWidget {
+  const PiCarouselPage({super.key});
+
+  @override
+  State<PiCarouselPage> createState() => _PiCarouselPageState();
+}
+
+class _PiCarouselPageState extends State<PiCarouselPage> {
+  int _activeIndex = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final PiTheme theme = context.piTheme;
+    final PiColorPalette c = theme.colors;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        const PiDocsPageHeader(page: PiDocsPage.carousel),
+        PiDemoBox(
+          title: 'Smooth 450ms Slide Carousel',
+          extra: PiBadge(
+            label: 'Slide ${_activeIndex + 1} / 3',
+            variant: PiBadgeVariant.outline,
+          ),
+          code: '''PiCarousel(
+  height: 200,
+  transitionDuration: const Duration(milliseconds: 450),
+  items: slides,
+  onPageChanged: (int idx) => setState(() => _activeIndex = idx),
+)''',
+          child: PiCarousel(
+            height: 200,
+            onPageChanged: (int idx) => setState(() => _activeIndex = idx),
+            items: <Widget>[
+              ColoredBox(
+                color: c.primarySubtle,
+                child: const Center(
+                  child: PiText('1 · Modern & Pixel Presets', variant: PiTextVariant.h3),
+                ),
+              ),
+              ColoredBox(
+                color: c.infoBg,
+                child: const Center(
+                  child: PiText('2 · Exact 40px Control Heights', variant: PiTextVariant.h3),
+                ),
+              ),
+              ColoredBox(
+                color: c.successBg,
+                child: const Center(
+                  child: PiText('3 · Full Vietnam Geo Parity', variant: PiTextVariant.h3),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class PiTreePage extends StatefulWidget {
+  const PiTreePage({super.key});
+
+  @override
+  State<PiTreePage> createState() => _PiTreePageState();
+}
+
+class _PiTreePageState extends State<PiTreePage> {
+  bool _checkable = false;
+  Set<String> _selected = <String>{'theme'};
+  Set<String> _checked = <String>{'theme'};
+
+  static const List<PiTreeNode> _nodes = <PiTreeNode>[
+    PiTreeNode(
+      key: 'base',
+      label: 'fl_pi_base',
+      icon: PiIcons.folder,
+      children: <PiTreeNode>[
+        PiTreeNode(key: 'theme', label: 'PiTheme & PiMotion', icon: PiIcons.fileText),
+        PiTreeNode(key: 'button', label: 'PiButton (max 40px)', icon: PiIcons.fileText),
+      ],
+    ),
+    PiTreeNode(
+      key: 'geo',
+      label: 'fl_pi_geo',
+      icon: PiIcons.folder,
+      children: <PiTreeNode>[
+        PiTreeNode(key: 'countries', label: '249 ISO Countries', icon: PiIcons.globe),
+        PiTreeNode(key: 'vn', label: '34 VN Provinces / 3,321 Wards', icon: PiIcons.mapPin),
+      ],
+    ),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        const PiDocsPageHeader(page: PiDocsPage.tree),
+        PiDemoBox(
+          title: 'Selectable & Checkable Tree View',
+          extra: PiSwitch(
+            checked: _checkable,
+            size: PiSwitchSize.sm,
+            label: 'Checkable',
+            onChanged: (bool v) => setState(() => _checkable = v),
+          ),
+          code: '''PiTree(
+  nodes: nodes,
+  checkable: $_checkable,
+  defaultExpandAll: true,
+  selectedKeys: _selected,
+  checkedKeys: _checked,
+  onSelect: (Set<String> next) => setState(() => _selected = next),
+  onCheck: (Set<String> next) => setState(() => _checked = next),
+)''',
+          child: PiTree(
+            nodes: _nodes,
+            checkable: _checkable,
+            defaultExpandAll: true,
+            selectedKeys: _selected,
+            checkedKeys: _checked,
+            onSelect: (Set<String> next) => setState(() => _selected = next),
+            onCheck: (Set<String> next) => setState(() => _checked = next),
           ),
         ),
       ],

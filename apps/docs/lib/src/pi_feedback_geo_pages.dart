@@ -149,6 +149,14 @@ PiNotification.show(
                 ),
               ),
               PiButton(
+                label: 'Top PiMessage',
+                variant: PiButtonVariant.outline,
+                onPressed: () => PiMessage.success(
+                  context,
+                  'Rendered above sticky header in root Overlay',
+                ),
+              ),
+              PiButton(
                 label: 'Rich Notification',
                 leadingIcon: const PiIcon(PiIcons.bell),
                 onPressed: () => PiNotification.show(
@@ -178,15 +186,18 @@ class PiDialogPage extends StatefulWidget {
 
 class _PiDialogPageState extends State<PiDialogPage> {
   String _status = 'Closed';
+  bool _maskClosable = true;
 
   void _openModal({required bool danger}) {
     unawaited(
       showPiDialog<bool>(
         context: context,
+        maskClosable: _maskClosable,
         builder: (BuildContext dialogContext) {
           return PiModal(
-            title: danger ? 'Delete Workspace Tokens?' : 'Publish fl-pi v0.1.0',
+            title: danger ? 'Delete Workspace Tokens?' : 'Publish fl-pi v0.1.4',
             danger: danger,
+            maskClosable: _maskClosable,
             confirmText: danger ? 'Delete' : 'Publish',
             onCancel: () => Navigator.of(dialogContext).pop(false),
             onConfirm: () {
@@ -194,16 +205,16 @@ class _PiDialogPageState extends State<PiDialogPage> {
               setState(
                 () => _status = danger
                     ? 'Confirmed danger modal'
-                    : 'Published v0.1.0',
+                    : 'Published v0.1.4',
               );
               PiToast.success(
                 context,
-                danger ? 'Workspace item deleted' : 'Release v0.1.0 published',
+                danger ? 'Workspace item deleted' : 'Release v0.1.4 published',
               );
             },
             body: PiText(
               danger
-                  ? 'This action removes all custom theme overrides. Press Escape or click outside to cancel.'
+                  ? 'This action removes all custom theme overrides. Press Escape or click outside (when maskClosable is true) to cancel.'
                   : 'All 10 packages passed static analysis and widget tests across Modern and Pixel presets.',
             ),
           );
@@ -220,7 +231,18 @@ class _PiDialogPageState extends State<PiDialogPage> {
         const PiDocsPageHeader(page: PiDocsPage.dialog),
         PiDemoBox(
           title: 'PiModal & showPiConfirmDialog',
-          extra: PiBadge(label: _status, variant: PiBadgeVariant.outline),
+          extra: PiSpace(
+            gap: 2,
+            children: <Widget>[
+              PiSwitch(
+                checked: _maskClosable,
+                size: PiSwitchSize.sm,
+                label: 'maskClosable',
+                onChanged: (bool v) => setState(() => _maskClosable = v),
+              ),
+              PiBadge(label: _status, variant: PiBadgeVariant.outline),
+            ],
+          ),
           code: '''showPiDialog<bool>(
   context: context,
   builder: (BuildContext dialogContext) => PiModal(
@@ -1201,6 +1223,8 @@ class PiVnAddressConverterPage extends StatefulWidget {
 class _PiVnAddressConverterPageState extends State<PiVnAddressConverterPage> {
   PiGeoLocale _locale = PiGeoLocale.vi;
   bool _showStreet = true;
+  bool _showDefaultResult = false;
+  bool _loading = false;
   PiAddressValue? _appliedAddress;
 
   @override
@@ -1231,22 +1255,40 @@ class _PiVnAddressConverterPageState extends State<PiVnAddressConverterPage> {
                 label: 'Street Field',
                 onChanged: (bool v) => setState(() => _showStreet = v),
               ),
+              PiSwitch(
+                checked: _showDefaultResult,
+                size: PiSwitchSize.sm,
+                label: 'Default Result',
+                onChanged: (bool v) => setState(() => _showDefaultResult = v),
+              ),
+              PiSwitch(
+                checked: _loading,
+                size: PiSwitchSize.sm,
+                label: 'Loading',
+                onChanged: (bool v) => setState(() => _loading = v),
+              ),
             ],
           ),
           code: '''PiVnAddressConverter(
   initialOldPath: const <String>['79', '760', '26740'],
+  initialStreet: '68 Nguyễn Huệ',
   locale: PiGeoLocale.${_locale.name},
   showStreet: $_showStreet,
+  showDefaultResult: $_showDefaultResult,
+  loading: $_loading,
   onApplied: (PiAddressValue mapped) => setState(() => _appliedAddress = mapped),
 )''',
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
               PiVnAddressConverter(
+                key: ValueKey<bool>(_showDefaultResult),
                 initialOldPath: const <String>['79', '760', '26740'],
                 initialStreet: '68 Nguyễn Huệ',
                 locale: _locale,
                 showStreet: _showStreet,
+                showDefaultResult: _showDefaultResult,
+                loading: _loading,
                 onApplied: (PiAddressValue mapped) {
                   setState(() => _appliedAddress = mapped);
                   PiToast.success(

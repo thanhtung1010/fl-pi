@@ -185,14 +185,18 @@ class _PiOverlayState extends State<PiOverlay>
     if (overlayState == null) {
       return;
     }
-    final PiMotionTokens motion = context.piTheme.motion;
+    final PiMotionTokens motion = context.piTheme.motion.resolved(context);
     _animController.duration = motion.fast;
     _animController.reverseDuration = motion.fast;
     _isClosing = false;
 
     if (_entry != null) {
       _registerKeyHandler();
-      _animController.forward();
+      if (motion.fast == Duration.zero) {
+        _animController.value = 1.0;
+      } else {
+        _animController.forward();
+      }
       _entry!.markNeedsBuild();
       return;
     }
@@ -200,7 +204,11 @@ class _PiOverlayState extends State<PiOverlay>
     _registerKeyHandler();
     _entry = OverlayEntry(builder: _buildOverlayEntry);
     overlayState.insert(_entry!);
-    _animController.forward(from: 0);
+    if (motion.fast == Duration.zero) {
+      _animController.value = 1.0;
+    } else {
+      _animController.forward(from: 0);
+    }
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && _entry != null) {
@@ -215,10 +223,11 @@ class _PiOverlayState extends State<PiOverlay>
     }
     _unregisterKeyHandler();
     _isClosing = true;
-    final PiMotionTokens motion = context.piTheme.motion;
+    final PiMotionTokens motion = context.piTheme.motion.resolved(context);
     _animController.reverseDuration = motion.fast;
     _entry?.markNeedsBuild();
-    if (_animController.status == AnimationStatus.dismissed) {
+    if (motion.fast == Duration.zero ||
+        _animController.status == AnimationStatus.dismissed) {
       _removeEntry();
     } else {
       _animController.reverse();
@@ -345,7 +354,8 @@ class _PiOverlayState extends State<PiOverlay>
       PiOverlayPlacement.rightEnd => Offset(-slideDist, 0),
     };
 
-    final PiMotionTokens motion = theme.motion;
+    final PiMotionTokens motion = theme.motion.resolved(context);
+    final Curve activeCurve = _isClosing ? PiMotion.easeExit : PiMotion.easeEnter;
 
     return PiThemeScope(
       theme: theme,
@@ -368,7 +378,7 @@ class _PiOverlayState extends State<PiOverlay>
               child: AnimatedBuilder(
                 animation: _animController,
                 builder: (BuildContext ctx, Widget? child) {
-                  final double t = motion.easeOut.transform(
+                  final double t = activeCurve.transform(
                     _animController.value,
                   );
                   final double scale =

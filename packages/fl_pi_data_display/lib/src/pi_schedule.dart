@@ -15,7 +15,9 @@ class PiSchedule extends StatefulWidget {
     super.key,
     required this.events,
     this.initialDate,
+    this.initialDateString,
     this.initialView = PiScheduleView.week,
+    this.valueFormat = PiDateValueFormat.iso,
     this.startHour = PiScheduleConstants.defaultStartHour,
     this.endHour = PiScheduleConstants.defaultEndHour,
     this.hourHeight = PiScheduleConstants.hourHeight,
@@ -23,6 +25,8 @@ class PiSchedule extends StatefulWidget {
     this.showCurrentTime = true,
     this.onEventTap,
     this.onSlotTap,
+    this.onSlotTapFormatted,
+    this.onDateChanged,
   });
 
   /// The events configuration value.
@@ -31,8 +35,16 @@ class PiSchedule extends StatefulWidget {
   /// The initial date configuration value.
   final DateTime? initialDate;
 
+  /// Optional initial date as an ISO 8601 (`YYYY-MM-DDTHH:mm:ss±HH:mm`) or
+  /// `YYYY-MM-DD` string. Takes precedence over [initialDate] when valid.
+  final String? initialDateString;
+
   /// The initial view configuration value.
   final PiScheduleView initialView;
+
+  /// Output string format for [onDateChanged] and [onSlotTapFormatted]
+  /// (defaults to [PiDateValueFormat.iso]).
+  final PiDateValueFormat valueFormat;
 
   /// The start hour configuration value.
   final int startHour;
@@ -55,6 +67,15 @@ class PiSchedule extends StatefulWidget {
   /// Callback invoked when slot tap occurs.
   final ValueChanged<DateTime>? onSlotTap;
 
+  /// Callback invoked when a slot is tapped, emitting a formatted ISO 8601 or
+  /// `YYYY-MM-DD` string according to [valueFormat].
+  final ValueChanged<String>? onSlotTapFormatted;
+
+  /// Callback invoked when navigating dates (`Today` / `Previous` / `Next`),
+  /// emitting a formatted ISO 8601 or `YYYY-MM-DD` string according to
+  /// [valueFormat].
+  final ValueChanged<String>? onDateChanged;
+
   @override
   State<PiSchedule> createState() => _PiScheduleState();
 }
@@ -74,7 +95,10 @@ class _PiScheduleState extends State<PiSchedule> {
   @override
   void initState() {
     super.initState();
-    _anchorDate = widget.initialDate ?? DateTime.now();
+    _anchorDate =
+        parseIsoOrDate(widget.initialDateString) ??
+        widget.initialDate ??
+        DateTime.now();
     _view = widget.initialView;
     _syncClockTimer();
   }
@@ -148,6 +172,9 @@ class _PiScheduleState extends State<PiSchedule> {
         );
       }
     });
+    widget.onDateChanged?.call(
+      formatDateValue(_anchorDate, widget.valueFormat),
+    );
   }
 
   Color _toneColor(PiColorPalette c, PiScheduleEventTone tone) {
@@ -240,8 +267,13 @@ class _PiScheduleState extends State<PiSchedule> {
                           label: l10n.scheduleToday,
                           size: PiButtonSize.sm,
                           variant: PiButtonVariant.outline,
-                          onPressed: () =>
-                              setState(() => _anchorDate = DateTime.now()),
+                          onPressed: () {
+                            final DateTime now = DateTime.now();
+                            setState(() => _anchorDate = now);
+                            widget.onDateChanged?.call(
+                              formatDateValue(now, widget.valueFormat),
+                            );
+                          },
                         ),
                         const SizedBox(width: 6),
                         PiButton(
@@ -468,7 +500,9 @@ class _PiScheduleState extends State<PiSchedule> {
                             '${day.year}-${day.month}-${day.day}-${_safeStartHour + i}';
                         final bool isHovered = _hoveredSlotKey == slotKey;
                         return MouseRegion(
-                          cursor: widget.onSlotTap != null
+                          cursor:
+                              (widget.onSlotTap != null ||
+                                  widget.onSlotTapFormatted != null)
                               ? SystemMouseCursors.click
                               : SystemMouseCursors.basic,
                           onEnter: (_) =>
@@ -480,16 +514,22 @@ class _PiScheduleState extends State<PiSchedule> {
                           }),
                           child: GestureDetector(
                             behavior: HitTestBehavior.opaque,
-                            onTap: widget.onSlotTap == null
+                            onTap:
+                                (widget.onSlotTap == null &&
+                                    widget.onSlotTapFormatted == null)
                                 ? null
-                                : () => widget.onSlotTap!(
-                                    DateTime(
+                                : () {
+                                    final DateTime slot = DateTime(
                                       day.year,
                                       day.month,
                                       day.day,
                                       _safeStartHour + i,
-                                    ),
-                                  ),
+                                    );
+                                    widget.onSlotTap?.call(slot);
+                                    widget.onSlotTapFormatted?.call(
+                                      formatDateValue(slot, widget.valueFormat),
+                                    );
+                                  },
                             child: AnimatedContainer(
                               duration: theme.motion.fast,
                               curve: theme.motion.easeOut,

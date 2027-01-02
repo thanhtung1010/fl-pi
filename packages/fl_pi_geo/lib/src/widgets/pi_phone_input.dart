@@ -1,8 +1,5 @@
-import 'dart:math' as math;
-
 import 'package:fl_pi_base/fl_pi_base.dart';
 import 'package:fl_pi_data_entry/fl_pi_data_entry.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../data/countries_data.dart';
@@ -11,11 +8,12 @@ import '../pi_geo_utils.dart';
 
 /// Composite international phone input mirroring `@ng-pi/geo` `PiPhoneInput`.
 ///
-/// Combines a searchable dial-code country trigger (`🇻🇳 +84`) with a pure-Dart
-/// `AsYouType` formatted phone field (`EditableText`). Strips domestic trunk
-/// prefixes (`0901234567` -> `+84901234567`), auto-detects international `+`
-/// prefixes, emits canonical E.164 values via [onChanged], and reports rich
-/// [PiPhoneValue] metadata via [onPhoneMetaChanged].
+/// Reuses [PiSelect] (`searchable: true`, full trigger-width dropdown alignment,
+/// `40.0` option row height) for the dial-code country selector, enforces exact
+/// `40.0` `md` control height, exposes an inline [loading] spinner inside the
+/// trigger, formats domestic/international numbers offline via pure-Dart
+/// `AsYouType` rules, strips domestic trunk prefixes (`0901234567` ->
+/// `+84901234567`), and emits rich [PiPhoneValue] metadata.
 class PiPhoneInput extends StatefulWidget {
   /// Creates a composite international phone input.
   const PiPhoneInput({
@@ -30,6 +28,7 @@ class PiPhoneInput extends StatefulWidget {
     this.locale,
     this.showFlag = true,
     this.allowClear = false,
+    this.loading = false,
     this.size = PiInputSize.md,
     this.status = PiGeoStatus.standard,
     this.disabled = false,
@@ -73,7 +72,11 @@ class PiPhoneInput extends StatefulWidget {
   /// Whether a clear icon button is shown when text is non-empty.
   final bool allowClear;
 
-  /// Density-scaled control height variant.
+  /// Whether country/phone metadata is loading; renders an inline spinner
+  /// inside the `40.0` trigger without blocking page rendering.
+  final bool loading;
+
+  /// Density-scaled control height variant (`sm: 32`, `md: 40`, `lg: 44`).
   final PiInputSize size;
 
   /// Semantic validation status tone.
@@ -111,28 +114,21 @@ class PiPhoneInput extends StatefulWidget {
 
 class _PiPhoneInputState extends State<PiPhoneInput> {
   final TextEditingController _numberController = TextEditingController();
-  final TextEditingController _searchController = TextEditingController();
   final FocusNode _numberFocusNode = FocusNode();
-  final FocusNode _triggerFocusNode = FocusNode();
-  final FocusNode _searchFocusNode = FocusNode();
-  final ScrollController _listScrollController = ScrollController();
 
   late String _activeCountryCode;
-  bool _open = false;
   bool _hovered = false;
   bool _focused = false;
-  String _query = '';
-  int? _highlightedIndex;
   String? _lastEmittedE164;
 
-  bool get _isInteractive => !widget.disabled && !widget.readOnly;
+  bool get _isInteractive =>
+      !widget.disabled && !widget.readOnly && !widget.loading;
 
   @override
   void initState() {
     super.initState();
     _activeCountryCode = _normalizeCountryCode(widget.defaultCountry);
     _numberFocusNode.addListener(_onFocusChanged);
-    _triggerFocusNode.addListener(_onFocusChanged);
     _syncFromExternalValue(widget.value);
   }
 
@@ -151,13 +147,8 @@ class _PiPhoneInputState extends State<PiPhoneInput> {
   @override
   void dispose() {
     _numberFocusNode.removeListener(_onFocusChanged);
-    _triggerFocusNode.removeListener(_onFocusChanged);
     _numberController.dispose();
-    _searchController.dispose();
     _numberFocusNode.dispose();
-    _triggerFocusNode.dispose();
-    _searchFocusNode.dispose();
-    _listScrollController.dispose();
     super.dispose();
   }
 
@@ -202,7 +193,7 @@ class _PiPhoneInputState extends State<PiPhoneInput> {
   }
 
   void _onFocusChanged() {
-    final bool next = _numberFocusNode.hasFocus || _triggerFocusNode.hasFocus;
+    final bool next = _numberFocusNode.hasFocus;
     if (mounted && _focused != next) {
       setState(() => _focused = next);
     }
@@ -239,9 +230,6 @@ class _PiPhoneInputState extends State<PiPhoneInput> {
       widget.onCountryChanged?.call(parsed.countryCode);
     }
 
-    // Format AsYouType while preserving natural domestic typing (if the user
-    // typed with `+`, normalize display into national format once a country
-    // dial code was detected, matching `@ng-pi/geo`).
     final String formattedDisplay = trimmed.startsWith('+')
         ? (parsed.nationalNumber.isNotEmpty
               ? parsed.nationalNumber
@@ -270,137 +258,25 @@ class _PiPhoneInputState extends State<PiPhoneInput> {
     setState(() {});
   }
 
-  void _selectCountry(PiCountry country) {
-    if (!_isInteractive) {
+  void _handleCountrySelected(String? countryCode) {
+    if (!_isInteractive || countryCode == null || countryCode.isEmpty) {
       return;
     }
-    final bool changed = _activeCountryCode != country.code;
-    setState(() {
-      _activeCountryCode = country.code;
-      _open = false;
-      _query = '';
-      _searchController.clear();
-      _highlightedIndex = null;
-    });
+    final String upper = countryCode.toUpperCase();
+    final bool changed = _activeCountryCode != upper;
+    setState(() => _activeCountryCode = upper);
     if (changed) {
-      widget.onCountryChanged?.call(country.code);
+      widget.onCountryChanged?.call(upper);
     }
     _processInput(_numberController.text, forceCountry: true);
     _numberFocusNode.requestFocus();
-  }
-
-  void _toggleCountryPicker() {
-    if (!_isInteractive) {
-      return;
-    }
-    setState(() {
-      _open = !_open;
-      _query = '';
-      _searchController.clear();
-      _highlightedIndex = null;
-    });
-    if (_open) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && _open) {
-          _searchFocusNode.requestFocus();
-        }
-      });
-    }
-  }
-
-  void _closeCountryPicker() {
-    if (!_open) {
-      return;
-    }
-    setState(() {
-      _open = false;
-      _query = '';
-      _searchController.clear();
-      _highlightedIndex = null;
-    });
-  }
-
-  List<PiCountry> _filteredCountries() {
-    final List<PiCountry> ordered = sortPiCountriesWithPreferred(
-      widget.countries,
-      widget.preferredCountries,
-    );
-    final String q = _query.trim().toLowerCase();
-    if (q.isEmpty) {
-      return ordered;
-    }
-    return ordered
-        .where((PiCountry c) {
-          return c.nameEn.toLowerCase().contains(q) ||
-              c.nameVi.toLowerCase().contains(q) ||
-              c.code.toLowerCase().contains(q) ||
-              (c.alpha3?.toLowerCase().contains(q) ?? false) ||
-              c.dialCode.toLowerCase().contains(q);
-        })
-        .toList(growable: false);
-  }
-
-  KeyEventResult _handleTriggerKeyEvent(FocusNode node, KeyEvent event) {
-    if ((event is! KeyDownEvent && event is! KeyRepeatEvent) ||
-        !_isInteractive) {
-      return KeyEventResult.ignored;
-    }
-    final LogicalKeyboardKey key = event.logicalKey;
-    if (key == LogicalKeyboardKey.escape && _open) {
-      _closeCountryPicker();
-      return KeyEventResult.handled;
-    }
-    if (key == LogicalKeyboardKey.enter ||
-        key == LogicalKeyboardKey.space ||
-        key == LogicalKeyboardKey.arrowDown) {
-      if (!_open) {
-        _toggleCountryPicker();
-        return KeyEventResult.handled;
-      }
-    }
-    return KeyEventResult.ignored;
-  }
-
-  KeyEventResult _handlePanelKeyEvent(FocusNode node, KeyEvent event) {
-    if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
-      return KeyEventResult.ignored;
-    }
-    final LogicalKeyboardKey key = event.logicalKey;
-    final List<PiCountry> filtered = _filteredCountries();
-    if (key == LogicalKeyboardKey.escape) {
-      _closeCountryPicker();
-      _triggerFocusNode.requestFocus();
-      return KeyEventResult.handled;
-    }
-    if (key == LogicalKeyboardKey.arrowDown && filtered.isNotEmpty) {
-      setState(
-        () => _highlightedIndex =
-            ((_highlightedIndex ?? -1) + 1) % filtered.length,
-      );
-      return KeyEventResult.handled;
-    }
-    if (key == LogicalKeyboardKey.arrowUp && filtered.isNotEmpty) {
-      setState(
-        () => _highlightedIndex =
-            ((_highlightedIndex ?? filtered.length) - 1 + filtered.length) %
-            filtered.length,
-      );
-      return KeyEventResult.handled;
-    }
-    if (key == LogicalKeyboardKey.enter &&
-        _highlightedIndex != null &&
-        _highlightedIndex! >= 0 &&
-        _highlightedIndex! < filtered.length) {
-      _selectCountry(filtered[_highlightedIndex!]);
-      return KeyEventResult.handled;
-    }
-    return KeyEventResult.ignored;
   }
 
   @override
   Widget build(BuildContext context) {
     final PiTheme theme = context.piTheme;
     final PiColorPalette c = theme.colors;
+    final PiMotionTokens motion = theme.motion.resolved(context);
     final PiGeoLocale effectiveLocale = resolvePiGeoLocale(
       context,
       override: widget.locale,
@@ -410,6 +286,15 @@ class _PiPhoneInputState extends State<PiPhoneInput> {
       activeCountry.code,
       countries: widget.countries,
     );
+
+    final List<PiCountry> orderedCountries = sortPiCountriesWithPreferred(
+      widget.countries,
+      widget.preferredCountries,
+    );
+    final Map<String, PiCountry> byCode = <String, PiCountry>{
+      for (final PiCountry country in orderedCountries)
+        country.code.toUpperCase(): country,
+    };
 
     final bool hasError =
         (widget.errorText != null && widget.errorText!.isNotEmpty) ||
@@ -425,16 +310,6 @@ class _PiPhoneInputState extends State<PiPhoneInput> {
     final Color focusColor = hasError
         ? c.error
         : (hasWarning ? c.warning : c.primary);
-    final Color borderColor = widget.disabled
-        ? c.border
-        : (hasError
-              ? c.error
-              : (hasWarning
-                    ? c.warning
-                    : (_open || _focused
-                          ? c.primary
-                          : (_hovered ? c.borderHover : c.borderStrong))));
-
     final TextStyle textStyle = theme.typography.body.copyWith(
       fontSize: widget.size == PiInputSize.sm ? 13 : 14,
       height: 1.25,
@@ -447,399 +322,299 @@ class _PiPhoneInputState extends State<PiPhoneInput> {
             ? rule.exampleNational
             : PiGeoStrings.text(effectiveLocale, 'phonePlaceholder'));
 
-    final Widget compositeField = MouseRegion(
-      cursor: widget.disabled
-          ? SystemMouseCursors.forbidden
-          : SystemMouseCursors.text,
-      onEnter: (_) => setState(() => _hovered = true),
-      onExit: (_) => setState(() => _hovered = false),
-      child: AnimatedContainer(
-        duration: theme.motion.fast,
-        curve: theme.motion.easeOut,
-        height: height,
-        decoration: BoxDecoration(
-          color: widget.disabled
-              ? c.bgDisabled
-              : (widget.readOnly ? c.bgSubtle : c.surface),
-          borderRadius: BorderRadius.circular(theme.radii.md),
-          border: Border.all(
-            color: borderColor,
-            width: (_open || _focused) && !widget.disabled && theme.isPixel
-                ? theme.borders.focusRingWidth
-                : theme.borders.thin,
+    final List<PiSelectOption<String>> countryOptions = orderedCountries
+        .map(
+          (PiCountry country) => PiSelectOption<String>(
+            value: country.code.toUpperCase(),
+            label: country.localizedName(effectiveLocale),
+            searchText:
+                '${country.nameEn} ${country.nameVi} ${country.code} '
+                '${country.alpha3 ?? ''} ${country.dialCode}',
           ),
-          boxShadow: (_open || _focused) && !widget.disabled && !theme.isPixel
-              ? <BoxShadow>[
-                  BoxShadow(
-                    color: focusColor.withValues(alpha: 0.22),
-                    spreadRadius: 2,
+        )
+        .toList(growable: false);
+
+    return PiSelect<String>(
+      options: countryOptions,
+      value: activeCountry.code.toUpperCase(),
+      onChanged: _handleCountrySelected,
+      searchable: true,
+      loading: widget.loading,
+      disabled: widget.disabled,
+      readOnly: widget.readOnly,
+      size: widget.size,
+      optionHeight: 40.0,
+      label: widget.label,
+      hintText: widget.hintText,
+      errorText: widget.errorText,
+      status: hasError
+          ? PiInputStatus.error
+          : (hasWarning ? PiInputStatus.warning : PiInputStatus.standard),
+      searchPlaceholder:
+          widget.searchPlaceholder ??
+          PiGeoStrings.text(effectiveLocale, 'phoneSearchPlaceholder'),
+      emptyText:
+          widget.emptyText ??
+          PiGeoStrings.text(effectiveLocale, 'countryEmptyText'),
+      optionBuilder:
+          (
+            BuildContext ctx,
+            PiSelectOption<String> opt,
+            bool isSelected,
+            bool isHighlighted,
+          ) {
+            final PiCountry? country = byCode[opt.value];
+            final String displayName =
+                country?.localizedName(effectiveLocale) ?? opt.label;
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: <Widget>[
+                if (widget.showFlag && country != null) ...<Widget>[
+                  Text(
+                    country.flag,
+                    textHeightBehavior: piNormalizedTextHeightBehavior,
+                    style: theme.typography.body.copyWith(fontSize: 15),
                   ),
-                ]
-              : const <BoxShadow>[],
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            // Dial-code country trigger
-            Semantics(
-              button: true,
-              enabled: !widget.disabled,
-              expanded: _open,
-              label: PiGeoStrings.text(
-                effectiveLocale,
-                'phoneCountryButtonLabel',
+                  const SizedBox(width: PiSpacing.sm),
+                ],
+                Expanded(
+                  child: Text(
+                    displayName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textHeightBehavior: piNormalizedTextHeightBehavior,
+                    style: theme.typography.body.copyWith(
+                      fontSize: 13,
+                      fontWeight: isSelected
+                          ? FontWeight.w600
+                          : FontWeight.w400,
+                      color: isSelected ? c.primary : c.text,
+                    ),
+                  ),
+                ),
+                if (country != null) ...<Widget>[
+                  const SizedBox(width: PiSpacing.sm),
+                  Text(
+                    country.dialCode,
+                    textHeightBehavior: piNormalizedTextHeightBehavior,
+                    style: theme.typography.caption.copyWith(
+                      fontSize: 11.5,
+                      color: c.textSecondary,
+                    ),
+                  ),
+                ],
+                if (isSelected) ...<Widget>[
+                  const SizedBox(width: PiSpacing.sm),
+                  PiIcon(PiIcons.check, size: 14, color: c.primary),
+                ],
+              ],
+            );
+          },
+      triggerBuilder: (BuildContext ctx, VoidCallback toggle, bool isOpen) {
+        final Color borderColor = widget.disabled
+            ? c.border
+            : (hasError
+                  ? c.error
+                  : (hasWarning
+                        ? c.warning
+                        : (isOpen || _focused
+                              ? c.primary
+                              : (_hovered ? c.borderHover : c.borderStrong))));
+
+        return MouseRegion(
+          cursor: widget.disabled
+              ? SystemMouseCursors.forbidden
+              : (widget.loading
+                    ? SystemMouseCursors.wait
+                    : SystemMouseCursors.text),
+          onEnter: (_) => setState(() => _hovered = true),
+          onExit: (_) => setState(() => _hovered = false),
+          child: AnimatedContainer(
+            duration: motion.fast,
+            curve: PiMotion.easeStandard,
+            constraints: BoxConstraints(minHeight: height, maxHeight: height),
+            height: height,
+            decoration: BoxDecoration(
+              color: widget.disabled
+                  ? c.bgDisabled
+                  : (widget.readOnly ? c.bgSubtle : c.surface),
+              borderRadius: BorderRadius.circular(theme.radii.md),
+              border: Border.all(
+                color: borderColor,
+                width:
+                    (isOpen || _focused) && !widget.disabled && theme.isPixel
+                    ? theme.borders.focusRingWidth
+                    : theme.borders.thin,
               ),
-              value: '${activeCountry.code} ${activeCountry.dialCode}',
-              child: Focus(
-                focusNode: _triggerFocusNode,
-                canRequestFocus: !widget.disabled,
-                onKeyEvent: _handleTriggerKeyEvent,
-                child: MouseRegion(
-                  cursor: _isInteractive
-                      ? SystemMouseCursors.click
-                      : SystemMouseCursors.basic,
+              boxShadow:
+                  (isOpen || _focused) && !widget.disabled && !theme.isPixel
+                  ? <BoxShadow>[
+                      BoxShadow(
+                        color: focusColor.withValues(alpha: 0.22),
+                        spreadRadius: 2,
+                      ),
+                    ]
+                  : const <BoxShadow>[],
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                // Dial-code trigger backed by PiSelect overlay
+                Semantics(
+                  button: true,
+                  enabled: !widget.disabled,
+                  expanded: isOpen,
+                  label: PiGeoStrings.text(
+                    effectiveLocale,
+                    'phoneCountryButtonLabel',
+                  ),
+                  value: '${activeCountry.code} ${activeCountry.dialCode}',
+                  child: MouseRegion(
+                    cursor: _isInteractive
+                        ? SystemMouseCursors.click
+                        : SystemMouseCursors.basic,
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: _isInteractive ? toggle : null,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: PiSpacing.md,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: <Widget>[
+                            if (widget.showFlag) ...<Widget>[
+                              Text(
+                                activeCountry.flag,
+                                textHeightBehavior:
+                                    piNormalizedTextHeightBehavior,
+                                style: theme.typography.body.copyWith(
+                                  fontSize: 16,
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                            ],
+                            Text(
+                              activeCountry.dialCode,
+                              textHeightBehavior:
+                                  piNormalizedTextHeightBehavior,
+                              style: theme.typography.body.copyWith(
+                                fontSize: widget.size == PiInputSize.sm
+                                    ? 12.5
+                                    : 13.5,
+                                fontWeight: FontWeight.w600,
+                                color: widget.disabled
+                                    ? c.textDisabled
+                                    : c.text,
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            if (widget.loading)
+                              PiSpinner(pixelSize: 13, color: c.primary)
+                            else
+                              AnimatedRotation(
+                                duration: motion.fast,
+                                curve: PiMotion.easeStandard,
+                                turns: isOpen ? 0.5 : 0.0,
+                                child: PiIcon(
+                                  PiIcons.chevronDown,
+                                  size: 13,
+                                  color: widget.disabled
+                                      ? c.textDisabled
+                                      : c.textMuted,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                // Vertical divider
+                Container(
+                  width: theme.borders.thin,
+                  margin: const EdgeInsets.symmetric(vertical: 6),
+                  color: c.border,
+                ),
+                // Phone EditableText
+                Expanded(
                   child: GestureDetector(
                     behavior: HitTestBehavior.opaque,
-                    onTap: _isInteractive ? _toggleCountryPicker : null,
+                    onTap: _isInteractive
+                        ? () => _numberFocusNode.requestFocus()
+                        : null,
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
                         horizontal: PiSpacing.md,
                       ),
                       child: Row(
-                        mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.center,
                         children: <Widget>[
-                          if (widget.showFlag) ...<Widget>[
-                            Text(
-                              activeCountry.flag,
-                              textHeightBehavior:
-                                  piNormalizedTextHeightBehavior,
-                              style: theme.typography.body.copyWith(
-                                fontSize: 16,
+                          Expanded(
+                            child: Stack(
+                              alignment: Alignment.centerLeft,
+                              children: <Widget>[
+                                if (_numberController.text.isEmpty)
+                                  IgnorePointer(
+                                    child: Text(
+                                      effectivePlaceholder,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      textHeightBehavior:
+                                          piNormalizedTextHeightBehavior,
+                                      style: textStyle.copyWith(
+                                        color: c.textMuted,
+                                      ),
+                                    ),
+                                  ),
+                                EditableText(
+                                  controller: _numberController,
+                                  focusNode: _numberFocusNode,
+                                  style: textStyle,
+                                  cursorColor: c.primary,
+                                  backgroundCursorColor: c.bgMuted,
+                                  selectionColor: c.primary.withValues(
+                                    alpha: 0.22,
+                                  ),
+                                  readOnly: !_isInteractive,
+                                  keyboardType: TextInputType.phone,
+                                  onChanged: _isInteractive
+                                      ? _processInput
+                                      : null,
+                                ),
+                              ],
+                            ),
+                          ),
+                          if (widget.allowClear &&
+                              _isInteractive &&
+                              _numberController.text.isNotEmpty) ...<Widget>[
+                            const SizedBox(width: PiSpacing.xs),
+                            MouseRegion(
+                              cursor: SystemMouseCursors.click,
+                              child: GestureDetector(
+                                onTap: () => _processInput(''),
+                                child: PiIcon(
+                                  PiIcons.error,
+                                  size: 15,
+                                  color: c.textMuted,
+                                  semanticLabel: PiLocalizations.of(
+                                    context,
+                                  ).selectClearSelection,
+                                ),
                               ),
                             ),
-                            const SizedBox(width: 6),
                           ],
-                          Text(
-                            activeCountry.dialCode,
-                            textHeightBehavior: piNormalizedTextHeightBehavior,
-                            style: theme.typography.body.copyWith(
-                              fontSize: widget.size == PiInputSize.sm
-                                  ? 12.5
-                                  : 13.5,
-                              fontWeight: FontWeight.w600,
-                              color: widget.disabled ? c.textDisabled : c.text,
-                            ),
-                          ),
-                          const SizedBox(width: 4),
-                          AnimatedRotation(
-                            duration: theme.motion.fast,
-                            curve: theme.motion.easeOut,
-                            turns: _open ? 0.5 : 0.0,
-                            child: PiIcon(
-                              PiIcons.chevronDown,
-                              size: 13,
-                              color: widget.disabled
-                                  ? c.textDisabled
-                                  : c.textMuted,
-                            ),
-                          ),
                         ],
                       ),
                     ),
                   ),
                 ),
-              ),
-            ),
-            // Vertical divider between trigger and text field
-            Container(
-              width: theme.borders.thin,
-              margin: const EdgeInsets.symmetric(vertical: 6),
-              color: c.border,
-            ),
-            // Phone EditableText
-            Expanded(
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: widget.disabled
-                    ? null
-                    : () => _numberFocusNode.requestFocus(),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: PiSpacing.md),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: <Widget>[
-                      Expanded(
-                        child: Stack(
-                          alignment: Alignment.centerLeft,
-                          children: <Widget>[
-                            if (_numberController.text.isEmpty)
-                              IgnorePointer(
-                                child: Text(
-                                  effectivePlaceholder,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  textHeightBehavior:
-                                      piNormalizedTextHeightBehavior,
-                                  style: textStyle.copyWith(color: c.textMuted),
-                                ),
-                              ),
-                            EditableText(
-                              controller: _numberController,
-                              focusNode: _numberFocusNode,
-                              style: textStyle,
-                              cursorColor: c.primary,
-                              backgroundCursorColor: c.bgMuted,
-                              selectionColor: c.primary.withValues(alpha: 0.22),
-                              readOnly: widget.disabled || widget.readOnly,
-                              keyboardType: TextInputType.phone,
-                              onChanged: _isInteractive ? _processInput : null,
-                            ),
-                          ],
-                        ),
-                      ),
-                      if (widget.allowClear &&
-                          _isInteractive &&
-                          _numberController.text.isNotEmpty) ...<Widget>[
-                        const SizedBox(width: PiSpacing.xs),
-                        MouseRegion(
-                          cursor: SystemMouseCursors.click,
-                          child: GestureDetector(
-                            onTap: () => _processInput(''),
-                            child: PiIcon(
-                              PiIcons.error,
-                              size: 15,
-                              color: c.textMuted,
-                              semanticLabel: PiLocalizations.of(context)
-                                  .selectClearSelection,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        if (widget.label != null && widget.label!.isNotEmpty) ...<Widget>[
-          Text(
-            widget.label!,
-            textHeightBehavior: piNormalizedTextHeightBehavior,
-            style: theme.typography.caption.copyWith(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-              color: c.text,
+              ],
             ),
           ),
-          SizedBox(height: theme.spacing(1.5)),
-        ],
-        PiOverlay(
-          open: _open,
-          onDismiss: _closeCountryPicker,
-          placement: PiOverlayPlacement.bottomStart,
-          offset: 6,
-          matchTargetWidth: true,
-          overlayBuilder:
-              (BuildContext overlayContext, PiOverlayPlacement resolved) {
-                return _buildCountryPanel(overlayContext, effectiveLocale);
-              },
-          child: compositeField,
-        ),
-        if ((widget.errorText != null && widget.errorText!.isNotEmpty) ||
-            (widget.hintText != null &&
-                widget.hintText!.isNotEmpty)) ...<Widget>[
-          SizedBox(height: theme.spacing(1)),
-          Text(
-            widget.errorText != null && widget.errorText!.isNotEmpty
-                ? widget.errorText!
-                : widget.hintText!,
-            textHeightBehavior: piNormalizedTextHeightBehavior,
-            style: theme.typography.caption.copyWith(
-              color: hasError
-                  ? c.errorText
-                  : (hasWarning ? c.warningText : c.textMuted),
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-
-  Widget _buildCountryPanel(BuildContext context, PiGeoLocale effectiveLocale) {
-    final PiTheme theme = context.piTheme;
-    final PiColorPalette c = theme.colors;
-    final List<PiCountry> filtered = _filteredCountries();
-    final double listHeight = math.min(248, filtered.length * 38.0);
-
-    return Focus(
-      canRequestFocus: false,
-      skipTraversal: true,
-      onKeyEvent: _handlePanelKeyEvent,
-      child: Container(
-        constraints: const BoxConstraints(minWidth: 260),
-        padding: const EdgeInsets.all(8),
-        decoration: BoxDecoration(
-          color: c.surface,
-          borderRadius: BorderRadius.circular(theme.radii.lg),
-          border: Border.all(color: c.borderStrong, width: theme.borders.thin),
-          boxShadow: theme.shadows.lg,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            PiInput(
-              controller: _searchController,
-              focusNode: _searchFocusNode,
-              size: PiInputSize.sm,
-              prefixIcon: PiIcons.search,
-              placeholder:
-                  widget.searchPlaceholder ??
-                  PiGeoStrings.text(effectiveLocale, 'phoneSearchPlaceholder'),
-              allowClear: true,
-              onChanged: (String value) => setState(() {
-                _query = value;
-                _highlightedIndex = null;
-              }),
-            ),
-            const SizedBox(height: 6),
-            if (filtered.isEmpty)
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  vertical: 16,
-                  horizontal: 10,
-                ),
-                child: Center(
-                  child: Text(
-                    widget.emptyText ??
-                        PiGeoStrings.text(effectiveLocale, 'countryEmptyText'),
-                    style: theme.typography.caption.copyWith(
-                      color: c.textMuted,
-                    ),
-                  ),
-                ),
-              )
-            else
-              SizedBox(
-                height: listHeight,
-                child: ListView.builder(
-                  controller: _listScrollController,
-                  padding: EdgeInsets.zero,
-                  itemExtent: 38,
-                  itemCount: filtered.length,
-                  itemBuilder: (BuildContext itemContext, int index) {
-                    final PiCountry country = filtered[index];
-                    final bool isSelected = country.code == _activeCountryCode;
-                    final bool isHighlighted = _highlightedIndex == index;
-                    final String displayName = country.localizedName(
-                      effectiveLocale,
-                    );
-                    return Semantics(
-                      button: true,
-                      selected: isSelected,
-                      label: '$displayName ${country.dialCode}',
-                      child: MouseRegion(
-                        cursor: SystemMouseCursors.click,
-                        onEnter: (_) =>
-                            setState(() => _highlightedIndex = index),
-                        child: GestureDetector(
-                          behavior: HitTestBehavior.opaque,
-                          onTap: () => _selectCountry(country),
-                          child: AnimatedContainer(
-                            duration: theme.motion.fast,
-                            curve: theme.motion.easeOut,
-                            margin: const EdgeInsets.symmetric(vertical: 1),
-                            padding: const EdgeInsets.symmetric(horizontal: 10),
-                            decoration: BoxDecoration(
-                              color: isSelected
-                                  ? c.bgSelected
-                                  : (isHighlighted
-                                        ? c.surfaceHover
-                                        : c.surface.withValues(alpha: 0)),
-                              borderRadius: BorderRadius.circular(
-                                theme.radii.sm,
-                              ),
-                            ),
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.center,
-                              children: <Widget>[
-                                if (widget.showFlag) ...<Widget>[
-                                  Text(
-                                    country.flag,
-                                    textHeightBehavior:
-                                        piNormalizedTextHeightBehavior,
-                                    style: theme.typography.body.copyWith(
-                                      fontSize: 15,
-                                    ),
-                                  ),
-                                  const SizedBox(width: PiSpacing.sm),
-                                ],
-                                Expanded(
-                                  child: Text(
-                                    displayName,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    textHeightBehavior:
-                                        piNormalizedTextHeightBehavior,
-                                    style: theme.typography.body.copyWith(
-                                      fontSize: 13,
-                                      fontWeight: isSelected
-                                          ? FontWeight.w600
-                                          : FontWeight.w400,
-                                      color: isSelected ? c.primary : c.text,
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: PiSpacing.xs),
-                                Text(
-                                  country.code,
-                                  textHeightBehavior:
-                                      piNormalizedTextHeightBehavior,
-                                  style: theme.typography.caption.copyWith(
-                                    fontSize: 11,
-                                    color: c.textMuted,
-                                  ),
-                                ),
-                                const SizedBox(width: PiSpacing.sm),
-                                Text(
-                                  country.dialCode,
-                                  textHeightBehavior:
-                                      piNormalizedTextHeightBehavior,
-                                  style: theme.typography.caption.copyWith(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w500,
-                                    color: c.textSecondary,
-                                  ),
-                                ),
-                                if (isSelected) ...<Widget>[
-                                  const SizedBox(width: PiSpacing.xs),
-                                  PiIcon(
-                                    PiIcons.check,
-                                    size: 14,
-                                    color: c.primary,
-                                  ),
-                                ],
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ),
-          ],
-        ),
-      ),
+        );
+      },
     );
   }
 }

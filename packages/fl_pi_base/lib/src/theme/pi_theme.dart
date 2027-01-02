@@ -1,16 +1,13 @@
-// ignore: deprecated_member_use
-import 'package:flutter/material.dart' show Theme, ThemeExtension;
 import 'package:flutter/widgets.dart';
 
 import 'pi_theme_constants.dart';
 
 /// Complete design-system theme for `fl-pi`.
 ///
-/// Extends [ThemeExtension] for seamless interoperability with Material
-/// `ThemeData(extensions: [PiTheme.light()])`, while also supporting pure
-/// `WidgetsApp` trees via [PiThemeScope].
+/// Built purely on `package:flutter/widgets.dart` with zero Material/Cupertino
+/// dependencies and provided down widget trees via [PiThemeScope].
 @immutable
-class PiTheme extends ThemeExtension<PiTheme> {
+class PiTheme {
   /// Creates a [PiTheme].
   const PiTheme({
     required this.brightness,
@@ -130,7 +127,7 @@ class PiTheme extends ThemeExtension<PiTheme> {
   /// Computes a density-scaled spacing value (`spacingUnit * multiplier`).
   double spacing(double multiplier) => densityMetrics.spacingUnit * multiplier;
 
-  @override
+  /// Returns a copy of this [PiTheme] with the given fields overridden.
   PiTheme copyWith({
     Brightness? brightness,
     PiPreset? preset,
@@ -157,9 +154,9 @@ class PiTheme extends ThemeExtension<PiTheme> {
     );
   }
 
-  @override
-  PiTheme lerp(covariant ThemeExtension<PiTheme>? other, double t) {
-    if (other is! PiTheme) {
+  /// Linearly interpolates between this theme and [other] at progress [t].
+  PiTheme lerp(PiTheme? other, double t) {
+    if (other == null) {
       return this;
     }
     return PiTheme(
@@ -230,14 +227,9 @@ class PiThemeScope extends InheritedWidget {
   }
 
   /// Returns the nearest [PiTheme] from [PiThemeScope], falling back to
-  /// `Theme.of(context).extension<PiTheme>()` or [PiTheme.light].
+  /// [PiTheme.light] when absent.
   static PiTheme of(BuildContext context) {
-    final PiTheme? scoped = maybeOf(context);
-    if (scoped != null) {
-      return scoped;
-    }
-    final PiTheme? materialExtension = Theme.of(context).extension<PiTheme>();
-    return materialExtension ?? PiTheme.light();
+    return maybeOf(context) ?? PiTheme.light();
   }
 
   @override

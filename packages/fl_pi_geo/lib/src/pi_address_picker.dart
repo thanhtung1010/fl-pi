@@ -18,6 +18,8 @@ class PiCascader extends StatefulWidget {
     this.placeholder,
     this.separator = ' / ',
     this.allowClear = false,
+    this.loading = false,
+    this.size = PiInputSize.md,
     this.disabled = false,
   });
 
@@ -42,6 +44,12 @@ class PiCascader extends StatefulWidget {
 
   /// Whether a clear button is shown when a selection exists.
   final bool allowClear;
+
+  /// Whether cascading options are currently loading.
+  final bool loading;
+
+  /// Control height variant (`sm: 32`, `md: 40`, `lg: 44`).
+  final PiInputSize size;
 
   /// Whether the selector ignores interaction.
   final bool disabled;
@@ -132,24 +140,33 @@ class _PiCascaderState extends State<PiCascader> {
         widget.placeholder ?? l10n.geoCascaderPlaceholder;
     final String display = _displayPath();
 
+    final double height = switch (widget.size) {
+      PiInputSize.sm => theme.densityMetrics.controlSm,
+      PiInputSize.md => theme.densityMetrics.inputHeight,
+      PiInputSize.lg => theme.densityMetrics.controlLg,
+    };
+
     final Widget trigger = MouseRegion(
       cursor: widget.disabled
           ? SystemMouseCursors.forbidden
-          : SystemMouseCursors.click,
+          : (widget.loading
+                ? SystemMouseCursors.wait
+                : SystemMouseCursors.click),
       onEnter: (_) => setState(() => _hovered = true),
       onExit: (_) => setState(() => _hovered = false),
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: widget.disabled
+        onTap: widget.disabled || widget.loading
             ? null
             : () => setState(() {
                 _open = !_open;
                 _draftPath = List<String>.from(widget.valuePath);
               }),
         child: AnimatedContainer(
-          duration: theme.motion.fast,
-          curve: theme.motion.easeOut,
-          height: theme.densityMetrics.inputHeight,
+          duration: theme.motion.resolved(context).fast,
+          curve: PiMotion.easeStandard,
+          constraints: BoxConstraints(minHeight: height, maxHeight: height),
+          height: height,
           padding: const EdgeInsets.symmetric(horizontal: PiSpacing.md),
           decoration: BoxDecoration(
             color: widget.disabled ? c.bgDisabled : c.surface,

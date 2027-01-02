@@ -36,6 +36,7 @@ class PiAddressInput extends StatefulWidget {
     this.showFormattedPreview = true,
     this.size = PiInputSize.md,
     this.status = PiGeoStatus.standard,
+    this.loading = false,
     this.disabled = false,
     this.readOnly = false,
     this.errorText,
@@ -88,6 +89,10 @@ class PiAddressInput extends StatefulWidget {
   /// Semantic validation status tone.
   final PiGeoStatus status;
 
+  /// Whether geographic options are loading; renders inline spinners inside
+  /// the `40.0` triggers without blocking page rendering.
+  final bool loading;
+
   /// Whether all inputs are disabled.
   final bool disabled;
 
@@ -103,6 +108,9 @@ class PiAddressInput extends StatefulWidget {
   @override
   State<PiAddressInput> createState() => _PiAddressInputState();
 }
+
+/// Alias for [PiAddressInput] matching `@ng-pi/geo` `PiAddress`.
+typedef PiAddress = PiAddressInput;
 
 class _PiAddressInputState extends State<PiAddressInput> {
   late final TextEditingController _streetController;
@@ -240,6 +248,7 @@ class _PiAddressInputState extends State<PiAddressInput> {
             countries: widget.countries,
             preferredCountries: widget.preferredCountries,
             locale: effectiveLocale,
+            loading: widget.loading,
             size: widget.size,
             status: widget.status,
             disabled: widget.disabled,
@@ -272,6 +281,7 @@ class _PiAddressInputState extends State<PiAddressInput> {
                 placeholder: l10n.geoProvincePlaceholder,
                 searchable: true,
                 allowClear: true,
+                loading: widget.loading,
                 size: widget.size,
                 disabled: _selectDisabled,
                 value: widget.value.provinceCode,
@@ -300,6 +310,7 @@ class _PiAddressInputState extends State<PiAddressInput> {
                     : l10n.geoWardPlaceholder,
                 searchable: true,
                 allowClear: true,
+                loading: widget.loading,
                 size: widget.size,
                 disabled: _selectDisabled || selectedProvince == null,
                 value: widget.value.wardCode,

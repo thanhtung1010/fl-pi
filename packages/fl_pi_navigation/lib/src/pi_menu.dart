@@ -132,22 +132,69 @@ class PiMenu extends StatefulWidget {
 
 class _PiMenuState extends State<PiMenu> {
   late Set<String> _internalExpandedIds;
+  final GlobalKey _stackKey = GlobalKey();
+  final Map<String, GlobalKey> _itemKeys = <String, GlobalKey>{};
+  Rect? _activeIndicatorRect;
+  bool _indicatorAnimated = false;
 
   Set<String> get _effectiveExpandedIds =>
       widget.expandedIds ?? _internalExpandedIds;
+
+  GlobalKey _keyForItem(String id) {
+    return _itemKeys.putIfAbsent(id, GlobalKey.new);
+  }
+
+  void _scheduleIndicatorMeasure() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) {
+        return;
+      }
+      final BuildContext? stackCtx = _stackKey.currentContext;
+      final BuildContext? itemCtx = _itemKeys[widget.selectedId]?.currentContext;
+      if (stackCtx == null || itemCtx == null) {
+        if (_activeIndicatorRect != null) {
+          setState(() => _activeIndicatorRect = null);
+        }
+        return;
+      }
+      final RenderObject? stackBox = stackCtx.findRenderObject();
+      final RenderObject? itemBox = itemCtx.findRenderObject();
+      if (stackBox is! RenderBox ||
+          itemBox is! RenderBox ||
+          !stackBox.hasSize ||
+          !itemBox.hasSize) {
+        return;
+      }
+      final Offset offset = itemBox.localToGlobal(
+        Offset.zero,
+        ancestor: stackBox,
+      );
+      final Rect nextRect = offset & itemBox.size;
+      if (_activeIndicatorRect != nextRect) {
+        final bool hadPrevious = _activeIndicatorRect != null;
+        setState(() {
+          _activeIndicatorRect = nextRect;
+          _indicatorAnimated = hadPrevious;
+        });
+      }
+    });
+  }
 
   @override
   void initState() {
     super.initState();
     _internalExpandedIds = Set<String>.from(widget.initialExpandedIds);
     _autoExpandActiveAncestors(_internalExpandedIds);
+    _scheduleIndicatorMeasure();
   }
 
   @override
   void didUpdateWidget(PiMenu oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.selectedId != widget.selectedId ||
-        oldWidget.items != widget.items) {
+        oldWidget.items != widget.items ||
+        oldWidget.collapsed != widget.collapsed ||
+        oldWidget.expandedIds != widget.expandedIds) {
       if (widget.expandedIds == null) {
         _autoExpandActiveAncestors(_internalExpandedIds);
       } else {
@@ -163,6 +210,7 @@ class _PiMenuState extends State<PiMenu> {
           });
         }
       }
+      _scheduleIndicatorMeasure();
     }
   }
 
@@ -213,23 +261,50 @@ class _PiMenuState extends State<PiMenu> {
       setState(() => _internalExpandedIds = next);
     }
     widget.onExpandedIdsChanged?.call(next);
+    _scheduleIndicatorMeasure();
   }
 
   @override
   Widget build(BuildContext context) {
     final PiTheme theme = context.piTheme;
     final PiColorPalette c = theme.colors;
+    final Duration indicatorDuration = _indicatorAnimated
+        ? PiMotion.normalOf(context)
+        : Duration.zero;
 
-    final Widget list = Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    final Widget list = Stack(
+      key: _stackKey,
+      clipBehavior: Clip.none,
       children: <Widget>[
-        for (int i = 0; i < widget.items.length; i++)
-          _buildEntry(
-            theme: theme,
-            item: widget.items[i],
-            depth: 0,
-            isFirst: i == 0,
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            for (int i = 0; i < widget.items.length; i++)
+              _buildEntry(
+                theme: theme,
+                item: widget.items[i],
+                depth: 0,
+                isFirst: i == 0,
+              ),
+          ],
+        ),
+        if (_activeIndicatorRect != null)
+          AnimatedPositioned(
+            duration: indicatorDuration,
+            curve: PiMotion.easeStandard,
+            left: _activeIndicatorRect!.left + (widget.collapsed ? 2 : 0),
+            top: _activeIndicatorRect!.top + 7,
+            height: (_activeIndicatorRect!.height - 14).clamp(12.0, 40.0),
+            width: 3,
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: c.primary,
+                  borderRadius: BorderRadius.circular(theme.radii.full),
+                ),
+              ),
+            ),
           ),
       ],
     );
@@ -344,6 +419,7 @@ class _PiMenuState extends State<PiMenu> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         _PiMenuRow(
+          key: _keyForItem(item.id),
           item: item,
           depth: depth,
           isFirst: isFirst,
@@ -423,6 +499,7 @@ class _PiMenuState extends State<PiMenu> {
 
 class _PiMenuRow extends StatefulWidget {
   const _PiMenuRow({
+    super.key,
     required this.item,
     required this.depth,
     required this.isFirst,
@@ -592,106 +669,79 @@ class _PiMenuRowState extends State<_PiMenuRow> {
                 child: SizedBox(
                   width: double.infinity,
                   height: height,
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: <Widget>[
-                      Positioned(
-                        left: widget.collapsed ? 2 : 0,
-                        top: 7,
-                        bottom: 7,
-                        child: AnimatedOpacity(
-                          opacity: widget.isSelected ? 1.0 : 0.0,
-                          duration: motion.fast,
-                          curve: motion.easeOut,
-                          child: AnimatedScale(
-                            scale: widget.isSelected ? 1.0 : 0.5,
-                            duration: motion.fast,
-                            curve: motion.easeOut,
-                            child: Container(
-                              width: 3,
-                              decoration: BoxDecoration(
-                                color: c.primary,
-                                borderRadius: BorderRadius.circular(
-                                  theme.radii.full,
-                                ),
-                              ),
+                  child: LayoutBuilder(
+                    builder:
+                        (BuildContext context, BoxConstraints constraints) {
+                          final bool iconOnly =
+                              widget.collapsed || constraints.maxWidth < 88;
+                          return Padding(
+                            padding: EdgeInsets.only(
+                              left: iconOnly
+                                  ? 0
+                                  : (widget.depth == 0 ? 12 : 10),
+                              right: iconOnly ? 0 : 10,
                             ),
-                          ),
-                        ),
-                      ),
-                      LayoutBuilder(
-                        builder:
-                            (BuildContext context, BoxConstraints constraints) {
-                              final bool iconOnly =
-                                  widget.collapsed || constraints.maxWidth < 88;
-                              return Padding(
-                                padding: EdgeInsets.only(
-                                  left: iconOnly
-                                      ? 0
-                                      : (widget.depth == 0 ? 12 : 10),
-                                  right: iconOnly ? 0 : 10,
-                                ),
-                                child: Row(
-                                  mainAxisAlignment: iconOnly
-                                      ? MainAxisAlignment.center
-                                      : MainAxisAlignment.start,
-                                  crossAxisAlignment: CrossAxisAlignment.center,
-                                  children: <Widget>[
-                                    if (item.icon != null)
-                                      Padding(
-                                        padding: EdgeInsets.only(
-                                          right: iconOnly ? 0 : PiSpacing.sm,
-                                        ),
-                                        child: PiIcon(
-                                          item.icon!,
-                                          size: widget.depth == 0 ? 16 : 14,
-                                          color: fg,
-                                        ),
+                            child: Row(
+                              mainAxisAlignment: iconOnly
+                                  ? MainAxisAlignment.center
+                                  : MainAxisAlignment.start,
+                              crossAxisAlignment: CrossAxisAlignment.center,
+                              children: <Widget>[
+                                if (item.icon != null)
+                                  Padding(
+                                    padding: EdgeInsets.only(
+                                      right: iconOnly ? 0 : PiSpacing.sm,
+                                    ),
+                                    child: PiIcon(
+                                      item.icon!,
+                                      size: widget.depth == 0 ? 16 : 14,
+                                      color: fg,
+                                    ),
+                                  ),
+                                if (!iconOnly) ...<Widget>[
+                                  Expanded(
+                                    child: Text(
+                                      item.label,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      textHeightBehavior:
+                                          piNormalizedTextHeightBehavior,
+                                      style: theme.typography.body.copyWith(
+                                        fontSize: fontSize,
+                                        fontWeight: fontWeight,
+                                        color: fg,
                                       ),
-                                    if (!iconOnly) ...<Widget>[
-                                      Expanded(
-                                        child: Text(
-                                          item.label,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          textHeightBehavior:
-                                              piNormalizedTextHeightBehavior,
-                                          style: theme.typography.body.copyWith(
-                                            fontSize: fontSize,
-                                            fontWeight: fontWeight,
-                                            color: fg,
-                                          ),
-                                        ),
-                                      ),
-                                      if (item.badge != null) ...<Widget>[
-                                        const SizedBox(width: PiSpacing.xs),
-                                        _PiMenuBadge(
-                                          label: item.badge!,
-                                          selected: widget.isSelected,
-                                        ),
-                                      ],
-                                      if (item.hasChildren) ...<Widget>[
-                                        const SizedBox(width: PiSpacing.xs),
-                                        AnimatedRotation(
-                                          duration: theme.motion.normal,
-                                          curve: theme.motion.easeOut,
-                                          turns: widget.isExpanded ? 0.25 : 0.0,
-                                          child: PiIcon(
-                                            PiIcons.chevronRight,
-                                            size: 14,
-                                            color: widget.isBranchActive
-                                                ? c.primary
-                                                : c.textMuted,
-                                          ),
-                                        ),
-                                      ],
-                                    ],
+                                    ),
+                                  ),
+                                  if (item.badge != null) ...<Widget>[
+                                    const SizedBox(width: PiSpacing.xs),
+                                    _PiMenuBadge(
+                                      label: item.badge!,
+                                      selected: widget.isSelected,
+                                    ),
                                   ],
-                                ),
-                              );
-                            },
-                      ),
-                    ],
+                                  if (item.hasChildren) ...<Widget>[
+                                    const SizedBox(width: PiSpacing.xs),
+                                    AnimatedRotation(
+                                      duration: theme.motion
+                                          .resolved(context)
+                                          .normal,
+                                      curve: PiMotion.easeStandard,
+                                      turns: widget.isExpanded ? 0.25 : 0.0,
+                                      child: PiIcon(
+                                        PiIcons.chevronRight,
+                                        size: 14,
+                                        color: widget.isBranchActive
+                                            ? c.primary
+                                            : c.textMuted,
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ],
+                            ),
+                          );
+                        },
                   ),
                 ),
               ),

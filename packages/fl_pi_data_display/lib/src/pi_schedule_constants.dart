@@ -1,3 +1,4 @@
+import 'package:fl_pi_base/fl_pi_base.dart';
 import 'package:flutter/widgets.dart';
 
 /// Active calendar grid mode for [PiSchedule].
@@ -53,6 +54,33 @@ class PiScheduleEvent {
     this.category,
     this.tone = PiScheduleEventTone.primary,
   });
+
+  /// Creates a [PiScheduleEvent] from ISO 8601 (`YYYY-MM-DDTHH:mm:ss±HH:mm`)
+  /// or `YYYY-MM-DD` start/end strings.
+  factory PiScheduleEvent.fromIso({
+    required String id,
+    required String title,
+    required String start,
+    required String end,
+    String? description,
+    bool allDay = false,
+    String? category,
+    PiScheduleEventTone tone = PiScheduleEventTone.primary,
+  }) {
+    final DateTime parsedStart = parseIsoOrDate(start) ?? DateTime.now();
+    final DateTime parsedEnd =
+        parseIsoOrDate(end) ?? parsedStart.add(const Duration(hours: 1));
+    return PiScheduleEvent(
+      id: id,
+      title: title,
+      start: parsedStart,
+      end: parsedEnd,
+      description: description,
+      allDay: allDay,
+      category: category,
+      tone: tone,
+    );
+  }
 
   /// Unique identifier for this item.
   final String id;
