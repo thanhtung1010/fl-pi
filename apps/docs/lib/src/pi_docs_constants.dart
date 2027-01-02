@@ -98,7 +98,7 @@ enum PiDocsPage {
     icon: PiIcons.clock,
     category: PiDocsCategory.releases,
     packageName: 'fl_pi',
-    badge: 'v0.2.1',
+    badge: 'v0.2.2',
   ),
 
   // ── General (4) ────────────────────────────────────────────────────────────
@@ -778,7 +778,7 @@ abstract final class PiDocsLayoutConstants {
   static const double indicatorWidth = 3;
   static const double indicatorIconGap = 9;
   static const String appTitle = 'fl-pi — Flutter Design System';
-  static const String appVersion = 'v0.2.1';
+  static const String appVersion = 'v0.2.2';
   static const String searchPlaceholder = 'Search docs & widgets...';
 }
 
@@ -860,9 +860,26 @@ piDocsChangelogReleases =
       })
     >[
       (
+        version: 'v0.2.2',
+        date: '2027-01-03',
+        latest: true,
+        summary:
+            'Patch release adding multi-level cascading submenu support (PiDropdownItem.children) to PiDropdown and a Cascading Menu docs demo.',
+        entries: <({String type, String text})>[
+          (
+            type: 'feat',
+            text: 'Added recursive cascading submenus to PiDropdown with 120ms hover-intent, tap toggle, disabled submenu guards, viewport edge flip, PiMotion animations, and ArrowRight/ArrowLeft keyboard navigation.',
+          ),
+          (
+            type: 'docs',
+            text: 'Added the Cascading Menu demo section to /widgets/dropdown and updated fl-pi skill documentation.',
+          ),
+        ],
+      ),
+      (
         version: 'v0.2.1',
         date: '2027-01-02',
-        latest: true,
+        latest: false,
         summary:
             'Patch release making PiTimePicker ISO 8601 tests UTC-safe and pub.dev publishing workflows idempotent.',
         entries: <({String type, String text})>[

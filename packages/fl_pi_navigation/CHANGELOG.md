@@ -1,3 +1,7 @@
+## 0.2.2
+
+* Added multi-level cascading submenu support (`PiDropdownItem.children`) to `PiDropdown` with `120ms` hover-intent, tap toggle, disabled submenu guards, automatic viewport edge flip, `PiMotion` animations, and full keyboard navigation (`ArrowRight`, `ArrowLeft`, `Escape`, `Enter`).
+
 ## 0.2.1
 
 * Updated package version to `0.2.1` and aligned internal `^0.2.1` constraints with UTC-safe `PiTimePicker` ISO 8601 tests.

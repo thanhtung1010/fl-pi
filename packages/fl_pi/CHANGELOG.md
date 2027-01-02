@@ -1,3 +1,7 @@
+## 0.2.2
+
+* Re-exported `fl_pi_navigation` (`^0.2.2`) with multi-level cascading submenu support in `PiDropdown` (`PiDropdownItem.children`).
+
 ## 0.2.1
 
 * Updated package version to `0.2.1` and aligned internal `^0.2.1` constraints with UTC-safe `PiTimePicker` ISO 8601 tests.
