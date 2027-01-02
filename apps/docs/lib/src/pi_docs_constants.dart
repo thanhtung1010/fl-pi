@@ -98,7 +98,7 @@ enum PiDocsPage {
     icon: PiIcons.clock,
     category: PiDocsCategory.releases,
     packageName: 'fl_pi',
-    badge: 'v0.2.2',
+    badge: 'v0.2.3',
   ),
 
   // ── General (4) ────────────────────────────────────────────────────────────
@@ -778,7 +778,7 @@ abstract final class PiDocsLayoutConstants {
   static const double indicatorWidth = 3;
   static const double indicatorIconGap = 9;
   static const String appTitle = 'fl-pi — Flutter Design System';
-  static const String appVersion = 'v0.2.2';
+  static const String appVersion = 'v0.2.3';
   static const String searchPlaceholder = 'Search docs & widgets...';
 }
 
@@ -860,9 +860,26 @@ piDocsChangelogReleases =
       })
     >[
       (
-        version: 'v0.2.2',
+        version: 'v0.2.3',
         date: '2027-01-03',
         latest: true,
+        summary:
+            'Patch release aligning all 5 fl_pi_geo widgets with zero-config built-in datasets by default and optional null-defaulted custom dataset overrides.',
+        entries: <({String type, String text})>[
+          (
+            type: 'fix',
+            text: 'Standardized optional null-defaulted overrides (countries, nationalities, provinces, wards, oldProvinces, mappings) and zero-argument instantiation across PiCountrySelect, PiNationalitySelect, PiPhoneInput, PiAddressInput, and PiVnAddressConverter.',
+          ),
+          (
+            type: 'test',
+            text: 'Added widget tests verifying zero-config defaults and custom override filtering across all 5 fl_pi_geo widgets.',
+          ),
+        ],
+      ),
+      (
+        version: 'v0.2.2',
+        date: '2027-01-03',
+        latest: false,
         summary:
             'Patch release adding multi-level cascading submenu support (PiDropdownItem.children) to PiDropdown and a Cascading Menu docs demo.',
         entries: <({String type, String text})>[

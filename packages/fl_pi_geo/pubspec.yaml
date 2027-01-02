@@ -1,6 +1,6 @@
 name: fl_pi_geo
 description: Geographic, country, nationality, international phone, and Vietnam post-2025 2-tier / legacy 3-tier administrative widgets for the fl-pi Flutter design system.
-version: 0.2.1
+version: 0.2.3
 homepage: https://fl-pi.tfe.id.vn
 repository: https://github.com/thanhtung1010/fl-pi
 issue_tracker: https://github.com/thanhtung1010/fl-pi/issues

@@ -1,6 +1,6 @@
 # fl-pi — Complete Flutter Design System & Widget API Reference
 
-> Platform-independent Flutter Design System consisting of **10 modular `pub.dev` packages** (`v0.2.2`) built directly on `package:flutter/widgets.dart` with zero Material/Cupertino widget lock-in, Light & Dark modes, **Modern** and **Pixel** presets, a strict `4px` density grid, and full international + Vietnamese administrative geographic widgets.
+> Platform-independent Flutter Design System consisting of **10 modular `pub.dev` packages** (`v0.2.3`) built directly on `package:flutter/widgets.dart` with zero Material/Cupertino widget lock-in, Light & Dark modes, **Modern** and **Pixel** presets, a strict `4px` density grid, and full international + Vietnamese administrative geographic widgets.
 >
 > Website: https://fl-pi.tfe.id.vn
 > Source: https://github.com/thanhtung1010/fl-pi
@@ -32,7 +32,7 @@
 
 ```yaml
 dependencies:
-  fl_pi: ^0.2.2
+  fl_pi: ^0.2.3
 ```
 
 Re-exports all 9 sub-packages from `package:fl_pi/fl_pi.dart`.

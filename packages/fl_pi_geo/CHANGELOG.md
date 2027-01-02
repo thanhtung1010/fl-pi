@@ -1,3 +1,7 @@
+## 0.2.3
+
+* Aligned all 5 `fl_pi_geo` widgets (`PiCountrySelect`, `PiNationalitySelect`, `PiPhoneInput`, `PiAddressInput`, `PiVnAddressConverter`) with zero-config built-in datasets by default and optional `null`-defaulted custom overrides (`countries`, `nationalities`, `provinces`, `wards`, `oldProvinces`, `mappings`).
+
 ## 0.2.1
 
 * Updated package version to `0.2.1` and aligned internal `^0.2.1` constraints with UTC-safe `PiTimePicker` ISO 8601 tests.

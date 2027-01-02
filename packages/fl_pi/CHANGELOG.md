@@ -1,3 +1,7 @@
+## 0.2.3
+
+* Re-exported `fl_pi_geo` (`^0.2.3`) with zero-config built-in datasets and optional `null`-defaulted custom override parameters across all 5 geo widgets.
+
 ## 0.2.2
 
 * Re-exported `fl_pi_navigation` (`^0.2.2`) with multi-level cascading submenu support in `PiDropdown` (`PiDropdownItem.children`).
