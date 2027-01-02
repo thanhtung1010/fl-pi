@@ -188,6 +188,7 @@ class PiDropdownPage extends StatefulWidget {
 
 class _PiDropdownPageState extends State<PiDropdownPage> {
   String _selected = 'None';
+  String _cascadingSelected = 'None';
 
   @override
   Widget build(BuildContext context) {
@@ -250,6 +251,80 @@ class _PiDropdownPageState extends State<PiDropdownPage> {
             ],
             child: PiButton(
               label: 'Actions Menu',
+              variant: PiButtonVariant.outline,
+              trailingIcon: const PiDropdownChevron(),
+              onPressed: () {},
+            ),
+          ),
+        ),
+        const SizedBox(height: PiSpacing.lg),
+        PiDemoBox(
+          title: 'Cascading Menu',
+          description:
+              'Nested submenus via PiDropdownItem.children with 120ms hover-intent, tap toggle, automatic viewport flip, ArrowRight/ArrowLeft keyboard navigation, and disabled submenu guards.',
+          extra: PiBadge(
+            label: 'Last: $_cascadingSelected',
+            variant: PiBadgeVariant.outline,
+          ),
+          code: '''PiDropdown(
+  onSelect: (PiDropdownItem item) =>
+      setState(() => _cascadingSelected = item.label),
+  items: const <PiDropdownItem>[
+    PiDropdownItem(id: '1', label: '1st menu item'),
+    PiDropdownItem(id: '2', label: '2nd menu item'),
+    PiDropdownItem(
+      id: 'sub',
+      label: 'sub menu',
+      children: <PiDropdownItem>[
+        PiDropdownItem(id: '3', label: '3rd menu item'),
+        PiDropdownItem(id: '4', label: '4th menu item'),
+      ],
+    ),
+    PiDropdownItem(
+      id: 'disabled-sub',
+      label: 'disabled sub menu',
+      disabled: true,
+      children: <PiDropdownItem>[
+        PiDropdownItem(id: '5', label: '5th menu item'),
+        PiDropdownItem(id: '6', label: '6th menu item'),
+      ],
+    ),
+  ],
+  child: PiButton(
+    label: 'Cascading Menu',
+    variant: PiButtonVariant.outline,
+    trailingIcon: const PiDropdownChevron(),
+    onPressed: () {},
+  ),
+)''',
+          child: PiDropdown(
+            onSelect: (PiDropdownItem item) {
+              setState(() => _cascadingSelected = item.label);
+              PiToast.info(context, 'Selected: ${item.label}');
+            },
+            items: const <PiDropdownItem>[
+              PiDropdownItem(id: '1', label: '1st menu item'),
+              PiDropdownItem(id: '2', label: '2nd menu item'),
+              PiDropdownItem(
+                id: 'sub',
+                label: 'sub menu',
+                children: <PiDropdownItem>[
+                  PiDropdownItem(id: '3', label: '3rd menu item'),
+                  PiDropdownItem(id: '4', label: '4th menu item'),
+                ],
+              ),
+              PiDropdownItem(
+                id: 'disabled-sub',
+                label: 'disabled sub menu',
+                disabled: true,
+                children: <PiDropdownItem>[
+                  PiDropdownItem(id: '5', label: '5th menu item'),
+                  PiDropdownItem(id: '6', label: '6th menu item'),
+                ],
+              ),
+            ],
+            child: PiButton(
+              label: 'Cascading Menu',
               variant: PiButtonVariant.outline,
               trailingIcon: const PiDropdownChevron(),
               onPressed: () {},

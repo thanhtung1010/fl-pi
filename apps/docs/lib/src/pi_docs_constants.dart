@@ -208,11 +208,11 @@ enum PiDocsPage {
   dropdown(
     id: 'dropdown',
     title: 'Dropdown',
-    subtitle: 'Anchored action menu with keyboard shortcuts, icons, dividers, disabled items, and danger actions.',
+    subtitle: 'Anchored action menu with recursive cascading submenus, keyboard shortcuts, icons, dividers, disabled items, and danger actions.',
     icon: PiIcons.chevronDown,
     category: PiDocsCategory.navigation,
     packageName: 'fl_pi_navigation',
-    keywords: 'PiDropdown PiDropdownItem menu popover actions',
+    keywords: 'PiDropdown PiDropdownItem menu popover actions cascading submenu children',
   ),
   contextMenu(
     id: 'context-menu',
