@@ -1,3 +1,7 @@
+## 0.2.1
+
+* Updated package version to `0.2.1` and aligned internal `^0.2.1` constraints with UTC-safe `PiTimePicker` ISO 8601 tests.
+
 ## 0.2.0
 
 * Refactored all 5 geo widgets (`PiCountrySelect`, `PiNationalitySelect`, `PiPhoneInput`, `PiAddressInput`, `PiVnAddressConverter`) to reuse `PiSelect` with `40.0px` heights, inline `loading`, district-level fallback conversion, and side-by-side `PiVnAddressConverter` layout.

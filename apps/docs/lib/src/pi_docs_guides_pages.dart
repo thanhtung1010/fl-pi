@@ -39,12 +39,12 @@ class _PiDocsGettingStartedPageState extends State<PiDocsGettingStartedPage> {
   flutter:
     sdk: flutter
   # Full umbrella package (re-exports all 9 sub-packages)
-  fl_pi: ^0.2.0
+  fl_pi: ^0.2.1
 
   # Or install only what you need:
-  # fl_pi_base: ^0.2.0
-  # fl_pi_data_entry: ^0.2.0
-  # fl_pi_command: ^0.2.0''',
+  # fl_pi_base: ^0.2.1
+  # fl_pi_data_entry: ^0.2.1
+  # fl_pi_command: ^0.2.1''',
               ),
             ],
           ),

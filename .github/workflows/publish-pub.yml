@@ -93,8 +93,8 @@ jobs:
               continue
             fi
 
-            HTTP_STATUS="$(curl -sS -o /dev/null -w '%{http_code}' "https://pub.dev/api/packages/${pkg}/versions/${TARGET_VERSION}")"
-            if [ "${HTTP_STATUS}" = "200" ]; then
+            PKG_JSON="$(curl -sS "https://pub.dev/api/packages/${pkg}" || true)"
+            if echo "${PKG_JSON}" | python3 -c "import json, sys; data = json.load(sys.stdin); sys.exit(0 if any(v.get('version') == sys.argv[1] for v in data.get('versions', [])) else 1)" "${TARGET_VERSION}" 2>/dev/null; then
               echo "Skipping ${pkg} (${TARGET_VERSION} already published on pub.dev)"
               continue
             fi

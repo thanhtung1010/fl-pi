@@ -1,6 +1,6 @@
 name: fl_pi_data_entry
 description: Data entry controls for the fl-pi Flutter design system (inputs, selects, checkboxes, radios, switches, sliders, rich editor, OTP, and rate widgets).
-version: 0.2.0
+version: 0.2.1
 homepage: https://fl-pi.tfe.id.vn
 repository: https://github.com/thanhtung1010/fl-pi
 issue_tracker: https://github.com/thanhtung1010/fl-pi/issues
@@ -17,7 +17,7 @@ environment:
   flutter: ">=3.50.0"
 
 dependencies:
-  fl_pi_base: ^0.2.0
+  fl_pi_base: ^0.2.1
   flutter:
     sdk: flutter
 

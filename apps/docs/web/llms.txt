@@ -17,7 +17,7 @@ Install the umbrella package (`flutter pub add fl_pi`) or pick only the modular 
 - [Theme Builder](https://fl-pi.tfe.id.vn/docs/theme-builder): Interactive live theme studio to switch presets and density, adjust primary/surface seed colors and corner radii, preview widgets live, and copy ready-to-paste `PiThemeData(...)` Dart code (`fl_pi_base`).
 - [Localization (i18n)](https://fl-pi.tfe.id.vn/docs/i18n): Built-in `PiLocalizations` (`LocalizationsDelegate<PiLocalizations>`) supporting `en` and `vi` with graceful English fallback, plus EN/VI currency formatting and `PiGeoLocale` labels (`fl_pi_base`, `fl_pi_geo`).
 - [Screen Templates](https://fl-pi.tfe.id.vn/docs/templates): Complete multi-package screen templates — Admin Dashboard, Mobile Checkout with `PiGeo`, and Onboarding Flow with `PiTour` (`fl_pi`).
-- [Changelog](https://fl-pi.tfe.id.vn/docs/changelog): Release history across all 10 `fl-pi` packages (`v0.2.0`).
+- [Changelog](https://fl-pi.tfe.id.vn/docs/changelog): Release history across all 10 `fl-pi` packages (`v0.2.1`).
 
 ## General & Layout (`fl_pi_base`, `fl_pi_navigation`)
 

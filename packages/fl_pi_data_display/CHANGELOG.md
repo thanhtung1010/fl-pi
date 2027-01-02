@@ -1,3 +1,7 @@
+## 0.2.1
+
+* Updated package version to `0.2.1` and aligned internal `^0.2.1` constraints with UTC-safe `PiTimePicker` ISO 8601 tests.
+
 ## 0.2.0
 
 * Added `PiPagination`, `PiCarousel` (`450ms` default), `PiTree` (checkable highlight suppression), and ISO 8601 support in `PiSchedule`.

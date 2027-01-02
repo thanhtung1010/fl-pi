@@ -1,3 +1,7 @@
+## 0.2.1
+
+* Updated package version to `0.2.1` and aligned internal `^0.2.1` constraints with UTC-safe `PiTimePicker` ISO 8601 tests.
+
 ## 0.2.0
 
 * Added `PiContextMenu` with symmetric float-in/float-out overlay motion and upgraded `PiMenu` with a gliding active indicator.

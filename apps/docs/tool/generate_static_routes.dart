@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 const String _siteOrigin = 'https://fl-pi.tfe.id.vn';
-const String _appVersion = '0.2.0';
+const String _appVersion = '0.2.1';
 const String _licenseUrl = 'https://opensource.org/licenses/MIT';
 const String _repoUrl = 'https://github.com/thanhtung1010/fl-pi';
 const String _pubPublisherUrl =

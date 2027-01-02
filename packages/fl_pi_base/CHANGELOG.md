@@ -1,3 +1,7 @@
+## 0.2.1
+
+* Updated package version to `0.2.1` and aligned internal `^0.2.1` constraints with UTC-safe `PiTimePicker` ISO 8601 tests.
+
 ## 0.2.0
 
 * Added `PiMotion` reduced-motion helpers, shared ISO 8601 date-time utilities (`PiDateValueFormat`, `formatIsoWithOffset`, `formatDateValue`, `parseIsoOrDate`), `PiButton` max `40.0px` height cap, `PiCard` `12.0px` default padding, `PiSpinner` (`PiSpin`) smooth opacity fade, and removed `flutter/material.dart` imports.

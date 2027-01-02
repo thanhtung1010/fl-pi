@@ -211,11 +211,14 @@ void main() {
     testWidgets('PiTimePicker emits full ISO 8601 by default with readable HH:mm display', (
       WidgetTester tester,
     ) async {
+      final String initialIso = formatIsoWithOffset(
+        DateTime(2026, 5, 10, 9, 15),
+      );
       String? emitted;
       await tester.pumpWidget(
         _wrap(
           PiTimePicker(
-            value: '2026-05-10T09:15:00+07:00',
+            value: initialIso,
             onChanged: (String? v) => emitted = v,
           ),
         ),
@@ -231,6 +234,7 @@ void main() {
 
       expect(emitted, isNotNull);
       expect(isoRegex.hasMatch(emitted!), isTrue);
+      expect(emitted!.startsWith('2026-05-10T09:15:00'), isTrue);
     });
   });
 

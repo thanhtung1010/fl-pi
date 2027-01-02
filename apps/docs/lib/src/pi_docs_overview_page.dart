@@ -110,7 +110,7 @@ class PiDocsOverviewPage extends StatelessWidget {
               code: '''dependencies:
   flutter:
     sdk: flutter
-  fl_pi: ^0.2.0''',
+  fl_pi: ^0.2.1''',
             ),
             PiCodeBlock(
               filename: 'main.dart',

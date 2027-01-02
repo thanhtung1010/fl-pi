@@ -98,7 +98,7 @@ enum PiDocsPage {
     icon: PiIcons.clock,
     category: PiDocsCategory.releases,
     packageName: 'fl_pi',
-    badge: 'v0.2.0',
+    badge: 'v0.2.1',
   ),
 
   // ── General (4) ────────────────────────────────────────────────────────────
@@ -778,7 +778,7 @@ abstract final class PiDocsLayoutConstants {
   static const double indicatorWidth = 3;
   static const double indicatorIconGap = 9;
   static const String appTitle = 'fl-pi — Flutter Design System';
-  static const String appVersion = 'v0.2.0';
+  static const String appVersion = 'v0.2.1';
   static const String searchPlaceholder = 'Search docs & widgets...';
 }
 
@@ -860,9 +860,26 @@ piDocsChangelogReleases =
       })
     >[
       (
-        version: 'v0.2.0',
+        version: 'v0.2.1',
         date: '2027-01-02',
         latest: true,
+        summary:
+            'Patch release making PiTimePicker ISO 8601 tests UTC-safe and pub.dev publishing workflows idempotent.',
+        entries: <({String type, String text})>[
+          (
+            type: 'fix',
+            text: 'Updated PiTimePicker ISO 8601 test to construct timezone-neutral local timestamps so CI runners in UTC (+00:00) pass cleanly.',
+          ),
+          (
+            type: 'ci',
+            text: 'Updated publish-pub.yml to query https://pub.dev/api/packages/<pkg> and skip already-published versions for safe retries.',
+          ),
+        ],
+      ),
+      (
+        version: 'v0.2.0',
+        date: '2027-01-02',
+        latest: false,
         summary:
             'Unified 0.2.0 release aligning 40px controls, ISO 8601 date-time emission, PiMotion, widget UX parity, and full fl_pi_geo parity.',
         entries: <({String type, String text})>[
