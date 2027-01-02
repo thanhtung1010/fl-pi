@@ -1,3 +1,7 @@
+## 0.2.0
+
+* Added `PiPagination`, `PiCarousel` (`450ms` default), `PiTree` (checkable highlight suppression), and ISO 8601 support in `PiSchedule`.
+
 ## 0.1.2
 
 * Integrated `PiLocalizations` into `PiEmpty` and `PiSchedule`, and strengthened accessibility semantics and widget test coverage across data display widgets.

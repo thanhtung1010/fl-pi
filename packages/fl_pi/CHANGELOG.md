@@ -1,3 +1,7 @@
+## 0.2.0
+
+* Unified all 10 `fl-pi` packages to `0.2.0` with `40.0px` `md` control heights, full ISO 8601 date-time emission, `PiMotion`, and full `fl_pi_geo` parity.
+
 ## 0.1.3
 
 * Re-exported the upgraded `fl_pi_geo` (`^0.1.3`) widgets (`PiCountrySelect`, `PiNationalitySelect`, `PiPhoneInput`, `PiAddressInput`, `PiVnAddressConverter`) and complete offline ISO-3166-1 + Vietnam post-2025/legacy administrative datasets.

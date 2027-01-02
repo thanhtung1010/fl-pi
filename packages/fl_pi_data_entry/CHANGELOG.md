@@ -1,3 +1,7 @@
+## 0.2.0
+
+* Enforced `40.0px` `md` control heights and added `PiDatePicker`, `PiDateRangePicker`, `PiTimePicker`, `PiTreeSelect`, `PiAutocomplete`, `PiColorPicker`, `PiTagInput`, and `PiSelect.loading`.
+
 ## 0.1.2
 
 * Integrated `PiLocalizations` into `PiSelect` and strengthened accessibility semantics and widget test coverage across data entry controls.

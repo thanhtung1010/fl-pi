@@ -1,3 +1,7 @@
+## 0.2.0
+
+* Updated `fl_pi_base` and `fl_pi_data_entry` dependency constraints to `^0.2.0`.
+
 ## 0.1.2
 
 * Integrated `PiLocalizations` into `PiTransfer` and improved accessibility semantics for dual-list selection controls.

@@ -98,7 +98,7 @@ enum PiDocsPage {
     icon: PiIcons.clock,
     category: PiDocsCategory.releases,
     packageName: 'fl_pi',
-    badge: 'v0.1.3',
+    badge: 'v0.2.0',
   ),
 
   // ── General (4) ────────────────────────────────────────────────────────────
@@ -778,7 +778,7 @@ abstract final class PiDocsLayoutConstants {
   static const double indicatorWidth = 3;
   static const double indicatorIconGap = 9;
   static const String appTitle = 'fl-pi — Flutter Design System';
-  static const String appVersion = 'v0.1.3';
+  static const String appVersion = 'v0.2.0';
   static const String searchPlaceholder = 'Search docs & widgets...';
 }
 
@@ -860,9 +860,30 @@ piDocsChangelogReleases =
       })
     >[
       (
+        version: 'v0.2.0',
+        date: '2027-01-02',
+        latest: true,
+        summary:
+            'Unified 0.2.0 release aligning 40px controls, ISO 8601 date-time emission, PiMotion, widget UX parity, and full fl_pi_geo parity.',
+        entries: <({String type, String text})>[
+          (
+            type: 'feat',
+            text: 'Enforced exact 40.0px md control heights across single-line inputs/selects/pickers/geo controls and capped PiButton at 40.0px.',
+          ),
+          (
+            type: 'feat',
+            text: 'Added shared ISO 8601 date-time utilities and default YYYY-MM-DDTHH:mm:ss±HH:mm emission across PiDatePicker, PiDateRangePicker, PiTimePicker, and PiSchedule.',
+          ),
+          (
+            type: 'feat',
+            text: 'Added PiMotion reduced-motion support, PiContextMenu, PiPagination, PiCarousel, PiTree, PiTreeSelect, PiModal.maskClosable, and side-by-side PiVnAddressConverter.',
+          ),
+        ],
+      ),
+      (
         version: 'v0.1.3',
         date: '2027-01-01',
-        latest: true,
+        latest: false,
         summary:
             'Full 5-widget @ng-pi/geo v1.12.0 parity in fl_pi_geo with real pure-Dart datasets (249 countries, offline phone AsYouType/E.164 rules, all 34 post-2025 Vietnam provinces / 3,321 wards, and all 63 legacy provinces / 10,035 merger mappings).',
         entries: <({String type, String text})>[

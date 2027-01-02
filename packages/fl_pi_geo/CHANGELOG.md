@@ -1,3 +1,7 @@
+## 0.2.0
+
+* Refactored all 5 geo widgets (`PiCountrySelect`, `PiNationalitySelect`, `PiPhoneInput`, `PiAddressInput`, `PiVnAddressConverter`) to reuse `PiSelect` with `40.0px` heights, inline `loading`, district-level fallback conversion, and side-by-side `PiVnAddressConverter` layout.
+
 ## 0.1.3
 
 * Achieved full 5-widget parity with `@ng-pi/geo` (`v1.12.0`): added `PiCountrySelect`, `PiNationalitySelect`, `PiPhoneInput`, and `PiAddressInput`, upgraded `PiVnAddressConverter` to searchable 3-tier selectors with status banners, copy/apply actions, and preserved `PiAddressPicker`, `PiCascader`, and `PiGeoPicker` non-breaking.

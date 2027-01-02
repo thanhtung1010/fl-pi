@@ -1,3 +1,7 @@
+## 0.2.0
+
+* Added `PiModal.maskClosable`, synchronized `PiDrawer` backdrop/panel exit motion, and `PiMessage` root-overlay rendering.
+
 ## 0.1.2
 
 * Achieved 100% public API Dartdoc coverage, added a runnable `example/lib/main.dart`, and improved accessibility semantics across feedback overlays and alerts.

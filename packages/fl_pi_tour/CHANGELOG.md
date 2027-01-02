@@ -1,3 +1,7 @@
+## 0.2.0
+
+* Updated `fl_pi_base` dependency constraint to `^0.2.0`.
+
 ## 0.1.2
 
 * Integrated `PiLocalizations` into `PiTour` and improved spotlight step accessibility semantics.

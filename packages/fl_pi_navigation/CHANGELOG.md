@@ -1,3 +1,7 @@
+## 0.2.0
+
+* Added `PiContextMenu` with symmetric float-in/float-out overlay motion and upgraded `PiMenu` with a gliding active indicator.
+
 ## 0.1.2
 
 * Achieved 100% public API Dartdoc coverage, added a runnable `example/lib/main.dart`, and improved keyboard/accessibility semantics across navigation widgets.
