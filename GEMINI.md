@@ -63,3 +63,9 @@
 - **NEVER** run `git push` unless explicitly instructed by the user.
 - **NEVER** read or modify `.pen` files.
 - Keep commits scoped to `fl-pi` with Conventional Commit messages (e.g., `feat(base): ...`, `fix(docs): ...`).
+
+## 7. Release & CI Commit Rules
+
+1. **Separate Feature/Docs Commits from Release Bumps:** Commit feature, bugfix, or docs changes first (`feat(...)`, `fix(...)`, `docs(...)`) so `Deploy Docs to Cloudflare` builds and deploys the updated site. Never bundle functional code or docs changes inside a `chore(release):` commit.
+2. **Prefix Version Bumps with `chore(release):`:** Every `pubspec.yaml` / `CHANGELOG.md` / version-string bump commit **must** use the `chore(release): ...` prefix (e.g., `chore(release): bump <pkg> to <version>`) so `deploy-cloudflare.yml` skips redundant Cloudflare builds during `pub.dev` releases.
+3. **Manual Push Policy:** Agents must commit locally only and never run `git push origin master`.
