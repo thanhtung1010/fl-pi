@@ -16,9 +16,9 @@ class PiCountrySelect extends StatelessWidget {
   /// Creates a searchable country selector.
   const PiCountrySelect({
     super.key,
-    required this.value,
-    required this.onChanged,
-    this.countries = piCountries,
+    this.value,
+    this.onChanged,
+    this.countries,
     this.preferredCountries = piGeoDefaultPreferredCountries,
     this.locale,
     this.showFlag = true,
@@ -41,10 +41,11 @@ class PiCountrySelect extends StatelessWidget {
   final String? value;
 
   /// Callback invoked when the selected country changes or is cleared.
-  final ValueChanged<String?> onChanged;
+  final ValueChanged<String?>? onChanged;
 
-  /// Country catalog; defaults to all 249 ISO-3166-1 entries in [piCountries].
-  final List<PiCountry> countries;
+  /// Optional custom country catalog; when `null`, uses all 249 built-in
+  /// ISO-3166-1 entries in [piCountries].
+  final List<PiCountry>? countries;
 
   /// Country codes pinned to the top of the dropdown list in order.
   final List<String> preferredCountries;
@@ -105,7 +106,7 @@ class PiCountrySelect extends StatelessWidget {
       override: locale,
     );
     final List<PiCountry> ordered = sortPiCountriesWithPreferred(
-      countries,
+      countries ?? piCountries,
       preferredCountries,
     );
     final Map<String, PiCountry> byCode = <String, PiCountry>{

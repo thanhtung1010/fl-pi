@@ -1,4 +1,5 @@
 import 'package:fl_pi_base/fl_pi_base.dart';
+import 'package:fl_pi_data_entry/fl_pi_data_entry.dart';
 import 'package:fl_pi_geo/fl_pi_geo.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -604,6 +605,412 @@ void main() {
           );
         }
         expect(find.byType(PiSpinner), findsNWidgets(3));
+      },
+    );
+  });
+
+  group('Zero-Config Built-In Defaults & Custom Dataset Overrides', () {
+    testWidgets(
+      'All 5 widgets instantiate with zero arguments and resolve complete built-in datasets',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(1280, 1200);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        await tester.pumpWidget(
+          _wrap(
+            const SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  PiCountrySelect(key: Key('zero-country')),
+                  SizedBox(height: 12),
+                  PiNationalitySelect(key: Key('zero-nationality')),
+                  SizedBox(height: 12),
+                  PiPhoneInput(key: Key('zero-phone')),
+                  SizedBox(height: 12),
+                  PiAddress(
+                    key: Key('zero-address'),
+                    showCountry: true,
+                  ),
+                  SizedBox(height: 12),
+                  PiVnAddressConverter(key: Key('zero-converter')),
+                ],
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final PiSelect<String> countrySelect = tester.widget<PiSelect<String>>(
+          find.descendant(
+            of: find.byKey(const Key('zero-country')),
+            matching: find.byType(PiSelect<String>),
+          ),
+        );
+        expect(countrySelect.options.length, 249);
+        expect(countrySelect.searchable, isTrue);
+        expect(countrySelect.optionHeight, 40.0);
+
+        final PiSelect<String> nationalitySelect = tester
+            .widget<PiSelect<String>>(
+              find.descendant(
+                of: find.byKey(const Key('zero-nationality')),
+                matching: find.byType(PiSelect<String>),
+              ),
+            );
+        expect(nationalitySelect.options.length, 243);
+        expect(nationalitySelect.searchable, isTrue);
+        expect(nationalitySelect.optionHeight, 40.0);
+
+        final PiSelect<String> phoneSelect = tester.widget<PiSelect<String>>(
+          find.descendant(
+            of: find.byKey(const Key('zero-phone')),
+            matching: find.byType(PiSelect<String>),
+          ),
+        );
+        expect(phoneSelect.options.length, 249);
+        expect(phoneSelect.searchable, isTrue);
+        expect(phoneSelect.optionHeight, 40.0);
+
+        // PiAddress(showCountry: true) renders country (249), VN province (34),
+        // and ward selects backed by 3,321 built-in wards.
+        final List<PiSelect<String>> addressSelects = tester
+            .widgetList<PiSelect<String>>(
+              find.descendant(
+                of: find.byKey(const Key('zero-address')),
+                matching: find.byType(PiSelect<String>),
+              ),
+            )
+            .toList(growable: false);
+        expect(addressSelects.length, 3);
+        expect(addressSelects[0].options.length, 249);
+        expect(addressSelects[1].options.length, 34);
+        expect(addressSelects[1].searchable, isTrue);
+        expect(addressSelects[1].optionHeight, 40.0);
+        expect(addressSelects[2].searchable, isTrue);
+        expect(addressSelects[2].optionHeight, 40.0);
+
+        final int totalBuiltInWards = piVnNewProvinces.fold<int>(
+          0,
+          (int sum, PiVnProvince p) => sum + p.wards.length,
+        );
+        expect(totalBuiltInWards, 3321);
+
+        // PiVnAddressConverter renders 63 legacy provinces by default (backed by 10,035 mappings)
+        final List<PiSelect<String>> converterSelects = tester
+            .widgetList<PiSelect<String>>(
+              find.descendant(
+                of: find.byKey(const Key('zero-converter')),
+                matching: find.byType(PiSelect<String>),
+              ),
+            )
+            .toList(growable: false);
+        expect(converterSelects.length, 3);
+        expect(converterSelects[0].options.length, 63);
+        expect(converterSelects[0].searchable, isTrue);
+        expect(converterSelects[0].optionHeight, 40.0);
+        expect(piVnAddressMappings.length, 10035);
+      },
+    );
+
+    testWidgets(
+      'PiCountrySelect, PiNationalitySelect & PiPhoneInput respect custom nullable overrides',
+      (WidgetTester tester) async {
+        const List<PiCountry> subsetCountries = <PiCountry>[
+          PiCountry(
+            code: 'VN',
+            alpha3: 'VNM',
+            dialCode: '+84',
+            flag: '🇻🇳',
+            nameEn: 'Vietnam',
+            nameVi: 'Việt Nam',
+            nationalityEn: 'Vietnamese',
+            nationalityVi: 'Người Việt Nam',
+          ),
+          PiCountry(
+            code: 'JP',
+            alpha3: 'JPN',
+            dialCode: '+81',
+            flag: '🇯🇵',
+            nameEn: 'Japan',
+            nameVi: 'Nhật Bản',
+            nationalityEn: 'Japanese',
+            nationalityVi: 'Người Nhật Bản',
+          ),
+          PiCountry(
+            code: 'AQ',
+            alpha3: 'ATA',
+            dialCode: '+672',
+            flag: '🇦🇶',
+            nameEn: 'Antarctica',
+            nameVi: 'Nam Cực',
+            nationalityEn: 'Antarctic',
+            nationalityVi: 'Nam Cực',
+            isNationality: false,
+          ),
+        ];
+
+        const List<PiNationality> customNationalities = <PiNationality>[
+          PiNationality(
+            code: 'SG',
+            alpha3: 'SGP',
+            dialCode: '+65',
+            flag: '🇸🇬',
+            nameEn: 'Singapore',
+            nameVi: 'Singapore',
+            nationalityEn: 'Singaporean',
+            nationalityVi: 'Người Singapore',
+          ),
+        ];
+
+        await tester.pumpWidget(
+          _wrap(
+            const SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  PiCountrySelect(
+                    key: Key('custom-country'),
+                    countries: subsetCountries,
+                  ),
+                  SizedBox(height: 12),
+                  PiNationalitySelect(
+                    key: Key('custom-nat-from-countries'),
+                    countries: subsetCountries,
+                  ),
+                  SizedBox(height: 12),
+                  PiNationalitySelect(
+                    key: Key('custom-nat-override'),
+                    countries: subsetCountries,
+                    nationalities: customNationalities,
+                  ),
+                  SizedBox(height: 12),
+                  PiPhoneInput(
+                    key: Key('custom-phone'),
+                    countries: subsetCountries,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final PiSelect<String> customCountrySelect = tester
+            .widget<PiSelect<String>>(
+              find.descendant(
+                of: find.byKey(const Key('custom-country')),
+                matching: find.byType(PiSelect<String>),
+              ),
+            );
+        expect(customCountrySelect.options.length, 3);
+
+        // AQ (isNationality: false) is filtered out from subsetCountries -> 2 options
+        final PiSelect<String> customNatFromCountries = tester
+            .widget<PiSelect<String>>(
+              find.descendant(
+                of: find.byKey(const Key('custom-nat-from-countries')),
+                matching: find.byType(PiSelect<String>),
+              ),
+            );
+        expect(customNatFromCountries.options.length, 2);
+        expect(
+          customNatFromCountries.options.map((PiSelectOption<String> o) => o.value),
+          containsAll(<String>['VN', 'JP']),
+        );
+
+        // `nationalities` takes precedence over `countries` -> 1 option (SG)
+        final PiSelect<String> customNatOverride = tester
+            .widget<PiSelect<String>>(
+              find.descendant(
+                of: find.byKey(const Key('custom-nat-override')),
+                matching: find.byType(PiSelect<String>),
+              ),
+            );
+        expect(customNatOverride.options.length, 1);
+        expect(customNatOverride.options.single.value, 'SG');
+
+        final PiSelect<String> customPhoneSelect = tester
+            .widget<PiSelect<String>>(
+              find.descendant(
+                of: find.byKey(const Key('custom-phone')),
+                matching: find.byType(PiSelect<String>),
+              ),
+            );
+        expect(customPhoneSelect.options.length, 3);
+      },
+    );
+
+    testWidgets(
+      'PiAddressInput & PiVnAddressConverter respect custom countries, provinces, wards, oldProvinces & mappings overrides',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(1280, 1200);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        const List<PiCountry> customCountries = <PiCountry>[
+          PiCountry(
+            code: 'VN',
+            alpha3: 'VNM',
+            dialCode: '+84',
+            flag: '🇻🇳',
+            nameEn: 'Vietnam',
+            nameVi: 'Việt Nam',
+            nationalityEn: 'Vietnamese',
+            nationalityVi: 'Người Việt Nam',
+          ),
+        ];
+
+        const List<PiVnProvince> customProvinces = <PiVnProvince>[
+          PiVnProvince(
+            code: '79',
+            name: 'TP. Hồ Chí Minh (Custom)',
+            nameEn: 'Ho Chi Minh City (Custom)',
+            region: PiVnRegion.south,
+            coordinate: PiGeoCoordinate(latitude: 10.7769, longitude: 106.7009),
+            wards: <PiVnWard>[
+              PiVnWard(
+                code: '90001',
+                name: 'Phường Mặc Định',
+                nameEn: 'Default Ward',
+                provinceCode: '79',
+              ),
+            ],
+          ),
+        ];
+
+        const List<PiVnWard> customWards = <PiVnWard>[
+          PiVnWard(
+            code: '99901',
+            name: 'Phường Tùy Chỉnh',
+            nameEn: 'Custom Ward',
+            provinceCode: '79',
+          ),
+          PiVnWard(
+            code: '99902',
+            name: 'Phường Tỉnh Khác',
+            nameEn: 'Other Province Ward',
+            provinceCode: '01',
+          ),
+        ];
+
+        const List<PiVnOldProvince> customOldProvinces = <PiVnOldProvince>[
+          PiVnOldProvince(
+            code: '79',
+            name: 'TP. Hồ Chí Minh (Cũ Custom)',
+            districts: <PiVnOldDistrict>[
+              PiVnOldDistrict(
+                code: '760',
+                name: 'Quận 1 (Custom)',
+                wards: <PiVnOldWard>[
+                  PiVnOldWard(code: '26740', name: 'Phường Bến Nghé (Custom)'),
+                ],
+              ),
+            ],
+          ),
+        ];
+
+        const List<PiVnAddressMapping> customMappings = <PiVnAddressMapping>[
+          PiVnAddressMapping(
+            oldProvinceCode: '79',
+            oldDistrictCode: '760',
+            oldWardCode: '26740',
+            newProvinceCode: '79',
+            newWardCode: '99901',
+            note: 'Custom mapping note',
+          ),
+        ];
+
+        PiVnConvertResult? convertResult;
+
+        await tester.pumpWidget(
+          _wrap(
+            SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  const PiAddressInput(
+                    key: Key('custom-address'),
+                    showCountry: true,
+                    locale: PiGeoLocale.en,
+                    value: PiAddressValue(
+                      countryCode: 'VN',
+                      provinceCode: '79',
+                      provinceName: 'Ho Chi Minh City (Custom)',
+                    ),
+                    countries: customCountries,
+                    provinces: customProvinces,
+                    wards: customWards,
+                  ),
+                  const SizedBox(height: 16),
+                  PiVnAddressConverter(
+                    key: const Key('custom-converter'),
+                    locale: PiGeoLocale.en,
+                    initialOldPath: const <String>['79', '760', '26740'],
+                    initialStreet: '1 Custom St',
+                    oldProvinces: customOldProvinces,
+                    provinces: customProvinces,
+                    wards: customWards,
+                    mappings: customMappings,
+                    onConvertResult: (PiVnConvertResult res) =>
+                        convertResult = res,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final List<PiSelect<String>> customAddressSelects = tester
+            .widgetList<PiSelect<String>>(
+              find.descendant(
+                of: find.byKey(const Key('custom-address')),
+                matching: find.byType(PiSelect<String>),
+              ),
+            )
+            .toList(growable: false);
+        expect(customAddressSelects.length, 3);
+        expect(customAddressSelects[0].options.length, 1);
+        expect(customAddressSelects[1].options.length, 1);
+        expect(
+          customAddressSelects[1].options.single.label,
+          'Ho Chi Minh City (Custom)',
+        );
+        // `wards` override filters by selected provinceCode ('79') -> 1 ward ('99901')
+        expect(customAddressSelects[2].options.length, 1);
+        expect(customAddressSelects[2].options.single.value, '99901');
+        expect(customAddressSelects[2].options.single.label, 'Custom Ward');
+
+        final List<PiSelect<String>> customConverterSelects = tester
+            .widgetList<PiSelect<String>>(
+              find.descendant(
+                of: find.byKey(const Key('custom-converter')),
+                matching: find.byType(PiSelect<String>),
+              ),
+            )
+            .toList(growable: false);
+        expect(customConverterSelects[0].options.length, 1);
+        expect(customConverterSelects[1].options.length, 1);
+        expect(customConverterSelects[2].options.length, 1);
+
+        // Tap Convert -> resolves against custom mappings, provinces & wards
+        await tester.tap(find.text('Convert'));
+        await tester.pumpAndSettle();
+
+        expect(convertResult, isNotNull);
+        expect(convertResult!.matched, isTrue);
+        expect(
+          convertResult!.newAddress?.provinceName,
+          'Ho Chi Minh City (Custom)',
+        );
+        expect(convertResult!.newAddress?.wardCode, '99901');
+        expect(convertResult!.newAddress?.wardName, 'Custom Ward');
+        expect(convertResult!.note, 'Custom mapping note');
+        expect(find.textContaining('Custom Ward'), findsAtLeastNWidgets(1));
       },
     );
   });

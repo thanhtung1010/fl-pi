@@ -28,6 +28,10 @@ class PiVnAddressConverter extends StatefulWidget {
     super.key,
     this.initialOldPath = const <String>[],
     this.initialStreet = '',
+    this.oldProvinces,
+    this.provinces,
+    this.wards,
+    this.mappings,
     this.locale,
     this.size = PiInputSize.md,
     this.showStreet = true,
@@ -48,6 +52,22 @@ class PiVnAddressConverter extends StatefulWidget {
 
   /// Optional initial street / house number string.
   final String initialStreet;
+
+  /// Optional custom legacy 3-tier province hierarchy; when `null`, uses all
+  /// 63 built-in legacy provinces and 696 districts from [piVnOldProvinces].
+  final List<PiVnOldProvince>? oldProvinces;
+
+  /// Optional custom post-2025 2-tier province list; when `null`, uses all 34
+  /// built-in provinces in [piVnNewProvinces].
+  final List<PiVnProvince>? provinces;
+
+  /// Optional custom post-2025 2-tier ward list; when `null`, uses the wards
+  /// of the resolved post-2025 province (3,321 built-in wards).
+  final List<PiVnWard>? wards;
+
+  /// Optional custom legacy-to-2025 address mappings; when `null`, uses all
+  /// 10,035 built-in merger mappings in [piVnAddressMappings].
+  final List<PiVnAddressMapping>? mappings;
 
   /// Optional locale override; when `null`, follows ambient [PiLocalizations]
   /// (falling back to [PiGeoLocale.vi] when no delegate is registered).
@@ -193,6 +213,10 @@ class _PiVnAddressConverterState extends State<PiVnAddressConverter> {
       oldWardCode: _oldWardCode,
       street: _streetController.text,
       locale: locale,
+      oldProvinces: widget.oldProvinces,
+      provinces: widget.provinces,
+      wards: widget.wards,
+      mappings: widget.mappings,
     );
     _result = computed;
     _syncReadonlyControllers(computed);
@@ -265,16 +289,37 @@ class _PiVnAddressConverterState extends State<PiVnAddressConverter> {
         ? PiLocalizations.vi
         : PiLocalizations.en;
 
-    final List<PiSelectOption<String>> provinceOptions = piVnOldProvincesIndex
-        .entries
-        .map(
-          (MapEntry<String, String> entry) =>
-              PiSelectOption<String>(value: entry.key, label: entry.value),
-        )
-        .toList(growable: false);
+    final List<PiVnOldProvince>? customOldProvinces = widget.oldProvinces;
+    final List<PiSelectOption<String>> provinceOptions =
+        customOldProvinces != null
+        ? customOldProvinces
+              .map(
+                (PiVnOldProvince p) =>
+                    PiSelectOption<String>(value: p.code, label: p.name),
+              )
+              .toList(growable: false)
+        : piVnOldProvincesIndex.entries
+              .map(
+                (MapEntry<String, String> entry) => PiSelectOption<String>(
+                  value: entry.key,
+                  label: entry.value,
+                ),
+              )
+              .toList(growable: false);
+
+    final PiVnOldProvince? selectedCustomOldProvince =
+        customOldProvinces != null && _oldProvinceCode != null
+        ? customOldProvinces
+              .where((PiVnOldProvince p) => p.code == _oldProvinceCode)
+              .cast<PiVnOldProvince?>()
+              .firstOrNull
+        : null;
 
     final List<PiVnOldDistrict> districts = _oldProvinceCode != null
-        ? getPiVnOldDistricts(_oldProvinceCode!)
+        ? (customOldProvinces != null
+              ? (selectedCustomOldProvince?.districts ??
+                    const <PiVnOldDistrict>[])
+              : getPiVnOldDistricts(_oldProvinceCode!))
         : const <PiVnOldDistrict>[];
     final List<PiSelectOption<String>> districtOptions = districts
         .map(
@@ -283,8 +328,18 @@ class _PiVnAddressConverterState extends State<PiVnAddressConverter> {
         )
         .toList(growable: false);
 
+    final PiVnOldDistrict? selectedCustomOldDistrict =
+        customOldProvinces != null && _oldDistrictCode != null
+        ? districts
+              .where((PiVnOldDistrict d) => d.code == _oldDistrictCode)
+              .cast<PiVnOldDistrict?>()
+              .firstOrNull
+        : null;
+
     final List<PiVnOldWard> wards = _oldDistrictCode != null
-        ? getPiVnOldWards(_oldDistrictCode!)
+        ? (customOldProvinces != null
+              ? (selectedCustomOldDistrict?.wards ?? const <PiVnOldWard>[])
+              : getPiVnOldWards(_oldDistrictCode!))
         : const <PiVnOldWard>[];
     final List<PiSelectOption<String>> wardOptions = wards
         .map(
@@ -306,6 +361,7 @@ class _PiVnAddressConverterState extends State<PiVnAddressConverter> {
       allowClear: true,
       loading: widget.loading,
       size: widget.size,
+      optionHeight: 40.0,
       disabled: _selectDisabled,
       value: _oldProvinceCode,
       options: provinceOptions,
@@ -328,6 +384,7 @@ class _PiVnAddressConverterState extends State<PiVnAddressConverter> {
       allowClear: true,
       loading: widget.loading,
       size: widget.size,
+      optionHeight: 40.0,
       disabled: _selectDisabled || _oldProvinceCode == null,
       value: _oldDistrictCode,
       options: districtOptions,
@@ -349,6 +406,7 @@ class _PiVnAddressConverterState extends State<PiVnAddressConverter> {
       allowClear: true,
       loading: widget.loading,
       size: widget.size,
+      optionHeight: 40.0,
       disabled: _selectDisabled || _oldDistrictCode == null,
       value: _oldWardCode,
       options: wardOptions,

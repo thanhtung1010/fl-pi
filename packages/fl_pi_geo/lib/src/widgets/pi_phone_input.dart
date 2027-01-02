@@ -23,7 +23,7 @@ class PiPhoneInput extends StatefulWidget {
     this.onPhoneMetaChanged,
     this.onCountryChanged,
     this.defaultCountry = 'VN',
-    this.countries = piCountries,
+    this.countries,
     this.preferredCountries = piGeoDefaultPreferredCountries,
     this.locale,
     this.showFlag = true,
@@ -57,8 +57,9 @@ class PiPhoneInput extends StatefulWidget {
   /// Initial ISO-3166-1 alpha-2 country code (defaults to `'VN'`).
   final String defaultCountry;
 
-  /// Country catalog; defaults to all 249 entries in [piCountries].
-  final List<PiCountry> countries;
+  /// Optional custom country catalog; when `null`, uses all 249 built-in
+  /// ISO-3166-1 entries in [piCountries].
+  final List<PiCountry>? countries;
 
   /// Country codes pinned to the top of the country picker dropdown.
   final List<String> preferredCountries;
@@ -157,13 +158,13 @@ class _PiPhoneInputState extends State<PiPhoneInput> {
     return upper.isEmpty ? 'VN' : upper;
   }
 
+  List<PiCountry> get _resolvedCountries => widget.countries ?? piCountries;
+
   PiCountry _resolveActiveCountry() {
-    return findPiCountryByCode(
-          _activeCountryCode,
-          countries: widget.countries,
-        ) ??
-        findPiCountryByCode('VN', countries: widget.countries) ??
-        widget.countries.first;
+    final List<PiCountry> countries = _resolvedCountries;
+    return findPiCountryByCode(_activeCountryCode, countries: countries) ??
+        findPiCountryByCode('VN', countries: countries) ??
+        (countries.isNotEmpty ? countries.first : piCountries.first);
   }
 
   void _syncFromExternalValue(String? rawValue) {
@@ -173,10 +174,11 @@ class _PiPhoneInputState extends State<PiPhoneInput> {
       _numberController.text = '';
       return;
     }
+    final List<PiCountry> countries = _resolvedCountries;
     final PiPhoneValue parsed = parsePiPhoneNumber(
       raw,
       defaultCountryCode: _activeCountryCode,
-      countries: widget.countries,
+      countries: countries,
     );
     _activeCountryCode = parsed.countryCode;
     final String display = parsed.nationalNumber.isNotEmpty
@@ -184,7 +186,7 @@ class _PiPhoneInputState extends State<PiPhoneInput> {
         : formatPiPhoneAsYouType(
             raw,
             parsed.countryCode,
-            countries: widget.countries,
+            countries: countries,
           );
     _numberController.value = TextEditingValue(
       text: display,
@@ -219,10 +221,11 @@ class _PiPhoneInputState extends State<PiPhoneInput> {
       return;
     }
 
+    final List<PiCountry> countries = _resolvedCountries;
     final PiPhoneValue parsed = parsePiPhoneNumber(
       trimmed,
       defaultCountryCode: currentCountry.code,
-      countries: widget.countries,
+      countries: countries,
     );
 
     if (!forceCountry && parsed.countryCode != _activeCountryCode) {
@@ -236,12 +239,12 @@ class _PiPhoneInputState extends State<PiPhoneInput> {
               : formatPiPhoneAsYouType(
                   trimmed,
                   _activeCountryCode,
-                  countries: widget.countries,
+                  countries: countries,
                 ))
         : formatPiPhoneAsYouType(
             trimmed,
             _activeCountryCode,
-            countries: widget.countries,
+            countries: countries,
           );
 
     if (_numberController.text != formattedDisplay) {
@@ -281,14 +284,15 @@ class _PiPhoneInputState extends State<PiPhoneInput> {
       context,
       override: widget.locale,
     );
+    final List<PiCountry> countries = _resolvedCountries;
     final PiCountry activeCountry = _resolveActiveCountry();
     final PiPhoneCountryRule rule = findPiPhoneRule(
       activeCountry.code,
-      countries: widget.countries,
+      countries: countries,
     );
 
     final List<PiCountry> orderedCountries = sortPiCountriesWithPreferred(
-      widget.countries,
+      countries,
       widget.preferredCountries,
     );
     final Map<String, PiCountry> byCode = <String, PiCountry>{

@@ -147,6 +147,9 @@ class PiCountry {
   );
 }
 
+/// Alias for [PiCountry] representing a selectable nationality / demonym entry.
+typedef PiNationality = PiCountry;
+
 /// Structured international phone metadata emitted by `PiPhoneInput`.
 @immutable
 class PiPhoneValue {

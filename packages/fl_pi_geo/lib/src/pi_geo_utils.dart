@@ -254,11 +254,45 @@ PiVnProvince? findPiVnProvince(String? code, {List<PiVnProvince>? provinces}) {
 }
 
 /// Finds a post-2025 [PiVnWard] inside [provinceCode] by its 5-digit [wardCode].
-PiVnWard? findPiVnWard(String? provinceCode, String? wardCode) {
+///
+/// When [wards] is provided, searches within [wards] (matching empty or exact
+/// `provinceCode`). Otherwise, when [provinces] is provided, searches within
+/// the matching province's `wards`. When both are omitted, lazily decodes
+/// built-in wards for [provinceCode].
+PiVnWard? findPiVnWard(
+  String? provinceCode,
+  String? wardCode, {
+  List<PiVnWard>? wards,
+  List<PiVnProvince>? provinces,
+}) {
   if (provinceCode == null ||
       provinceCode.isEmpty ||
       wardCode == null ||
       wardCode.isEmpty) {
+    return null;
+  }
+  if (wards != null) {
+    for (final PiVnWard ward in wards) {
+      if (ward.code == wardCode &&
+          (ward.provinceCode.isEmpty || ward.provinceCode == provinceCode)) {
+        return ward;
+      }
+    }
+    return null;
+  }
+  if (provinces != null) {
+    final PiVnProvince? province = findPiVnProvince(
+      provinceCode,
+      provinces: provinces,
+    );
+    if (province == null) {
+      return null;
+    }
+    for (final PiVnWard ward in province.wards) {
+      if (ward.code == wardCode) {
+        return ward;
+      }
+    }
     return null;
   }
   for (final PiVnWard ward in getPiVnNewWards(provinceCode)) {
@@ -300,28 +334,53 @@ PiVnAddressMapping? findPiVnMapping({
 ///
 /// Supports both exact ward-level conversion (when [oldWardCode] is provided)
 /// and district-level fallback conversion (when [oldWardCode] is omitted or
-/// empty).
+/// empty). Optional [oldProvinces], [provinces], [wards], and [mappings]
+/// override the built-in datasets when non-null.
 PiVnConvertResult convertPiVnOldToNew({
   required String oldProvinceCode,
   required String oldDistrictCode,
   String? oldWardCode,
   String street = '',
   PiGeoLocale locale = PiGeoLocale.vi,
+  List<PiVnOldProvince>? oldProvinces,
+  List<PiVnProvince>? provinces,
+  List<PiVnWard>? wards,
   List<PiVnAddressMapping>? mappings,
 }) {
   final String trimmedWard = (oldWardCode ?? '').trim();
-  final String oldProvinceName =
-      piVnOldProvincesIndex[oldProvinceCode] ?? oldProvinceCode;
-  final PiVnOldDistrict? oldDistrict = getPiVnOldDistricts(oldProvinceCode)
-      .where((PiVnOldDistrict d) => d.code == oldDistrictCode)
-      .cast<PiVnOldDistrict?>()
-      .firstOrNull;
-  final PiVnOldWard? oldWard = trimmedWard.isEmpty
-      ? null
-      : getPiVnOldWards(oldDistrictCode)
-            .where((PiVnOldWard w) => w.code == trimmedWard)
-            .cast<PiVnOldWard?>()
-            .firstOrNull;
+  final String oldProvinceName;
+  final PiVnOldDistrict? oldDistrict;
+  final PiVnOldWard? oldWard;
+
+  if (oldProvinces != null) {
+    final PiVnOldProvince? oldProvince = oldProvinces
+        .where((PiVnOldProvince p) => p.code == oldProvinceCode)
+        .cast<PiVnOldProvince?>()
+        .firstOrNull;
+    oldProvinceName = oldProvince?.name ?? oldProvinceCode;
+    oldDistrict = oldProvince?.districts
+        .where((PiVnOldDistrict d) => d.code == oldDistrictCode)
+        .cast<PiVnOldDistrict?>()
+        .firstOrNull;
+    oldWard = trimmedWard.isEmpty
+        ? null
+        : oldDistrict?.wards
+              .where((PiVnOldWard w) => w.code == trimmedWard)
+              .cast<PiVnOldWard?>()
+              .firstOrNull;
+  } else {
+    oldProvinceName = piVnOldProvincesIndex[oldProvinceCode] ?? oldProvinceCode;
+    oldDistrict = getPiVnOldDistricts(oldProvinceCode)
+        .where((PiVnOldDistrict d) => d.code == oldDistrictCode)
+        .cast<PiVnOldDistrict?>()
+        .firstOrNull;
+    oldWard = trimmedWard.isEmpty
+        ? null
+        : getPiVnOldWards(oldDistrictCode)
+              .where((PiVnOldWard w) => w.code == trimmedWard)
+              .cast<PiVnOldWard?>()
+              .firstOrNull;
+  }
   final String trimmedStreet = street.trim();
 
   final PiVnOldAddressSummary oldSummary = PiVnOldAddressSummary(
@@ -378,10 +437,15 @@ PiVnConvertResult convertPiVnOldToNew({
     return PiVnConvertResult(oldAddress: oldSummary, matched: false);
   }
 
-  final PiVnProvince? newProvince = findPiVnProvince(mapping.newProvinceCode);
+  final PiVnProvince? newProvince = findPiVnProvince(
+    mapping.newProvinceCode,
+    provinces: provinces,
+  );
   final PiVnWard? newWard = findPiVnWard(
     mapping.newProvinceCode,
     mapping.newWardCode,
+    wards: wards,
+    provinces: provinces,
   );
 
   return PiVnConvertResult(
@@ -778,7 +842,7 @@ PiPhoneValue parsePiPhoneNumber(
   final PiCountry fallbackCountry =
       findPiCountryByCode(fallbackCode, countries: countries) ??
       findPiCountryByCode('VN', countries: countries) ??
-      countries.first;
+      (countries.isNotEmpty ? countries.first : piCountries.first);
 
   if (trimmed.isEmpty) {
     return PiPhoneValue.empty(

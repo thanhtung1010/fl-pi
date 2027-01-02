@@ -16,9 +16,10 @@ class PiNationalitySelect extends StatelessWidget {
   /// Creates a searchable nationality / demonym selector.
   const PiNationalitySelect({
     super.key,
-    required this.value,
-    required this.onChanged,
-    this.countries = piCountries,
+    this.value,
+    this.onChanged,
+    this.countries,
+    this.nationalities,
     this.preferredCountries = piGeoDefaultPreferredCountries,
     this.useAlpha3 = false,
     this.locale,
@@ -41,11 +42,17 @@ class PiNationalitySelect extends StatelessWidget {
   final String? value;
 
   /// Callback invoked when the selected nationality changes or is cleared.
-  final ValueChanged<String?> onChanged;
+  final ValueChanged<String?>? onChanged;
 
-  /// Source country catalog; uninhabited territories (`isNationality == false`)
-  /// are filtered out automatically.
-  final List<PiCountry> countries;
+  /// Optional custom source country catalog; uninhabited territories
+  /// (`isNationality == false`) are filtered out automatically. When both
+  /// [nationalities] and [countries] are `null`, uses all 243 built-in
+  /// nationalities derived from [piCountries].
+  final List<PiCountry>? countries;
+
+  /// Optional custom nationality list taking precedence over [countries].
+  /// Entries with `isNationality == false` are filtered out automatically.
+  final List<PiNationality>? nationalities;
 
   /// Country codes pinned to the top of the dropdown list in order.
   final List<String> preferredCountries;
@@ -109,7 +116,7 @@ class PiNationalitySelect extends StatelessWidget {
       override: locale,
     );
     final List<PiCountry> ordered = sortPiCountriesWithPreferred(
-      getPiNationalities(countries: countries),
+      getPiNationalities(countries: nationalities ?? countries ?? piCountries),
       preferredCountries,
     );
     final Map<String, PiCountry> byCode = <String, PiCountry>{

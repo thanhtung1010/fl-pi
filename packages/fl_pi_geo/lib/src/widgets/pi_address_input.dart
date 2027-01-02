@@ -22,12 +22,13 @@ class PiAddressInput extends StatefulWidget {
   /// Creates a structured Vietnam 2-tier / international address input.
   const PiAddressInput({
     super.key,
-    required this.value,
-    required this.onChanged,
+    this.value,
+    this.onChanged,
     this.onFormattedAddressChanged,
     this.onCountryChanged,
+    this.countries,
     this.provinces,
-    this.countries = piCountries,
+    this.wards,
     this.preferredCountries = piGeoDefaultPreferredCountries,
     this.locale,
     this.showCountry = false,
@@ -43,11 +44,12 @@ class PiAddressInput extends StatefulWidget {
     this.hintText,
   });
 
-  /// Current structured address value.
-  final PiAddressValue value;
+  /// Current structured address value. When `null`, [PiAddressInput] manages
+  /// its own internal [PiAddressValue] state starting with Vietnam (`VN`).
+  final PiAddressValue? value;
 
   /// Callback invoked whenever any address field changes.
-  final ValueChanged<PiAddressValue> onChanged;
+  final ValueChanged<PiAddressValue>? onChanged;
 
   /// Optional callback invoked with the formatted single-line address string.
   final ValueChanged<String>? onFormattedAddressChanged;
@@ -55,13 +57,19 @@ class PiAddressInput extends StatefulWidget {
   /// Optional callback invoked when the selected country code changes.
   final ValueChanged<String>? onCountryChanged;
 
-  /// Optional custom Vietnam province list; defaults to all 34 post-2025
+  /// Optional custom country catalog used when [showCountry] is `true` and for
+  /// country-name formatting; when `null`, uses all 249 built-in entries in
+  /// [piCountries].
+  final List<PiCountry>? countries;
+
+  /// Optional custom Vietnam province list; when `null`, uses all 34 post-2025
   /// provinces in [piVnNewProvinces].
   final List<PiVnProvince>? provinces;
 
-  /// Country catalog used when [showCountry] is `true` and for country-name
-  /// formatting.
-  final List<PiCountry> countries;
+  /// Optional custom Vietnam ward list; when non-null, filters wards matching
+  /// the selected province's code (or empty `provinceCode`). When `null`, uses
+  /// the selected province's built-in wards (3,321 wards across 34 provinces).
+  final List<PiVnWard>? wards;
 
   /// Preferred country codes pinned to the top of the country selector.
   final List<String> preferredCountries;
@@ -118,33 +126,34 @@ class _PiAddressInputState extends State<PiAddressInput> {
   late final TextEditingController _cityController;
   late final TextEditingController _stateController;
   late final TextEditingController _postalController;
+  PiAddressValue _internalValue = const PiAddressValue();
+
+  PiAddressValue get _effectiveValue => widget.value ?? _internalValue;
+
+  List<PiCountry> get _resolvedCountries => widget.countries ?? piCountries;
 
   bool get _selectDisabled => widget.disabled || widget.readOnly;
 
   @override
   void initState() {
     super.initState();
-    _streetController = TextEditingController(text: widget.value.street);
-    _line2Controller = TextEditingController(
-      text: widget.value.addressLine2 ?? '',
-    );
-    _cityController = TextEditingController(text: widget.value.city ?? '');
-    _stateController = TextEditingController(
-      text: widget.value.stateOrRegion ?? '',
-    );
-    _postalController = TextEditingController(
-      text: widget.value.postalCode ?? '',
-    );
+    final PiAddressValue initial = _effectiveValue;
+    _streetController = TextEditingController(text: initial.street);
+    _line2Controller = TextEditingController(text: initial.addressLine2 ?? '');
+    _cityController = TextEditingController(text: initial.city ?? '');
+    _stateController = TextEditingController(text: initial.stateOrRegion ?? '');
+    _postalController = TextEditingController(text: initial.postalCode ?? '');
   }
 
   @override
   void didUpdateWidget(PiAddressInput oldWidget) {
     super.didUpdateWidget(oldWidget);
-    _syncController(_streetController, widget.value.street);
-    _syncController(_line2Controller, widget.value.addressLine2 ?? '');
-    _syncController(_cityController, widget.value.city ?? '');
-    _syncController(_stateController, widget.value.stateOrRegion ?? '');
-    _syncController(_postalController, widget.value.postalCode ?? '');
+    final PiAddressValue current = _effectiveValue;
+    _syncController(_streetController, current.street);
+    _syncController(_line2Controller, current.addressLine2 ?? '');
+    _syncController(_cityController, current.city ?? '');
+    _syncController(_stateController, current.stateOrRegion ?? '');
+    _syncController(_postalController, current.postalCode ?? '');
   }
 
   void _syncController(TextEditingController controller, String nextText) {
@@ -167,10 +176,17 @@ class _PiAddressInputState extends State<PiAddressInput> {
   }
 
   void _emit(PiAddressValue next, PiGeoLocale locale) {
-    widget.onChanged(next);
+    if (widget.value == null) {
+      setState(() => _internalValue = next);
+    }
+    widget.onChanged?.call(next);
     if (widget.onFormattedAddressChanged != null) {
       widget.onFormattedAddressChanged!(
-        formatPiAddressValue(next, locale: locale, countries: widget.countries),
+        formatPiAddressValue(
+          next,
+          locale: locale,
+          countries: _resolvedCountries,
+        ),
       );
     }
   }
@@ -197,15 +213,17 @@ class _PiAddressInputState extends State<PiAddressInput> {
               ? PiInputStatus.warning
               : PiInputStatus.standard);
 
-    final String countryCode = widget.value.countryCode.trim().isEmpty
+    final PiAddressValue currentValue = _effectiveValue;
+    final List<PiCountry> activeCountries = _resolvedCountries;
+    final String countryCode = currentValue.countryCode.trim().isEmpty
         ? 'VN'
-        : widget.value.countryCode.trim().toUpperCase();
+        : currentValue.countryCode.trim().toUpperCase();
     final bool isVnMode = countryCode == 'VN';
 
     final List<PiVnProvince> activeProvinces =
         widget.provinces ?? piVnNewProvinces;
     final PiVnProvince? selectedProvince = findPiVnProvince(
-      widget.value.provinceCode,
+      currentValue.provinceCode,
       provinces: activeProvinces,
     );
 
@@ -221,20 +239,31 @@ class _PiAddressInputState extends State<PiAddressInput> {
         )
         .toList(growable: false);
 
-    final List<PiSelectOption<String>> wardOptions =
-        (selectedProvince?.wards ?? const <PiVnWard>[])
-            .map(
-              (PiVnWard w) => PiSelectOption<String>(
-                value: w.code,
-                label: w.localizedName(effectiveLocale),
-              ),
-            )
-            .toList(growable: false);
+    final List<PiVnWard> resolvedWards = widget.wards != null
+        ? (selectedProvince == null
+              ? const <PiVnWard>[]
+              : widget.wards!
+                    .where(
+                      (PiVnWard w) =>
+                          w.provinceCode.isEmpty ||
+                          w.provinceCode == selectedProvince.code,
+                    )
+                    .toList(growable: false))
+        : (selectedProvince?.wards ?? const <PiVnWard>[]);
+
+    final List<PiSelectOption<String>> wardOptions = resolvedWards
+        .map(
+          (PiVnWard w) => PiSelectOption<String>(
+            value: w.code,
+            label: w.localizedName(effectiveLocale),
+          ),
+        )
+        .toList(growable: false);
 
     final String formatted = formatPiAddressValue(
-      widget.value,
+      currentValue,
       locale: effectiveLocale,
-      countries: widget.countries,
+      countries: activeCountries,
     );
 
     return Column(
@@ -260,7 +289,7 @@ class _PiAddressInputState extends State<PiAddressInput> {
               }
               widget.onCountryChanged?.call(resolved);
               _emit(
-                widget.value.copyWith(
+                currentValue.copyWith(
                   countryCode: resolved,
                   clearProvince: true,
                   clearWard: true,
@@ -283,8 +312,9 @@ class _PiAddressInputState extends State<PiAddressInput> {
                 allowClear: true,
                 loading: widget.loading,
                 size: widget.size,
+                optionHeight: 40.0,
                 disabled: _selectDisabled,
-                value: widget.value.provinceCode,
+                value: currentValue.provinceCode,
                 options: provinceOptions,
                 onChanged: (String? code) {
                   final PiVnProvince? nextProv = findPiVnProvince(
@@ -292,7 +322,7 @@ class _PiAddressInputState extends State<PiAddressInput> {
                     provinces: activeProvinces,
                   );
                   _emit(
-                    widget.value.copyWith(
+                    currentValue.copyWith(
                       provinceCode: nextProv?.code,
                       provinceName: nextProv?.localizedName(effectiveLocale),
                       clearProvince: nextProv == null,
@@ -312,16 +342,17 @@ class _PiAddressInputState extends State<PiAddressInput> {
                 allowClear: true,
                 loading: widget.loading,
                 size: widget.size,
+                optionHeight: 40.0,
                 disabled: _selectDisabled || selectedProvince == null,
-                value: widget.value.wardCode,
+                value: currentValue.wardCode,
                 options: wardOptions,
                 onChanged: (String? wardCode) {
-                  final PiVnWard? nextWard = selectedProvince?.wards
+                  final PiVnWard? nextWard = resolvedWards
                       .where((PiVnWard w) => w.code == wardCode)
                       .cast<PiVnWard?>()
                       .firstOrNull;
                   _emit(
-                    widget.value.copyWith(
+                    currentValue.copyWith(
                       wardCode: nextWard?.code,
                       wardName: nextWard?.localizedName(effectiveLocale),
                       clearWard: nextWard == null,
@@ -365,7 +396,7 @@ class _PiAddressInputState extends State<PiAddressInput> {
               disabled: widget.disabled,
               readOnly: widget.readOnly,
               onChanged: (String text) =>
-                  _emit(widget.value.copyWith(street: text), effectiveLocale),
+                  _emit(currentValue.copyWith(street: text), effectiveLocale),
             ),
           ],
           if (widget.showAddressLine2) ...<Widget>[
@@ -383,7 +414,7 @@ class _PiAddressInputState extends State<PiAddressInput> {
               disabled: widget.disabled,
               readOnly: widget.readOnly,
               onChanged: (String text) => _emit(
-                widget.value.copyWith(
+                currentValue.copyWith(
                   addressLine2: text.isEmpty ? null : text,
                   clearAddressLine2: text.isEmpty,
                 ),
@@ -407,7 +438,7 @@ class _PiAddressInputState extends State<PiAddressInput> {
               disabled: widget.disabled,
               readOnly: widget.readOnly,
               onChanged: (String text) =>
-                  _emit(widget.value.copyWith(street: text), effectiveLocale),
+                  _emit(currentValue.copyWith(street: text), effectiveLocale),
             ),
             SizedBox(height: theme.spacing(3)),
           ],
@@ -425,7 +456,7 @@ class _PiAddressInputState extends State<PiAddressInput> {
               disabled: widget.disabled,
               readOnly: widget.readOnly,
               onChanged: (String text) => _emit(
-                widget.value.copyWith(
+                currentValue.copyWith(
                   addressLine2: text.isEmpty ? null : text,
                   clearAddressLine2: text.isEmpty,
                 ),
@@ -452,7 +483,7 @@ class _PiAddressInputState extends State<PiAddressInput> {
                   disabled: widget.disabled,
                   readOnly: widget.readOnly,
                   onChanged: (String text) =>
-                      _emit(widget.value.copyWith(city: text), effectiveLocale),
+                      _emit(currentValue.copyWith(city: text), effectiveLocale),
                 ),
               ),
               SizedBox(
@@ -469,7 +500,7 @@ class _PiAddressInputState extends State<PiAddressInput> {
                   disabled: widget.disabled,
                   readOnly: widget.readOnly,
                   onChanged: (String text) => _emit(
-                    widget.value.copyWith(stateOrRegion: text),
+                    currentValue.copyWith(stateOrRegion: text),
                     effectiveLocale,
                   ),
                 ),
@@ -488,7 +519,7 @@ class _PiAddressInputState extends State<PiAddressInput> {
                   disabled: widget.disabled,
                   readOnly: widget.readOnly,
                   onChanged: (String text) => _emit(
-                    widget.value.copyWith(postalCode: text),
+                    currentValue.copyWith(postalCode: text),
                     effectiveLocale,
                   ),
                 ),
